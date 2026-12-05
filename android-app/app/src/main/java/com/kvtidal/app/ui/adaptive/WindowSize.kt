@@ -19,22 +19,25 @@ import androidx.window.layout.WindowInfoTracker
 import kotlinx.coroutines.CancellationException
 
 /**
- * Material window width classes:
- * - Compact (< 600dp): Phone portrait / cover screen of foldables
- * - Medium (600..839dp): Unfolded foldable portrait / compact tablet / split-screen
- * - Expanded (>= 840dp): Unfolded foldable landscape / large tablet
+ * 4-tier Apple HIG adaptive window width classes:
+ * - Compact (< 600dp): Phone portrait / foldable cover screen
+ * - Medium (600..839dp): Unfolded foldable portrait / compact tablet / split view
+ * - Expanded (840..1099dp): Tablet landscape / large foldable landscape
+ * - Desktop (>= 1100dp): Large tablet landscape / desktop ChromeOS & DeX window
  */
 enum class WidthClass {
-    Compact, Medium, Expanded;
+    Compact, Medium, Expanded, Desktop;
 
     val isCompact get() = this == Compact
     val isWide get() = this != Compact
+    val isDesktop get() = this == Desktop
 
     companion object {
         fun forWidthDp(dp: Int): WidthClass = when {
             dp < 600 -> Compact
             dp < 840 -> Medium
-            else -> Expanded
+            dp < 1100 -> Expanded
+            else -> Desktop
         }
     }
 }
@@ -53,12 +56,22 @@ data class WindowState(
 ) {
     val isCompact get() = widthClass.isCompact
     val isWide get() = widthClass.isWide
+    val isDesktop get() = widthClass.isDesktop
     val isLandscape get() = widthDp > heightDp
     val isTabletop get() = foldPosture == FoldPosture.Tabletop
     val isBook get() = foldPosture == FoldPosture.Book
 
-    /** Foldables & tablets >= 600dp use left NavigationRail; compact phones use BottomNavBar. */
+    /** Foldables, tablets & desktop (>= 600dp) move top-level tabs to the leading axis. */
     val useNavigationRail get() = isWide
+
+    /** Compact vertical rail reserved for Medium unfolded foldable portrait. */
+    val useCompactRail get() = widthClass == WidthClass.Medium
+
+    /** Apple Music convertible sidebar for Expanded tablets (>= 840dp) and Desktop. */
+    val useConvertibleSidebar get() = widthClass == WidthClass.Expanded || widthClass == WidthClass.Desktop
+
+    /** Desktop (>= 1100dp) moves the persistent MiniPlayer to an Apple Music top transport bar. */
+    val useDesktopTopTransport get() = isDesktop
 
     /** FullPlayerScreen shows 2-pane artwork/controls + Up Next/Lyrics/Related panel on wide screens or Book posture. */
     val isTwoPanePlayer get() = (isWide && !isTabletop) || isBook
@@ -66,34 +79,53 @@ data class WindowState(
     /** DetailScreen shows 2-pane header + tracklist on wide windows (>= 700dp) or Book posture. */
     val isTwoPaneDetail get() = widthDp >= 700 || isBook
 
-    /** Mood & genre tiles adapt from 2 columns (phone) -> 3 (medium foldable) -> 4 (expanded tablet). */
+    /**
+     * Even column counts avoid splitting tiles across center foldable hinges (`designing-for-iphone-duo.md`).
+     * Compact=2, Medium(Foldable)=2, Expanded/Desktop=4.
+     */
     val moodGridColumns: Int
         get() = when (widthClass) {
             WidthClass.Compact -> 2
-            WidthClass.Medium -> 3
-            WidthClass.Expanded -> 4
+            WidthClass.Medium -> 2
+            WidthClass.Expanded, WidthClass.Desktop -> 4
         }
 
-    /** Chart & ranked track lists switch to 2 columns on Expanded tablets/unfolded landscape. */
+    /** Chart & ranked track lists switch to 2 columns on Expanded tablets & Desktop. */
     val chartGridColumns: Int
         get() = when (widthClass) {
-            WidthClass.Expanded -> 2
+            WidthClass.Expanded, WidthClass.Desktop -> 2
             else -> 1
         }
 
-    /** Library & search track lists switch to 2 columns on Medium/Expanded foldables & tablets. */
+    /** Library & search track lists switch to 2 columns on Expanded/Desktop or Medium landscape. */
     val libraryGridColumns: Int
         get() = when {
-            widthClass == WidthClass.Expanded -> 2
+            widthClass == WidthClass.Expanded || widthClass == WidthClass.Desktop -> 2
             isWide && isLandscape -> 2
             else -> 1
+        }
+
+    val horizontalGutterDp: Int
+        get() = when (widthClass) {
+            WidthClass.Compact -> 20
+            WidthClass.Medium -> 24
+            WidthClass.Expanded -> 28
+            WidthClass.Desktop -> 32
+        }
+
+    val albumCardWidthDp: Int
+        get() = when (widthClass) {
+            WidthClass.Compact -> 152
+            WidthClass.Medium -> 164
+            WidthClass.Expanded -> 178
+            WidthClass.Desktop -> 188
         }
 }
 
 val LocalWidthClass = compositionLocalOf { WidthClass.Compact }
 val LocalWindowState = compositionLocalOf { WindowState() }
 
-const val MaxContentWidthDp = 1280
+const val MaxContentWidthDp = 1360
 
 fun computeWindowState(
     widthDp: Int,

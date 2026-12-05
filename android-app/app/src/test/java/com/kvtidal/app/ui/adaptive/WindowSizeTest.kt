@@ -25,12 +25,16 @@ class WindowSizeTest {
         assertEquals(WidthClass.Compact, state.widthClass)
         assertTrue(state.isCompact)
         assertFalse(state.isWide)
+        assertFalse(state.isDesktop)
         assertFalse(state.useNavigationRail)
+        assertFalse(state.useConvertibleSidebar)
+        assertFalse(state.useDesktopTopTransport)
         assertFalse(state.isTwoPanePlayer)
         assertFalse(state.isTwoPaneDetail)
         assertEquals(2, state.moodGridColumns)
         assertEquals(1, state.chartGridColumns)
         assertEquals(1, state.libraryGridColumns)
+        assertEquals(20, state.horizontalGutterDp)
     }
 
     @Test
@@ -39,9 +43,12 @@ class WindowSizeTest {
         assertEquals(WidthClass.Medium, state.widthClass)
         assertTrue(state.isWide)
         assertTrue(state.useNavigationRail)
+        assertTrue(state.useCompactRail)
+        assertFalse(state.useConvertibleSidebar)
+        assertFalse(state.useDesktopTopTransport)
         assertTrue(state.isTwoPanePlayer)
         assertFalse(state.isTwoPaneDetail)
-        assertEquals(3, state.moodGridColumns)
+        assertEquals(2, state.moodGridColumns)
         assertEquals(1, state.chartGridColumns)
     }
 
@@ -81,14 +88,32 @@ class WindowSizeTest {
 
     @Test
     fun expandedTabletLandscapeLayout() {
-        val state = computeWindowState(widthDp = 1280, heightDp = 800)
+        val state = computeWindowState(widthDp = 960, heightDp = 600)
         assertEquals(WidthClass.Expanded, state.widthClass)
         assertTrue(state.useNavigationRail)
+        assertTrue(state.useConvertibleSidebar)
+        assertFalse(state.useDesktopTopTransport)
         assertTrue(state.isTwoPanePlayer)
         assertTrue(state.isTwoPaneDetail)
         assertEquals(4, state.moodGridColumns)
         assertEquals(2, state.chartGridColumns)
         assertEquals(2, state.libraryGridColumns)
+    }
+
+    @Test
+    fun desktopWideLayoutUsesTopTransportAndSidebar() {
+        val state = computeWindowState(widthDp = 1280, heightDp = 800)
+        assertEquals(WidthClass.Desktop, state.widthClass)
+        assertTrue(state.isDesktop)
+        assertTrue(state.useNavigationRail)
+        assertTrue(state.useConvertibleSidebar)
+        assertTrue(state.useDesktopTopTransport)
+        assertTrue(state.isTwoPanePlayer)
+        assertTrue(state.isTwoPaneDetail)
+        assertEquals(4, state.moodGridColumns)
+        assertEquals(2, state.chartGridColumns)
+        assertEquals(2, state.libraryGridColumns)
+        assertEquals(32, state.horizontalGutterDp)
     }
 
     @Test

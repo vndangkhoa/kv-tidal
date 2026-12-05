@@ -1,16 +1,23 @@
 package com.kvtidal.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,7 +30,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kvtidal.app.ui.theme.*
+import com.kvtidal.app.ui.theme.AppleCaption2
+import com.kvtidal.app.ui.theme.AppleTheme
 
 sealed class NavScreen(
     val route: String,
@@ -60,12 +68,16 @@ sealed class NavScreen(
     )
 }
 
+/**
+ * Floating Liquid Glass Tab Bar Capsule for Compact Mobile (`tab-bars.md › Phone`).
+ */
 @Composable
 fun BottomNavBar(
     currentRoute: String,
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = AppleTheme.colors
     val items = listOf(
         NavScreen.Home,
         NavScreen.Search,
@@ -73,30 +85,38 @@ fun BottomNavBar(
         NavScreen.Settings
     )
 
-    Surface(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp),
-        color = TidalSurface,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(TidalWhite08)
-            )
+        LiquidGlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 460.dp)
+                .height(62.dp),
+            shape = RoundedCornerShape(31.dp),
+            elevation = 16.dp
+        ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                verticalAlignment = Alignment.Top
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 items.forEach { screen ->
                     val isSelected = currentRoute == screen.route
-                    val tint = if (isSelected) TidalCyan else TidalWhite67
+                    val tint by animateColorAsState(
+                        targetValue = if (isSelected) colors.accent else colors.labelSecondary,
+                        animationSpec = tween(160),
+                        label = "tabTint"
+                    )
+                    val pillBg by animateColorAsState(
+                        targetValue = if (isSelected) colors.accentSoft else Color.Transparent,
+                        animationSpec = tween(160),
+                        label = "tabBg"
+                    )
                     val tabIcon = if (isSelected) screen.icon else screen.unselectedIcon
                     val interactionSource = remember { MutableInteractionSource() }
 
@@ -105,28 +125,31 @@ fun BottomNavBar(
                             .weight(1f)
                             .fillMaxHeight()
                             .defaultMinSize(minWidth = 48.dp)
+                            .clip(RoundedCornerShape(26.dp))
+                            .background(pillBg)
                             .selectable(
                                 selected = isSelected,
                                 interactionSource = interactionSource,
-                                indication = rememberRipple(bounded = false, color = TidalCyan.copy(alpha = 0.25f)),
+                                indication = rememberRipple(bounded = true, color = colors.accent.copy(alpha = 0.22f)),
                                 role = Role.Tab,
                                 onClick = { onNavigate(screen.route) }
                             )
-                            .padding(top = 6.dp, start = 4.dp, end = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         Icon(
                             imageVector = tabIcon,
                             contentDescription = screen.title,
                             tint = tint,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = screen.title,
-                            style = YtmCaption03.copy(
+                            style = AppleCaption2.copy(
                                 color = tint,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -140,14 +163,16 @@ fun BottomNavBar(
 }
 
 /**
- * Adaptive NavigationRail for Foldables & Tablets (>= 600dp width).
+ * Leading vertical Liquid Glass NavigationRail for Medium Foldables (`600..839dp`).
  */
 @Composable
 fun TidalNavigationRail(
     currentRoute: String,
     onNavigate: (String) -> Unit,
+    onOpenOutput: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val colors = AppleTheme.colors
     val items = listOf(
         NavScreen.Home,
         NavScreen.Search,
@@ -158,99 +183,367 @@ fun TidalNavigationRail(
     Row(modifier = modifier.fillMaxHeight()) {
         Column(
             modifier = Modifier
-                .width(84.dp)
+                .width(82.dp)
                 .fillMaxHeight()
-                .background(TidalSurface)
+                .background(colors.glassFillSubtle)
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Start + WindowInsetsSides.Top + WindowInsetsSides.Bottom))
-                .padding(vertical = 14.dp),
+                .padding(vertical = 14.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             KvTidalBrandMark(modifier = Modifier.size(34.dp))
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "TIDAL",
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 1.4.sp,
-                color = TidalCyan
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.1.sp,
+                color = colors.accent
             )
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             items.forEach { screen ->
                 val isSelected = currentRoute == screen.route
-                val tint = if (isSelected) TidalCyan else TidalWhite67
+                val tint = if (isSelected) colors.accent else colors.labelSecondary
                 val tabIcon = if (isSelected) screen.icon else screen.unselectedIcon
 
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp)
+                        .defaultMinSize(minHeight = 52.dp)
+                        .padding(vertical = 3.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isSelected) colors.accentSoft else Color.Transparent)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
-                            indication = rememberRipple(color = TidalCyan.copy(alpha = 0.2f)),
+                            indication = rememberRipple(color = colors.accent.copy(alpha = 0.2f)),
                             role = Role.Tab,
                             onClick = { onNavigate(screen.route) }
                         )
+                        .padding(vertical = 8.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (isSelected) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .width(3.dp)
-                                .height(28.dp)
-                                .clip(RoundedCornerShape(topEnd = 3.dp, bottomEnd = 3.dp))
-                                .background(TidalCyan)
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp, horizontal = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) TidalCyanDim else Color.Transparent)
-                                .padding(horizontal = 14.dp, vertical = 5.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = tabIcon,
-                                contentDescription = screen.title,
-                                tint = tint,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = screen.title,
-                            fontSize = 11.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = tint,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    Icon(
+                        imageVector = tabIcon,
+                        contentDescription = screen.title,
+                        tint = tint,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = screen.title,
+                        fontSize = 11.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = tint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.weight(1f))
-
-            QualityBadgePill(
-                text = "24-BIT",
-                isMax = true,
-                modifier = Modifier.padding(bottom = 4.dp)
-            )
+            if (onOpenOutput != null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                AppleHairlineDivider()
+                Spacer(modifier = Modifier.height(10.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onOpenOutput() }
+                        .padding(vertical = 8.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        imageVector = YtmIcons.Headset24,
+                        contentDescription = "Audio Output",
+                        tint = colors.labelSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = "DAC",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.labelSecondary
+                    )
+                }
+            }
         }
 
         Box(
             modifier = Modifier
-                .width(1.dp)
+                .width(0.5.dp)
                 .fillMaxHeight()
-                .background(TidalWhite08)
+                .background(colors.separator)
         )
+    }
+}
+
+/**
+ * Apple Music style convertible Sidebar for Expanded Tablets & Desktop (`sidebars.md`).
+ * Supports collapsing to an 80.dp compact rail without placing critical actions at the bottom edge.
+ */
+@Composable
+fun AppleNavigationSidebar(
+    currentRoute: String,
+    collapsed: Boolean,
+    outputBadge: String,
+    isServerOnline: Boolean,
+    onToggleCollapse: () -> Unit,
+    onNavigate: (String) -> Unit,
+    onOpenOutput: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = AppleTheme.colors
+    val targetWidth by animateDpAsState(
+        targetValue = if (collapsed) 80.dp else 244.dp,
+        animationSpec = tween(200),
+        label = "sidebarWidth"
+    )
+
+    Row(modifier = modifier.fillMaxHeight()) {
+        Column(
+            modifier = Modifier
+                .width(targetWidth)
+                .fillMaxHeight()
+                .background(colors.glassFillSubtle)
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Start + WindowInsetsSides.Top + WindowInsetsSides.Bottom))
+                .padding(horizontal = if (collapsed) 8.dp else 14.dp, vertical = 14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (collapsed) Arrangement.Center else Arrangement.SpaceBetween
+            ) {
+                if (!collapsed) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        KvTidalBrandMark(modifier = Modifier.size(30.dp))
+                        Column {
+                            Text(
+                                text = "KV Tidal",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.labelPrimary,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = if (isServerOnline) "NAS Studio" else "Offline",
+                                fontSize = 11.sp,
+                                color = if (isServerOnline) colors.signalGreen else colors.labelSecondary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                IconButton(
+                    onClick = onToggleCollapse,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        imageVector = YtmIcons.Sidebar24,
+                        contentDescription = if (collapsed) "Expand sidebar" else "Hide sidebar labels",
+                        tint = colors.labelSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            if (!collapsed) {
+                SidebarSectionLabel("DISCOVER")
+            }
+            SidebarNavRow(
+                screen = NavScreen.Home,
+                selected = currentRoute == NavScreen.Home.route,
+                collapsed = collapsed,
+                onClick = { onNavigate(NavScreen.Home.route) }
+            )
+            SidebarNavRow(
+                screen = NavScreen.Search,
+                selected = currentRoute == NavScreen.Search.route,
+                collapsed = collapsed,
+                onClick = { onNavigate(NavScreen.Search.route) }
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+            if (!collapsed) {
+                SidebarSectionLabel("COLLECTION")
+            } else {
+                AppleHairlineDivider(modifier = Modifier.padding(vertical = 6.dp))
+            }
+            SidebarNavRow(
+                screen = NavScreen.Library,
+                selected = currentRoute == NavScreen.Library.route,
+                collapsed = collapsed,
+                onClick = { onNavigate(NavScreen.Library.route) }
+            )
+            SidebarNavRow(
+                screen = NavScreen.Settings,
+                selected = currentRoute == NavScreen.Settings.route,
+                collapsed = collapsed,
+                onClick = { onNavigate(NavScreen.Settings.route) }
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+            if (!collapsed) {
+                SidebarSectionLabel("AUDIO ENGINE")
+            } else {
+                AppleHairlineDivider(modifier = Modifier.padding(vertical = 6.dp))
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = colors.surfaceElevated.copy(alpha = 0.65f),
+                border = BorderStroke(0.5.dp, colors.separator),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 46.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onOpenOutput() }
+            ) {
+                if (collapsed) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = YtmIcons.Headset24,
+                            contentDescription = "Audio Output",
+                            tint = colors.accent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = outputBadge.take(7),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.labelPrimary,
+                            maxLines = 1
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = YtmIcons.Headset24,
+                                contentDescription = "Audio Output",
+                                tint = colors.accent,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            Text(
+                                text = "Output Stage",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.labelPrimary,
+                                maxLines = 1
+                            )
+                        }
+                        QualityBadgePill(text = outputBadge, isMax = false)
+                    }
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .width(0.5.dp)
+                .fillMaxHeight()
+                .background(colors.separator)
+        )
+    }
+}
+
+@Composable
+private fun SidebarSectionLabel(text: String) {
+    Text(
+        text = text,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.8.sp,
+        color = AppleTheme.colors.labelTertiary,
+        modifier = Modifier.padding(start = 10.dp, bottom = 6.dp)
+    )
+}
+
+@Composable
+private fun SidebarNavRow(
+    screen: NavScreen,
+    selected: Boolean,
+    collapsed: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = AppleTheme.colors
+    val tint = if (selected) colors.accent else colors.labelSecondary
+    val icon = if (selected) screen.icon else screen.unselectedIcon
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) colors.accentSoft else Color.Transparent,
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 46.dp)
+            .padding(vertical = 2.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onClick() }
+    ) {
+        if (collapsed) {
+            Column(
+                modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = screen.title,
+                    tint = tint,
+                    modifier = Modifier.size(21.dp)
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = screen.title,
+                    fontSize = 11.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = screen.title,
+                    tint = tint,
+                    modifier = Modifier.size(21.dp)
+                )
+                Text(
+                    text = screen.title,
+                    fontSize = 15.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (selected) colors.labelPrimary else colors.labelSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }

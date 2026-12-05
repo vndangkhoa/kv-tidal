@@ -17,84 +17,103 @@ val TidalDisplayFontFamily = FontFamily(
     Font(R.font.yt_sans_bold, FontWeight.Black)
 )
 
-// Alias kept consistent with KV-Music components
 val YouTubeSansFontFamily = TidalDisplayFontFamily
 
-val YtmDisplay01 = TextStyle(
+// Apple HIG Type Scale (Strict >= 11.sp minimum floor)
+val AppleLargeTitle = TextStyle(
     fontFamily = TidalDisplayFontFamily,
     fontWeight = FontWeight.Bold,
-    fontSize = 28.sp,
-    lineHeight = 34.sp,
-    letterSpacing = (-0.04).em,
-    color = TidalWhite
+    fontSize = 32.sp,
+    lineHeight = 38.sp,
+    letterSpacing = (-0.025).em
 )
 
-val YtmDisplay02 = TextStyle(
-    fontFamily = TidalDisplayFontFamily,
-    fontWeight = FontWeight.Bold,
-    fontSize = 22.sp,
-    lineHeight = 28.sp,
-    letterSpacing = (-0.04).em,
-    color = TidalWhite
-)
-
-val YtmEntityHeaderTitle = TextStyle(
+val AppleTitle1 = TextStyle(
     fontFamily = TidalDisplayFontFamily,
     fontWeight = FontWeight.Bold,
     fontSize = 24.sp,
     lineHeight = 30.sp,
-    letterSpacing = (-0.04).em,
-    color = TidalWhite
+    letterSpacing = (-0.02).em
 )
 
-val YtmTitle03 = TextStyle(
+val AppleTitle2 = TextStyle(
     fontFamily = TidalDisplayFontFamily,
     fontWeight = FontWeight.Bold,
-    fontSize = 18.sp,
-    lineHeight = 24.sp,
-    color = TidalWhite
+    fontSize = 20.sp,
+    lineHeight = 25.sp,
+    letterSpacing = (-0.015).em
 )
 
-val YtmTitle02 = TextStyle(
+val AppleTitle3 = TextStyle(
+    fontFamily = TidalDisplayFontFamily,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 18.sp,
+    lineHeight = 23.sp,
+    letterSpacing = (-0.01).em
+)
+
+val AppleHeadline = TextStyle(
+    fontFamily = FontFamily.SansSerif,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 16.sp,
+    lineHeight = 21.sp,
+    letterSpacing = (-0.01).em
+)
+
+val AppleBody = TextStyle(
+    fontFamily = FontFamily.SansSerif,
+    fontWeight = FontWeight.Normal,
+    fontSize = 15.sp,
+    lineHeight = 20.sp
+)
+
+val AppleSubhead = TextStyle(
+    fontFamily = FontFamily.SansSerif,
+    fontWeight = FontWeight.Normal,
+    fontSize = 14.sp,
+    lineHeight = 19.sp
+)
+
+val AppleFootnote = TextStyle(
     fontFamily = FontFamily.SansSerif,
     fontWeight = FontWeight.Medium,
-    fontSize = 14.sp,
-    lineHeight = 18.sp,
-    color = TidalWhite
+    fontSize = 13.sp,
+    lineHeight = 17.sp
 )
 
-val YtmSubtitle01 = TextStyle(
+val AppleCaption1 = TextStyle(
     fontFamily = FontFamily.SansSerif,
-    fontWeight = FontWeight.Normal,
-    fontSize = 14.sp,
-    lineHeight = 18.sp,
-    color = TidalWhite67
-)
-
-val YtmCaption02 = TextStyle(
-    fontFamily = FontFamily.SansSerif,
-    fontWeight = FontWeight.Normal,
+    fontWeight = FontWeight.Medium,
     fontSize = 12.sp,
-    lineHeight = 16.sp,
-    color = TidalWhite67
+    lineHeight = 16.sp
 )
 
-val YtmCaption03 = TextStyle(
+val AppleCaption2 = TextStyle(
     fontFamily = FontFamily.SansSerif,
-    fontWeight = FontWeight.Normal,
-    fontSize = 10.sp,
-    lineHeight = 14.sp,
-    color = TidalWhite67
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 11.sp,
+    lineHeight = 14.sp
 )
+
+// Compatibility aliases mapped cleanly onto Apple scale
+val YtmDisplay01 = AppleLargeTitle.copy(color = TidalWhite)
+val YtmDisplay02 = AppleTitle1.copy(color = TidalWhite)
+val YtmEntityHeaderTitle = AppleTitle1.copy(color = TidalWhite)
+val YtmTitle03 = AppleTitle3.copy(color = TidalWhite)
+val YtmTitle02 = AppleHeadline.copy(fontSize = 15.sp, lineHeight = 20.sp, color = TidalWhite)
+val YtmSubtitle01 = AppleSubhead.copy(color = TidalWhite67)
+val YtmCaption02 = AppleCaption1.copy(color = TidalWhite67)
+val YtmCaption03 = AppleCaption2.copy(color = TidalWhite67)
 
 val Typography = Typography(
-    headlineLarge = YtmDisplay01.copy(color = Color.Unspecified),
-    headlineMedium = YtmDisplay02.copy(color = Color.Unspecified),
-    titleLarge = YtmTitle03.copy(color = Color.Unspecified),
-    titleMedium = YtmTitle02.copy(color = Color.Unspecified),
-    bodyLarge = YtmSubtitle01.copy(color = Color.Unspecified),
-    bodyMedium = YtmSubtitle01.copy(color = Color.Unspecified),
-    labelLarge = YtmTitle02.copy(color = Color.Unspecified),
-    labelMedium = YtmCaption02.copy(color = Color.Unspecified),
-    labelSmall = YtmCaption03.copy(color = Color.Unspecified)
+    displayLarge = AppleLargeTitle.copy(color = Color.Unspecified),
+    headlineLarge = AppleLargeTitle.copy(color = Color.Unspecified),
+    headlineMedium = AppleTitle1.copy(color = Color.Unspecified),
+    titleLarge = AppleTitle2.copy(color = Color.Unspecified),
+    titleMedium = AppleHeadline.copy(color = Color.Unspecified),
+    bodyLarge = AppleBody.copy(color = Color.Unspecified),
+    bodyMedium = AppleSubhead.copy(color = Color.Unspecified),
+    labelLarge = AppleHeadline.copy(color = Color.Unspecified),
+    labelMedium = AppleCaption1.copy(color = Color.Unspecified),
+    labelSmall = AppleCaption2.copy(color = Color.Unspecified)
 )

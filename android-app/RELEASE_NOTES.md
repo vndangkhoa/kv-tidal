@@ -1,8 +1,12 @@
-## KV Tidal Android v1.0.1
+## KV Tidal Android v1.1.0
 
-- **Bluetooth Hi-Res FLAC Fix**:
-  - Excluded `TYPE_BLUETOOTH_SCO` (mono HFP voice profile) from music output routing and prioritized Bluetooth A2DP / LE Audio stereo transport.
-  - Added route-aware `DefaultAudioSink` PCM switching: uses clean 16-bit integer PCM with `-1.4 dB` true-peak headroom (`0.85f`), disabled Android Spatializer (`SPATIALIZATION_BEHAVIOR_NEVER`), and enlarged Hi-Res FLAC playback buffers when listening over Bluetooth headsets.
-  - Preserved Bit-Perfect 32-bit Float PCM (`0.0 dBFS` unity gain) for wired USB DAC, 4.4mm Balanced, 3.5mm PO, Line-Out (`LO`), and `S/PDIF` outputs, with seamless `PlaybackService` `MediaSession` rebinding on output switches.
-- **In-App Update Support**:
-  - Bumped app version to `1.0.1` (`versionCode = 3`) and added direct `kvtidal-version.json` update discovery alongside GitHub and Forgejo Releases.
+- **Apple HIG & Liquid Glass Redesign**:
+  - Applied a disciplined two-layer visual architecture: frosted Liquid Glass chrome exclusively on floating navigation capsules, mini-player pills, convertible sidebars, top transport bars, and modal sheets; crisp solid Inset Grouped surfaces on content cards and lists.
+  - Added automatic semantic Light & Dark appearance (`isSystemInDarkTheme()`), P3-balanced cyan studio accent (`#00D4E5`), Apple typography scale (`11sp` minimum floor), hairline separators, and >=44dp touch targets while keeping `FullPlayerScreen` in an immersive permanently dark studio canvas.
+- **4-Tier Responsive Form-Factor Layouts**:
+  - **Mobile (`<600dp`)**: Floating Liquid Glass capsule bottom tab bar + floating MiniPlayer pill.
+  - **Foldable Portrait (`600–839dp`)**: Adaptive `TidalNavigationRail`, hinge-safe even 2-column grids, and 2-pane Now Playing split.
+  - **Tablet (`840–1099dp`)**: Convertible `AppleNavigationSidebar` with quick output-stage shortcut and 2-column Settings grid.
+  - **Desktop (`>=1100dp`)**: Expanded sidebar + unified `DesktopTopTransportBar` (with zero persistent bottom chrome) and 2-pane `DetailScreen`.
+- **Visual QC Polish**:
+  - Refined 2-line terminal labels in `OutputDeviceSheet`, wrapped 2-pane EP tracklists on `DetailScreen`, added top safe-area scrim under status bar icons, and deduplicated version badges in `SettingsScreen`.

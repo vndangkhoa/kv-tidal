@@ -419,6 +419,13 @@ object YtmIcons {
             pathData = "M12,1C5.925,1 1,5.925 1,12s4.925,11 11,11 11,-4.925 11,-11S18.075,1 12,1ZM12,3a9,9 0,1 1,0 18.001A9,9 0,0 1,12 3ZM16.242,7.051a0.5,0.5 0,0 0,0 0.707,6 6,0 0,1 1.553,2.69 0.5,0.5 0,0 0,0.967 -0.26,7 7,0 0,0 -1.813,-3.137 0.5,0.5 0,0 0,-0.707 0ZM14.828,8.465a0.5,0.5 0,0 0,0 0.707,4 4,0 0,1 1.035,1.793 0.5,0.5 0,1 0,0.966 -0.259,5 5,0 0,0 -1.294,-2.241 0.5,0.5 0,0 0,-0.707 0ZM12,9a3,3 0,1 0,0 6,3 3,0 0,0 0,-6ZM12,11a1,1 0,1 1,0 2,1 1,0 0,1 0,-2ZM7.523,12.682a0.5,0.5 0,0 0,-0.353 0.612,5 5,0 0,0 1.294,2.242 0.501,0.501 0,0 0,0.708 -0.708,4 4,0 0,1 -1.036,-1.793 0.5,0.5 0,0 0,-0.613 -0.353ZM5.592,13.2a0.496,0.496 0,0 0,-0.354 0.612A7,7 0,0 0,7.05 16.95a0.5,0.5 0,1 0,0.707 -0.707,6 6,0 0,1 -1.553,-2.69 0.5,0.5 0,0 0,-0.612 -0.353Z"
         )
     }
+
+    val Sidebar24: ImageVector by lazy {
+        buildVector(
+            name = "Sidebar24",
+            pathData = "M3,5a2,2 0,0 1,2 -2h14a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2H5a2,2 0,0 1,-2 -2V5ZM5,5v14h4V5H5ZM11,5v14h8V5h-8Z"
+        )
+    }
 }
 
 /**
@@ -522,24 +529,25 @@ fun QualityBadgePill(
     isMax: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val fg = if (isMax) TidalMaxGold else TidalCyan
-    val bg = if (isMax) TidalMaxGoldDim else TidalCyanDim
+    val colors = AppleTheme.colors
+    val fg = if (isMax) colors.hiResGold else colors.accent
+    val bg = if (isMax) colors.hiResGoldSoft else colors.accentSoft
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(6.dp),
         color = bg,
-        border = BorderStroke(0.8.dp, fg.copy(alpha = 0.45f))
+        border = BorderStroke(0.6.dp, fg.copy(alpha = 0.42f))
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
         ) {
             Text(
                 text = text,
-                fontSize = 9.sp,
-                lineHeight = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.4.sp,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.2.sp,
                 color = fg,
                 maxLines = 1
             )

@@ -54,6 +54,7 @@ import com.kvtidal.app.player.GainStage
 import com.kvtidal.app.player.OutputTerminal
 import com.kvtidal.app.player.PlayerManager
 import com.kvtidal.app.ui.adaptive.LocalWindowState
+import com.kvtidal.app.ui.components.AppleSheetGrabber
 import com.kvtidal.app.ui.components.OutputDeviceSheet
 import com.kvtidal.app.ui.components.QualityBadgePill
 import com.kvtidal.app.ui.components.TrackListItem
@@ -67,10 +68,10 @@ import java.util.Locale
 import kotlin.math.sin
 
 private enum class PlayerInspectorTab(val label: String) {
-    UP_NEXT("UP NEXT"),
-    LYRICS("LYRICS"),
-    RELATED("RELATED"),
-    SIGNAL_PATH("SIGNAL")
+    UP_NEXT("Up Next"),
+    LYRICS("Lyrics"),
+    RELATED("Related"),
+    SIGNAL_PATH("Signal")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -156,7 +157,7 @@ fun FullPlayerScreen(
         buildString {
             append(if (track.isMaxQuality || sp?.isDsd == true) "MAX" else "LOSSLESS")
             if (bd != null && khz != null) {
-                append(" • ${bd}-BIT/$khz $fmt")
+                append(" • ${bd}-BIT/$khz")
             } else {
                 append(" • $fmt")
             }
@@ -180,12 +181,12 @@ fun FullPlayerScreen(
 
     val coverModel = remember(track.coverUrl) { RetrofitClient.resolveCoverUrl(track.coverUrl) }
 
+    // Permanently dark immersive audio stage (`dark-mode.md › Best practices`)
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(TidalPureBlack)
+            .background(Color(0xFF000000))
     ) {
-        // Atmospheric blurred album artwork wash
         if (coverModel.isNotBlank()) {
             AsyncImage(
                 model = coverModel,
@@ -193,7 +194,7 @@ fun FullPlayerScreen(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .blur(64.dp)
+                    .blur(76.dp)
             )
         }
         Box(
@@ -202,9 +203,9 @@ fun FullPlayerScreen(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color(0xD8040B0F),
-                            Color(0xE805080B),
-                            Color(0xFA000000)
+                            Color(0xD80A0C10),
+                            Color(0xEA080A0D),
+                            Color(0xF7000000)
                         )
                     )
                 )
@@ -216,7 +217,8 @@ fun FullPlayerScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-            // Top Bar (shared across all layouts)
+            AppleSheetGrabber()
+
             PlayerTopBar(
                 isSpectrumMode = isSpectrumMode,
                 signalPillText = signalPillText,
@@ -227,17 +229,16 @@ fun FullPlayerScreen(
             )
 
             when {
-                // 1) FOLDABLE TABLETOP FLEX POSTURE (split at physical horizontal hinge)
+                // 1) FOLDABLE TABLETOP FLEX POSTURE (split cleanly across horizontal hinge)
                 windowState.isTabletop -> {
-                    val topPaneHeight = (windowState.hingeTopDp - 56f).coerceAtLeast(180f).dp
+                    val topPaneHeight = (windowState.hingeTopDp - 72f).coerceAtLeast(180f).dp
                     val hingeGap = windowState.hingeHeightDp.coerceAtLeast(12f).dp
 
-                    // Upper screen pane above the physical hinge
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(topPaneHeight)
-                            .padding(horizontal = 24.dp, vertical = 10.dp),
+                            .padding(horizontal = 24.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
@@ -260,25 +261,24 @@ fun FullPlayerScreen(
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = track.title,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TidalPureWhite,
+                                style = AppleTitle1.copy(fontSize = 22.sp),
+                                color = Color.White,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = track.artist,
-                                fontSize = 15.sp,
-                                color = TidalGrey04,
+                                style = AppleHeadline.copy(fontWeight = FontWeight.Normal),
+                                color = Color(0xFFA1A1A6),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = track.audioSpecLine,
-                                fontSize = 12.sp,
-                                color = TidalCyanAccent,
+                                style = AppleCaption1,
+                                color = Color(0xFF00D4E5),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -287,7 +287,6 @@ fun FullPlayerScreen(
 
                     Spacer(modifier = Modifier.height(hingeGap))
 
-                    // Lower screen pane below the physical hinge
                     Row(
                         modifier = Modifier
                             .weight(1f)
@@ -320,7 +319,7 @@ fun FullPlayerScreen(
                                 isBuffering = isBuffering,
                                 isShuffle = isShuffle,
                                 isRepeat = isRepeat,
-                                playButtonSize = 62.dp,
+                                playButtonSize = 64.dp,
                                 onShuffle = { PlayerManager.toggleShuffle() },
                                 onPrevious = { PlayerManager.playPrevious() },
                                 onTogglePlay = { PlayerManager.togglePlayPause() },
@@ -328,7 +327,6 @@ fun FullPlayerScreen(
                                 onRepeat = { PlayerManager.toggleRepeat() }
                             )
                             PlayerActionsCarousel(
-                                track = track,
                                 outputBadge = selectedTerminal.shortBadge,
                                 isLiked = isLiked,
                                 isDownloaded = isDownloaded,
@@ -383,14 +381,14 @@ fun FullPlayerScreen(
                     }
                 }
 
-                // 2) WIDE FOLDABLE / BOOK POSTURE / TABLET 2-PANE STUDIO SPLIT
+                // 2) WIDE FOLDABLE / BOOK POSTURE / TABLET / DESKTOP 2-PANE STUDIO SPLIT
                 windowState.isTwoPanePlayer -> {
                     Row(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(24.dp)
+                            .padding(horizontal = 28.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(28.dp)
                     ) {
                         Column(
                             modifier = Modifier
@@ -404,7 +402,7 @@ fun FullPlayerScreen(
                                 modifier = Modifier
                                     .weight(1f, fill = false)
                                     .fillMaxWidth()
-                                    .heightIn(min = 160.dp, max = 360.dp)
+                                    .heightIn(min = 180.dp, max = 380.dp)
                                     .padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -417,7 +415,7 @@ fun FullPlayerScreen(
                                     waveformBars = waveformBars,
                                     modifier = Modifier
                                         .fillMaxHeight()
-                                        .widthIn(max = 360.dp)
+                                        .widthIn(max = 380.dp)
                                         .aspectRatio(1f)
                                 )
                             }
@@ -430,7 +428,6 @@ fun FullPlayerScreen(
                             Spacer(modifier = Modifier.height(10.dp))
 
                             PlayerActionsCarousel(
-                                track = track,
                                 outputBadge = selectedTerminal.shortBadge,
                                 isLiked = isLiked,
                                 isDownloaded = isDownloaded,
@@ -515,13 +512,13 @@ fun FullPlayerScreen(
                     }
                 }
 
-                // 3) COMPACT PHONE VERTICAL LAYOUT (KV-Music Watch Page rhythm)
+                // 3) COMPACT PHONE VERTICAL APPLE MUSIC LAYOUT
                 else -> {
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .padding(horizontal = 22.dp),
+                            .padding(horizontal = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -529,7 +526,7 @@ fun FullPlayerScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
-                                .padding(vertical = 10.dp),
+                                .padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             ArtworkOrSpectrumStage(
@@ -540,7 +537,7 @@ fun FullPlayerScreen(
                                 progressFraction = progressFraction,
                                 waveformBars = waveformBars,
                                 modifier = Modifier
-                                    .fillMaxWidth(0.92f)
+                                    .fillMaxWidth(0.94f)
                                     .aspectRatio(1f)
                             )
                         }
@@ -550,10 +547,9 @@ fun FullPlayerScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         PlayerActionsCarousel(
-                            track = track,
                             outputBadge = selectedTerminal.shortBadge,
                             isLiked = isLiked,
                             isDownloaded = isDownloaded,
@@ -595,14 +591,14 @@ fun FullPlayerScreen(
                             }
                         )
 
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         PlayerTransportRow(
                             isPlaying = isPlaying,
                             isBuffering = isBuffering,
                             isShuffle = isShuffle,
                             isRepeat = isRepeat,
-                            playButtonSize = 72.dp,
+                            playButtonSize = 70.dp,
                             onShuffle = { PlayerManager.toggleShuffle() },
                             onPrevious = { PlayerManager.playPrevious() },
                             onTogglePlay = { PlayerManager.togglePlayPause() },
@@ -613,38 +609,42 @@ fun FullPlayerScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                     }
 
-                    // Bottom Docked 3-Tab Switcher on Compact Phones
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = TidalCard,
-                        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
-                        border = BorderStroke(0.6.dp, TidalWhite10)
+                    // Bottom Frosted Segmented Inspector Bar on Compact Phones
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            listOf(
-                                PlayerInspectorTab.UP_NEXT,
-                                PlayerInspectorTab.LYRICS,
-                                PlayerInspectorTab.RELATED
-                            ).forEach { tab ->
-                                Text(
-                                    text = tab.label,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.8.sp,
-                                    color = TidalGrey04,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
-                                            activeTab = tab
-                                            showCompactInspectorSheet = true
-                                        }
-                                        .padding(horizontal = 14.dp, vertical = 4.dp)
-                                )
+                        listOf(
+                            PlayerInspectorTab.UP_NEXT,
+                            PlayerInspectorTab.LYRICS,
+                            PlayerInspectorTab.RELATED,
+                            PlayerInspectorTab.SIGNAL_PATH
+                        ).forEach { tab ->
+                            Surface(
+                                shape = CircleShape,
+                                color = Color.White.copy(alpha = 0.10f),
+                                border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.16f)),
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 36.dp)
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        activeTab = tab
+                                        showCompactInspectorSheet = true
+                                    }
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                                ) {
+                                    Text(
+                                        text = tab.label,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White.copy(alpha = 0.88f)
+                                    )
+                                }
                             }
                         }
                     }
@@ -653,19 +653,20 @@ fun FullPlayerScreen(
         }
     }
 
-    // Compact Phone Expandable Queue / Lyrics / Related Sheet
     if (showCompactInspectorSheet) {
         ModalBottomSheet(
             onDismissRequest = { showCompactInspectorSheet = false },
-            containerColor = TidalGrey13,
-            contentColor = TidalPureWhite,
+            containerColor = Color(0xFF1C1C1E),
+            contentColor = Color.White,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            dragHandle = { AppleSheetGrabber() },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight(0.74f)
-                    .padding(horizontal = 8.dp)
+                    .fillMaxHeight(0.75f)
+                    .padding(horizontal = 10.dp)
             ) {
                 PlayerInspectorPanel(
                     activeTab = activeTab,
@@ -701,12 +702,13 @@ fun FullPlayerScreen(
         }
     }
 
-    // Interactive Signal Path Inspector Modal Sheet
     if (showSignalPathSheet) {
         ModalBottomSheet(
             onDismissRequest = { showSignalPathSheet = false },
-            containerColor = TidalGrey13,
-            contentColor = TidalPureWhite
+            containerColor = Color(0xFF1C1C1E),
+            contentColor = Color.White,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            dragHandle = { AppleSheetGrabber() }
         ) {
             SignalPathInspectorContent(
                 track = track,
@@ -722,8 +724,8 @@ fun FullPlayerScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-                    .padding(bottom = 24.dp)
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
+                    .padding(bottom = 26.dp)
             )
         }
     }
@@ -735,25 +737,25 @@ fun FullPlayerScreen(
         )
     }
 
-    // Save to Playlist Sheet
     if (showPlaylistPicker) {
         ModalBottomSheet(
             onDismissRequest = { showPlaylistPicker = false },
-            containerColor = TidalGrey13,
-            contentColor = TidalPureWhite
+            containerColor = Color(0xFF1C1C1E),
+            contentColor = Color.White,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            dragHandle = { AppleSheetGrabber() }
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 8.dp)
-                    .padding(bottom = 24.dp),
+                    .padding(bottom = 26.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
                     text = "Save to Playlist",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TidalPureWhite
+                    style = AppleTitle2,
+                    color = Color.White
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -762,14 +764,14 @@ fun FullPlayerScreen(
                     OutlinedTextField(
                         value = quickPlaylistName,
                         onValueChange = { quickPlaylistName = it },
-                        placeholder = { Text("New playlist name...", color = TidalGrey06) },
+                        placeholder = { Text("New playlist name", color = Color(0xFF8E8E93)) },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = TidalCyan,
-                            unfocusedBorderColor = TidalWhite20,
-                            focusedTextColor = TidalPureWhite,
-                            unfocusedTextColor = TidalPureWhite,
-                            cursorColor = TidalCyan
+                            focusedBorderColor = Color(0xFF00D4E5),
+                            unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            cursorColor = Color(0xFF00D4E5)
                         ),
                         modifier = Modifier.weight(1f)
                     )
@@ -788,8 +790,8 @@ fun FullPlayerScreen(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = TidalCyan,
-                            contentColor = TidalPureBlack
+                            containerColor = Color(0xFF00D4E5),
+                            contentColor = Color.Black
                         )
                     ) {
                         Text("Add", fontWeight = FontWeight.Bold)
@@ -798,11 +800,11 @@ fun FullPlayerScreen(
 
                 localPlaylists.forEach { pl ->
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = TidalCard,
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF2C2C2E),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable {
                                 addTrackToLocalPlaylist(context, pl.id, track.id)
                                 showPlaylistPicker = false
@@ -814,8 +816,8 @@ fun FullPlayerScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(pl.name, color = TidalPureWhite, fontWeight = FontWeight.SemiBold)
-                            Text("${pl.trackIds.size} tracks", color = TidalGrey05, fontSize = 12.sp)
+                            Text(pl.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text("${pl.trackIds.size} tracks", color = Color(0xFFA1A1A6), fontSize = 12.sp)
                         }
                     }
                 }
@@ -836,31 +838,34 @@ private fun PlayerTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        IconButton(onClick = onDismiss) {
+        IconButton(
+            onClick = onDismiss,
+            modifier = Modifier.size(44.dp)
+        ) {
             Icon(
                 imageVector = YtmIcons.ChevronDown24,
                 contentDescription = "Minimize player",
-                tint = TidalPureWhite,
+                tint = Color.White,
                 modifier = Modifier.size(26.dp)
             )
         }
 
-        // Segmented Audio / Spectrum Switcher
+        // Apple Segmented Mode Switcher
         Surface(
             shape = CircleShape,
-            color = TidalCardHover,
-            border = BorderStroke(0.8.dp, TidalWhite15)
+            color = Color.White.copy(alpha = 0.12f),
+            border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.16f))
         ) {
             Row(modifier = Modifier.padding(3.dp)) {
-                listOf(false to "Audio", true to "Spectrum").forEach { (spectrum, label) ->
+                listOf(false to "Artwork", true to "Spectrum").forEach { (spectrum, label) ->
                     val selected = isSpectrumMode == spectrum
                     Surface(
                         shape = CircleShape,
-                        color = if (selected) TidalWhite15 else Color.Transparent,
+                        color = if (selected) Color.White.copy(alpha = 0.20f) else Color.Transparent,
                         modifier = Modifier
                             .clip(CircleShape)
                             .clickable { onToggleMode(spectrum) }
@@ -868,30 +873,30 @@ private fun PlayerTopBar(
                         Text(
                             text = label,
                             fontSize = 12.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) TidalPureWhite else TidalGrey05,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (selected) Color.White else Color.White.copy(alpha = 0.65f),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                         )
                     }
                 }
             }
         }
 
-        // Interactive Signal Path Pill
-        val fg = if (isMaxSignal) TidalMaxGold else TidalCyan
-        val bg = if (isMaxSignal) TidalMaxGoldDim else TidalCyanDim
+        val fg = if (isMaxSignal) Color(0xFFF5B731) else Color(0xFF00D4E5)
+        val bg = if (isMaxSignal) Color(0x28F5B731) else Color(0x2800D4E5)
         Surface(
             shape = CircleShape,
             color = bg,
-            border = BorderStroke(0.8.dp, fg.copy(alpha = 0.5f)),
+            border = BorderStroke(0.6.dp, fg.copy(alpha = 0.5f)),
             modifier = Modifier
+                .defaultMinSize(minHeight = 32.dp)
                 .clip(CircleShape)
                 .clickable { onSignalPillClick() }
         ) {
             Text(
                 text = signalPillText,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = fg,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -913,10 +918,11 @@ private fun ArtworkOrSpectrumStage(
 ) {
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .border(1.dp, TidalCyanAccent.copy(alpha = 0.25f), RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        color = TidalCard
+            .clip(RoundedCornerShape(18.dp))
+            .border(0.6.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(18.dp)),
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFF1C1C1E),
+        shadowElevation = 24.dp
     ) {
         if (!isSpectrumMode) {
             AsyncImage(
@@ -942,7 +948,7 @@ private fun ArtworkOrSpectrumStage(
                     .fillMaxSize()
                     .background(
                         Brush.radialGradient(
-                            colors = listOf(Color(0xFF0A242D), TidalPureBlack)
+                            colors = listOf(Color(0xFF0A242D), Color(0xFF050507))
                         )
                     ),
                 contentAlignment = Alignment.Center
@@ -965,7 +971,7 @@ private fun ArtworkOrSpectrumStage(
                         } else 0.45f
                         val h = (size.height * 0.88f * base * pulse).coerceAtLeast(8f)
                         val frac = i.toFloat() / count
-                        val barColor = if (frac <= progressFraction) TidalCyan else TidalCyanAccent.copy(alpha = 0.35f)
+                        val barColor = if (frac <= progressFraction) Color(0xFF00D4E5) else Color(0xFF00B8CC).copy(alpha = 0.35f)
                         drawRoundRect(
                             color = barColor,
                             topLeft = Offset(i * slotW + (slotW - barW) / 2f, centerY - h / 2f),
@@ -987,9 +993,8 @@ private fun TrackMetaSection(
     Column(modifier = modifier) {
         Text(
             text = track.title,
-            fontSize = 21.sp,
-            fontWeight = FontWeight.Bold,
-            color = TidalPureWhite,
+            style = AppleTitle1.copy(fontSize = 22.sp),
+            color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -999,8 +1004,8 @@ private fun TrackMetaSection(
                 append(track.artist.ifBlank { "Unknown Artist" })
                 if (track.album.isNotBlank()) append(" • ${track.album}")
             },
-            fontSize = 14.sp,
-            color = TidalGrey04,
+            style = AppleHeadline.copy(fontWeight = FontWeight.Normal),
+            color = Color.White.copy(alpha = 0.72f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -1009,7 +1014,6 @@ private fun TrackMetaSection(
 
 @Composable
 private fun PlayerActionsCarousel(
-    track: Track,
     outputBadge: String,
     isLiked: Boolean,
     isDownloaded: Boolean,
@@ -1111,32 +1115,32 @@ private fun ActionPillButton(
 ) {
     Surface(
         shape = CircleShape,
-        color = if (highlighted) TidalCyanDim else TidalWhite10,
+        color = if (highlighted) Color(0x2800D4E5) else Color.White.copy(alpha = 0.11f),
         border = BorderStroke(
-            0.8.dp,
-            if (highlighted) TidalCyanAccent else TidalWhite15
+            0.5.dp,
+            if (highlighted) Color(0xFF00D4E5).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.16f)
         ),
         modifier = Modifier
-            .height(36.dp)
+            .height(38.dp)
             .clip(CircleShape)
             .clickable { onClick() }
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 13.dp),
+            modifier = Modifier.padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (highlighted) TidalCyan else TidalPureWhite,
+                tint = if (highlighted) Color(0xFF00D4E5) else Color.White,
                 modifier = Modifier.size(16.dp)
             )
             Text(
                 text = label,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (highlighted) TidalCyan else TidalPureWhite
+                color = if (highlighted) Color(0xFF00D4E5) else Color.White
             )
         }
     }
@@ -1158,9 +1162,9 @@ private fun PlayerSeekSection(
             onValueChange = { onScrub(it) },
             onValueChangeFinished = { onCommit(progressFraction) },
             colors = SliderDefaults.colors(
-                thumbColor = TidalPureWhite,
-                activeTrackColor = TidalCyan,
-                inactiveTrackColor = TidalWhite20
+                thumbColor = Color.White,
+                activeTrackColor = Color.White,
+                inactiveTrackColor = Color.White.copy(alpha = 0.24f)
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -1173,8 +1177,9 @@ private fun PlayerSeekSection(
         ) {
             Text(
                 text = formatMillis(displayPosMs),
-                fontSize = 11.sp,
-                color = TidalGrey04
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.72f)
             )
             if (latencyMs != null || !sourceTag.isNullOrBlank()) {
                 Text(
@@ -1185,15 +1190,16 @@ private fun PlayerSeekSection(
                             append("${latencyMs}ms")
                         }
                     },
-                    fontSize = 10.sp,
-                    color = TidalCyanAccent,
+                    fontSize = 11.sp,
+                    color = Color(0xFF00D4E5),
                     fontWeight = FontWeight.SemiBold
                 )
             }
             Text(
                 text = formatMillis(durationMs),
-                fontSize = 11.sp,
-                color = TidalGrey04
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.72f)
             )
         }
     }
@@ -1217,25 +1223,32 @@ private fun PlayerTransportRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onShuffle) {
+        IconButton(
+            onClick = onShuffle,
+            modifier = Modifier.size(48.dp)
+        ) {
             Icon(
                 imageVector = YtmIcons.Shuffle24,
                 contentDescription = "Shuffle",
-                tint = if (isShuffle) TidalCyan else TidalGrey04,
+                tint = if (isShuffle) Color(0xFF00D4E5) else Color.White.copy(alpha = 0.65f),
                 modifier = Modifier.size(22.dp)
             )
         }
-        IconButton(onClick = onPrevious, modifier = Modifier.size(48.dp)) {
+        IconButton(
+            onClick = onPrevious,
+            modifier = Modifier.size(52.dp)
+        ) {
             Icon(
                 imageVector = YtmIcons.SkipPrevious36,
                 contentDescription = "Previous",
-                tint = TidalPureWhite,
-                modifier = Modifier.size(32.dp)
+                tint = Color.White,
+                modifier = Modifier.size(34.dp)
             )
         }
         Surface(
             shape = CircleShape,
-            color = TidalCyan,
+            color = Color.White,
+            shadowElevation = 12.dp,
             modifier = Modifier
                 .size(playButtonSize)
                 .clip(CircleShape)
@@ -1244,7 +1257,7 @@ private fun PlayerTransportRow(
             Box(contentAlignment = Alignment.Center) {
                 if (isBuffering) {
                     CircularProgressIndicator(
-                        color = TidalPureBlack,
+                        color = Color.Black,
                         strokeWidth = 2.5.dp,
                         modifier = Modifier.size(playButtonSize - 10.dp)
                     )
@@ -1252,24 +1265,30 @@ private fun PlayerTransportRow(
                 Icon(
                     imageVector = if (isPlaying) YtmIcons.Pause36 else YtmIcons.Play36,
                     contentDescription = if (isPlaying) "Pause" else "Play",
-                    tint = TidalPureBlack,
+                    tint = Color.Black,
                     modifier = Modifier.size(34.dp)
                 )
             }
         }
-        IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) {
+        IconButton(
+            onClick = onNext,
+            modifier = Modifier.size(52.dp)
+        ) {
             Icon(
                 imageVector = YtmIcons.SkipNext36,
                 contentDescription = "Next",
-                tint = TidalPureWhite,
-                modifier = Modifier.size(32.dp)
+                tint = Color.White,
+                modifier = Modifier.size(34.dp)
             )
         }
-        IconButton(onClick = onRepeat) {
+        IconButton(
+            onClick = onRepeat,
+            modifier = Modifier.size(48.dp)
+        ) {
             Icon(
                 imageVector = if (isRepeat) YtmIcons.RepeatOne24 else YtmIcons.Repeat24,
                 contentDescription = "Repeat",
-                tint = if (isRepeat) TidalCyan else TidalGrey04,
+                tint = if (isRepeat) Color(0xFF00D4E5) else Color.White.copy(alpha = 0.65f),
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -1303,42 +1322,40 @@ private fun PlayerInspectorPanel(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = TidalSurface.copy(alpha = 0.85f),
-        border = BorderStroke(0.8.dp, TidalWhite15)
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFF1C1C1E).copy(alpha = 0.88f),
+        border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.14f))
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Tab Header
+            // Segmented Tab Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(TidalCard)
+                    .background(Color(0xFF242426))
                     .padding(horizontal = 8.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 PlayerInspectorTab.entries.forEach { tab ->
                     val selected = activeTab == tab
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                    Surface(
+                        shape = CircleShape,
+                        color = if (selected) Color.White.copy(alpha = 0.14f) else Color.Transparent,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .defaultMinSize(minHeight = 34.dp)
+                            .clip(CircleShape)
                             .clickable { onSelectTab(tab) }
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
-                        Text(
-                            text = tab.label,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.6.sp,
-                            color = if (selected) TidalCyan else TidalGrey05
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
                         Box(
-                            modifier = Modifier
-                                .width(28.dp)
-                                .height(2.dp)
-                                .background(if (selected) TidalCyan else Color.Transparent)
-                        )
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = tab.label,
+                                fontSize = 13.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (selected) Color(0xFF00D4E5) else Color(0xFFA1A1A6)
+                            )
+                        }
                     }
                 }
             }
@@ -1354,14 +1371,15 @@ private fun PlayerInspectorPanel(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(if (isCurrent) TidalCyanDim else Color.Transparent)
+                                    .background(if (isCurrent) Color(0x2400D4E5) else Color.Transparent)
                             ) {
                                 TrackListItem(
                                     track = item,
                                     rankNumber = idx + 1,
                                     isLiked = likedIds.contains(item.id),
                                     onTrackClick = { onSelectQueueTrack(item) },
-                                    queue = queue
+                                    queue = queue,
+                                    showDivider = idx < queue.lastIndex
                                 )
                             }
                         }
@@ -1380,14 +1398,14 @@ private fun PlayerInspectorPanel(
                 PlayerInspectorTab.RELATED -> {
                     if (isLoadingRelated && relatedTracks.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = TidalCyan)
+                            CircularProgressIndicator(color = Color(0xFF00D4E5))
                         }
                     } else if (relatedTracks.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
                                 text = "Tap Radio above to discover similar Hi-Res tracks",
-                                color = TidalGrey05,
-                                fontSize = 13.sp,
+                                color = Color(0xFFA1A1A6),
+                                fontSize = 14.sp,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(24.dp)
                             )
@@ -1397,12 +1415,13 @@ private fun PlayerInspectorPanel(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(vertical = 6.dp)
                         ) {
-                            itemsIndexed(relatedTracks, key = { idx, t -> "rel_${idx}_${t.id}" }) { _, item ->
+                            itemsIndexed(relatedTracks, key = { idx, t -> "rel_${idx}_${t.id}" }) { idx, item ->
                                 TrackListItem(
                                     track = item,
                                     isLiked = likedIds.contains(item.id),
                                     onTrackClick = { onSelectRelatedTrack(item) },
-                                    queue = relatedTracks
+                                    queue = relatedTracks,
+                                    showDivider = idx < relatedTracks.lastIndex
                                 )
                             }
                         }
@@ -1438,7 +1457,7 @@ private fun LyricsTabContent(
 ) {
     if (isLoading && lyricsData == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = TidalCyan)
+            CircularProgressIndicator(color = Color(0xFF00D4E5))
         }
         return
     }
@@ -1447,8 +1466,8 @@ private fun LyricsTabContent(
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 text = "Lyrics not available for this track yet",
-                color = TidalGrey05,
-                fontSize = 14.sp,
+                color = Color(0xFFA1A1A6),
+                fontSize = 15.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(24.dp)
             )
@@ -1471,24 +1490,24 @@ private fun LyricsTabContent(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         itemsIndexed(lines) { idx, line ->
             val isCurrent = lyricsData?.synced == true && idx == activeIdx
             Text(
                 text = line.text,
-                fontSize = if (isCurrent) 20.sp else 16.sp,
-                lineHeight = if (isCurrent) 28.sp else 23.sp,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                color = if (isCurrent) TidalCyan else TidalWhite67,
+                fontSize = if (isCurrent) 22.sp else 17.sp,
+                lineHeight = if (isCurrent) 30.sp else 24.sp,
+                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
+                color = if (isCurrent) Color.White else Color.White.copy(alpha = 0.45f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(enabled = lyricsData?.synced == true) {
                         onLineClick((line.time * 1000.0).toLong())
                     }
-                    .padding(vertical = 2.dp)
+                    .padding(vertical = 3.dp)
             )
         }
     }
@@ -1526,25 +1545,24 @@ private fun SignalPathInspectorContent(
                 modifier = Modifier
                     .size(10.dp)
                     .clip(CircleShape)
-                    .background(if (track.isMaxQuality || isDsd) TidalMaxGold else TidalCyan)
+                    .background(if (track.isMaxQuality || isDsd) Color(0xFFF5B731) else Color(0xFF00D4E5))
             )
             Text(
                 text = "Studio Signal Path Inspector",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = TidalPureWhite
+                style = AppleTitle2,
+                color = Color.White
             )
         }
 
         SignalStageCard(
             stage = "1. Master Source",
             detail = "${src.uppercase()} • $fmt ${if (isDsd) "1-bit DSD" else "${bd}-bit / ${sr / 1000f}kHz"}${dr?.let { " • DR$it" }.orEmpty()}",
-            accent = TidalMaxGold
+            accent = Color(0xFFF5B731)
         )
         SignalStageCard(
             stage = "2. Transport & Cache",
             detail = "${RetrofitClient.getStreamQualityMode()} • HTTP/2 Range + ExoPlayer 250MB SimpleCache${latencyMs?.let { " (${it}ms)" }.orEmpty()}",
-            accent = TidalCyan
+            accent = Color(0xFF00D4E5)
         )
         SignalStageCard(
             stage = "3. DSP & Volume Stage",
@@ -1556,27 +1574,29 @@ private fun SignalPathInspectorContent(
                 else ->
                     "32-bit Float Engine • Gain Stage: ${selectedGain.label} (${selectedGain.vrmsLabel})"
             },
-            accent = TidalEmerald
+            accent = Color(0xFF30D158)
         )
         SignalStageCard(
             stage = "4. Output Terminal & DAC",
             detail = "${selectedTerminal.title} • ${selectedTerminal.voltageSpec}\nRoute: $activeHardwareSummary",
-            accent = TidalCyanAccent
+            accent = Color(0xFF00B8CC)
         )
 
         Button(
             onClick = onOpenOutputSheet,
             colors = ButtonDefaults.buttonColors(
-                containerColor = TidalCyan,
-                contentColor = TidalPureBlack
+                containerColor = Color(0xFF00D4E5),
+                contentColor = Color.Black
             ),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.fillMaxWidth()
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
         ) {
             Text(
                 text = "Switch Output / DAC / LO / 3.5mm / 4.4mm",
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.sp
+                fontSize = 14.sp
             )
         }
     }
@@ -1589,9 +1609,9 @@ private fun SignalStageCard(
     accent: Color
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = TidalCard,
-        border = BorderStroke(0.8.dp, accent.copy(alpha = 0.4f)),
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xFF2C2C2E),
+        border = BorderStroke(0.5.dp, accent.copy(alpha = 0.4f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -1601,11 +1621,12 @@ private fun SignalStageCard(
                 fontWeight = FontWeight.Bold,
                 color = accent
             )
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = detail,
-                fontSize = 13.sp,
-                color = TidalPureWhite
+                fontSize = 14.sp,
+                lineHeight = 19.sp,
+                color = Color.White
             )
         }
     }

@@ -3,6 +3,7 @@ package com.kvtidal.app.ui.components
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,9 +16,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.kvtidal.app.KVTidalApp
 import com.kvtidal.app.data.model.Track
@@ -59,17 +62,20 @@ fun TrackListItem(
     modifier: Modifier = Modifier,
     queue: List<Track> = emptyList(),
     onPlayNext: (() -> Unit)? = null,
+    showDivider: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val colors = AppleTheme.colors
     val currentTrack by PlayerManager.currentTrack.collectAsState()
     val isPlayerPlaying by PlayerManager.isPlaying.collectAsState()
     val downloadedIds by PlayerManager.downloadedTrackIds.collectAsState()
     val downloadProgress by PlayerManager.downloadProgress.collectAsState()
     val likedIds by PlayerManager.likedTrackIds.collectAsState()
 
-    val isCurrentPlaying = currentTrack?.id == track.id && isPlayerPlaying
+    val isCurrentTrack = currentTrack?.id == track.id
+    val isCurrentPlaying = isCurrentTrack && isPlayerPlaying
     val isDownloaded = downloadedIds.contains(track.id)
     val trackDownloadProgress = downloadProgress[track.id]
 
@@ -98,109 +104,117 @@ fun TrackListItem(
         ).show()
     }
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp)
-            .clickable { onTrackClick() }
-            .padding(contentPadding),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (rankNumber != null) {
-            Text(
-                text = "$rankNumber",
-                style = YtmTitle02,
-                color = if (rankNumber <= 3) TidalCyan else TidalWhite67,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.width(24.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-
-        Box(
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(TidalSurface),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 68.dp)
+                .clickable { onTrackClick() }
+                .padding(contentPadding),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = track.coverUrl,
-                contentDescription = track.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            if (isCurrentPlaying) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(TidalBlackAt50),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = YtmIcons.WaveformMusic18,
-                        contentDescription = "Playing",
-                        tint = TidalCyan,
-                        modifier = Modifier.size(20.dp)
-                    )
+            if (rankNumber != null) {
+                Text(
+                    text = "$rankNumber",
+                    style = AppleHeadline.copy(fontSize = 15.sp),
+                    color = if (rankNumber <= 3) colors.accent else colors.labelSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.width(26.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(colors.surfaceElevated),
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = track.coverUrl,
+                    contentDescription = track.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                if (isCurrentPlaying) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(TidalBlackAt50),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = YtmIcons.WaveformMusic18,
+                            contentDescription = "Playing",
+                            tint = colors.accent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
-        }
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 14.dp, end = 8.dp)
-        ) {
-            Text(
-                text = track.title,
-                style = YtmTitle02,
-                color = if (currentTrack?.id == track.id) TidalCyan else TidalWhite,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(3.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (trackDownloadProgress != null) {
-                    CircularProgressIndicator(
-                        color = TidalCyan,
-                        strokeWidth = 1.5.dp,
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                } else if (isDownloaded) {
-                    Icon(
-                        imageVector = YtmIcons.Downloaded24,
-                        contentDescription = "Downloaded",
-                        tint = TidalEmerald,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                }
-                QualityBadgePill(
-                    text = track.qualityBadge,
-                    isMax = track.isMaxQuality
-                )
-                Spacer(modifier = Modifier.width(6.dp))
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 14.dp, end = 6.dp)
+            ) {
                 Text(
-                    text = subtitleText,
-                    style = YtmSubtitle01,
-                    color = TidalWhite67,
+                    text = track.title,
+                    style = AppleHeadline,
+                    color = if (isCurrentTrack) colors.accent else colors.labelPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(modifier = Modifier.height(3.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (trackDownloadProgress != null) {
+                        CircularProgressIndicator(
+                            color = colors.accent,
+                            strokeWidth = 1.5.dp,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                    } else if (isDownloaded) {
+                        Icon(
+                            imageVector = YtmIcons.Downloaded24,
+                            contentDescription = "Downloaded",
+                            tint = colors.signalGreen,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                    }
+                    QualityBadgePill(
+                        text = track.qualityBadge,
+                        isMax = track.isMaxQuality
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = subtitleText,
+                        style = AppleSubhead,
+                        color = colors.labelSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            IconButton(
+                onClick = { showMenuSheet = true },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = YtmIcons.OverflowVertical24,
+                    contentDescription = "Track options",
+                    tint = colors.labelSecondary,
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
 
-        IconButton(
-            onClick = { showMenuSheet = true },
-            modifier = Modifier.size(40.dp)
-        ) {
-            Icon(
-                imageVector = YtmIcons.OverflowVertical24,
-                contentDescription = "Menu",
-                tint = TidalWhite67,
-                modifier = Modifier.size(22.dp)
+        if (showDivider) {
+            AppleHairlineDivider(
+                startIndent = if (rankNumber != null) 104.dp else 82.dp
             )
         }
     }
@@ -263,24 +277,25 @@ private fun TrackMenuBottomSheet(
     onQueueToNas: () -> Unit,
     onShare: () -> Unit
 ) {
+    val colors = AppleTheme.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = TidalCard,
-        contentColor = TidalWhite,
-        shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
-        dragHandle = null
+        containerColor = colors.surfaceGrouped,
+        contentColor = colors.labelPrimary,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        dragHandle = { AppleSheetGrabber() }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 8.dp)
+                .padding(bottom = 14.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AsyncImage(
@@ -288,9 +303,9 @@ private fun TrackMenuBottomSheet(
                     contentDescription = track.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(TidalSurface)
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surfaceElevated)
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -298,50 +313,50 @@ private fun TrackMenuBottomSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = track.title,
-                        style = YtmTitle02,
-                        color = TidalWhite,
+                        style = AppleHeadline,
+                        color = colors.labelPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "${track.artist} • ${track.audioSpecLine}",
-                        style = YtmCaption02,
-                        color = TidalWhite67,
+                        style = AppleFootnote,
+                        color = colors.labelSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                IconButton(onClick = onToggleLike) {
+                IconButton(
+                    onClick = onToggleLike,
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         imageVector = if (isLiked) YtmIcons.ThumbUpFilled else YtmIcons.ThumbUpOutline,
                         contentDescription = if (isLiked) "Unlike" else "Like",
-                        tint = if (isLiked) TidalCyan else TidalWhite,
-                        modifier = Modifier.size(24.dp)
+                        tint = if (isLiked) colors.accent else colors.labelPrimary,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(TidalWhite08)
-            )
+            AppleHairlineDivider(modifier = Modifier.padding(horizontal = 20.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             TrackMenuItem(
                 icon = YtmIcons.QueueNext24,
-                label = "Play next",
+                label = "Play Next",
                 onClick = onPlayNext
             )
             TrackMenuItem(
                 icon = YtmIcons.RadioLive24,
-                label = "Start Hi-Res radio",
+                label = "Start Hi-Res Radio",
                 onClick = onStartRadio
             )
             TrackMenuItem(
                 icon = if (isLiked) YtmIcons.CheckCircle24 else YtmIcons.PlaylistAdd24,
-                label = if (isLiked) "Saved to library" else "Save to library",
+                label = if (isLiked) "Saved to Library" else "Save to Library",
                 onClick = {
                     onToggleLike()
                     onDismiss()
@@ -350,20 +365,20 @@ private fun TrackMenuBottomSheet(
             TrackMenuItem(
                 icon = if (isDownloaded) YtmIcons.Downloaded24 else YtmIcons.Download24,
                 label = when {
-                    downloadProgress != null -> "Saving ${(downloadProgress * 100).toInt().coerceIn(1, 99)}% (tap to cancel)"
-                    isDownloaded -> "Remove offline download"
-                    else -> "Save offline to phone (Music/KV Tidal)"
+                    downloadProgress != null -> "Saving ${(downloadProgress * 100).toInt().coerceIn(1, 99)}% (Tap to Cancel)"
+                    isDownloaded -> "Remove Offline Download"
+                    else -> "Download Offline to Device"
                 },
                 onClick = onToggleDownload
             )
             TrackMenuItem(
                 icon = YtmIcons.Album24,
-                label = "Download Hi-Res FLAC to Synology NAS",
+                label = "Save Hi-Res FLAC to Synology NAS",
                 onClick = onQueueToNas
             )
             TrackMenuItem(
                 icon = YtmIcons.Share24,
-                label = "Share",
+                label = "Share Track",
                 onClick = onShare
             )
         }
@@ -376,25 +391,26 @@ private fun TrackMenuItem(
     label: String,
     onClick: () -> Unit
 ) {
+    val colors = AppleTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = TidalWhite,
+            tint = colors.labelPrimary,
             modifier = Modifier.size(22.dp)
         )
-        Spacer(modifier = Modifier.width(20.dp))
+        Spacer(modifier = Modifier.width(18.dp))
         Text(
             text = label,
-            style = YtmTitle02,
-            color = TidalWhite,
+            style = AppleBody.copy(fontWeight = FontWeight.Medium),
+            color = colors.labelPrimary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -405,62 +421,65 @@ private fun TrackMenuItem(
 fun TrackCardSquare(
     track: Track,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier.width(148.dp)
+    modifier: Modifier = Modifier.width(152.dp)
 ) {
+    val colors = AppleTheme.colors
     val currentTrack by PlayerManager.currentTrack.collectAsState()
     val isPlayerPlaying by PlayerManager.isPlaying.collectAsState()
     val isCurrentPlaying = currentTrack?.id == track.id && isPlayerPlaying
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable { onClick() }
     ) {
-        Box(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(6.dp))
-                .background(TidalSurface),
-            contentAlignment = Alignment.Center
+                .aspectRatio(1f),
+            shape = RoundedCornerShape(12.dp),
+            color = colors.surfaceGrouped,
+            border = BorderStroke(0.5.dp, colors.separator)
         ) {
-            AsyncImage(
-                model = track.coverUrl,
-                contentDescription = track.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            QualityBadgePill(
-                text = track.qualityBadge,
-                isMax = track.isMaxQuality,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp)
-            )
-            if (isCurrentPlaying) {
-                Box(
+            Box(contentAlignment = Alignment.Center) {
+                AsyncImage(
+                    model = track.coverUrl,
+                    contentDescription = track.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                QualityBadgePill(
+                    text = track.qualityBadge,
+                    isMax = track.isMaxQuality,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(TidalBlackAt50),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = YtmIcons.WaveformMusic18,
-                        contentDescription = "Playing",
-                        tint = TidalCyan,
-                        modifier = Modifier.size(24.dp)
-                    )
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                )
+                if (isCurrentPlaying) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(TidalBlackAt50),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = YtmIcons.WaveformMusic18,
+                            contentDescription = "Playing",
+                            tint = colors.accent,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             text = track.title,
-            style = YtmTitle02,
-            color = TidalWhite,
-            maxLines = 2,
+            style = AppleHeadline.copy(fontSize = 15.sp),
+            color = colors.labelPrimary,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
 
@@ -468,9 +487,9 @@ fun TrackCardSquare(
 
         Text(
             text = track.artist,
-            style = YtmSubtitle01,
-            color = TidalWhite67,
-            maxLines = 2,
+            style = AppleFootnote,
+            color = colors.labelSecondary,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }

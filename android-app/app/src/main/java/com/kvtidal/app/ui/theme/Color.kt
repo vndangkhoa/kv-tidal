@@ -2,41 +2,41 @@ package com.kvtidal.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// KV Tidal Studio Surfaces & Backgrounds
-val TidalPureBlack = Color(0xFF000000)         // Pitch black background
-val TidalBlack = Color(0xFF050505)             // Deep obsidian
-val TidalGrey13 = Color(0xFF0D1117)            // Elevated obsidian card / modal surface
-val TidalSurface = Color(0xFF121212)           // Navigation bar, rail & header surface
-val TidalCard = Color(0xFF181818)              // Docked miniplayer, cards & bottom sheets
-val TidalCardHover = Color(0xFF22262C)         // Pill chips, segmented pills & hover state
-val TidalGrey14 = Color(0xFF333942)            // Subtle border / control divider
+// KV Tidal Apple Studio Surfaces & Backgrounds (Obsidian Dark Palette)
+val TidalPureBlack = Color(0xFF000000)         // Pitch black OLED canvas
+val TidalBlack = Color(0xFF0A0A0C)             // Deep obsidian
+val TidalGrey13 = Color(0xFF1C1C1E)            // Apple secondarySystemGroupedBackground
+val TidalSurface = Color(0xFF141416)           // Elevated rail / header frost base
+val TidalCard = Color(0xFF1C1C1E)              // Apple grouped card & sheet surface
+val TidalCardHover = Color(0xFF2C2C2E)         // Apple tertiary surface / pill fills
+val TidalGrey14 = Color(0xFF3A3A3C)            // Control separator & bezel highlight
 
-// KV Tidal Brand & Audiophile Accents
-val TidalCyan = Color(0xFF00FFFF)              // Primary TIDAL Electric Cyan
-val TidalCyanAccent = Color(0xFF06B6D4)        // TIDAL Cyan 500 accent & badges
-val TidalCyanHover = Color(0xFF33FFFF)         // Bright cyan highlight
-val TidalCyanDim = Color(0x2600FFFF)           // 15% translucent cyan pill fill
-val TidalMaxGold = Color(0xFFE5A00D)           // TIDAL MAX 24-bit Hi-Res gold
-val TidalMaxGoldDim = Color(0x26E5A00D)        // 15% translucent MAX gold pill fill
-val TidalEmerald = Color(0xFF10B981)           // Lossless / Active / Download green
-val TidalEmeraldDim = Color(0x2610B981)        // 15% translucent emerald badge
-val TidalRedError = Color(0xFFEF4444)          // Error / Disconnect indicator
-val TidalSoftRed = Color(0xFFF87171)
+// KV Tidal Brand & Audiophile Accents (Apple P3-balanced studio cyan + warm gold)
+val TidalCyan = Color(0xFF00D4E5)              // Studio Cyan accent (8.8:1 contrast on #1C1C1E)
+val TidalCyanAccent = Color(0xFF00B8CC)        // Muted studio cyan secondary badge
+val TidalCyanHover = Color(0xFF47E5F2)         // Bright cyan highlight
+val TidalCyanDim = Color(0x2400D4E5)           // Translucent cyan tint
+val TidalMaxGold = Color(0xFFF5B731)           // Apple warm amber MAX 24-bit gold
+val TidalMaxGoldDim = Color(0x24F5B731)        // Translucent MAX gold badge fill
+val TidalEmerald = Color(0xFF30D158)           // Apple systemGreen (Dark) / Lossless active
+val TidalEmeraldDim = Color(0x2430D158)        // Translucent green badge fill
+val TidalRedError = Color(0xFFFF453A)          // Apple systemRed (Dark)
+val TidalSoftRed = Color(0xFFFF6961)
 
-// Neutral Grey Scale
-val TidalGrey09 = Color(0xFF606060)
-val TidalGrey08 = Color(0xFF71717A)
-val TidalGrey06 = Color(0xFF8A8A8A)
-val TidalGrey05 = Color(0xFFA1A1AA)
-val TidalGrey04 = Color(0xFFCCCCCC)
-val TidalGrey02 = Color(0xFFEBEBEB)
+// Accessible Neutral Grey Scale (AA+ contrast on #000000 & #1C1C1E)
+val TidalGrey09 = Color(0xFF8E8E93)
+val TidalGrey08 = Color(0xFF98989D)
+val TidalGrey06 = Color(0xFFAEAEB2)
+val TidalGrey05 = Color(0xFFA1A1A6)
+val TidalGrey04 = Color(0xFFD1D1D6)
+val TidalGrey02 = Color(0xFFE5E5EA)
 
-// Translucent White & Text Tokens
-val TidalWhite = Color(0xFFFFFFFE)
+// Translucent White & Label Tokens
+val TidalWhite = Color(0xFFF5F5F7)
 val TidalPureWhite = Color(0xFFFFFFFF)
-val TidalWhite70 = Color(0xB3FFFFFE)
-val TidalWhite67 = Color(0xAAFFFFFF)
-val TidalWhite56 = Color(0x90FFFFFF)
+val TidalWhite70 = Color(0xB3F5F5F7)
+val TidalWhite67 = Color(0xFFA1A1A6)
+val TidalWhite56 = Color(0xFF8E8E93)
 val TidalWhite20 = Color(0x33FFFFFF)
 val TidalWhite15 = Color(0x26FFFFFF)
 val TidalWhite10 = Color(0x1AFFFFFF)
@@ -46,7 +46,7 @@ val TidalWhite08 = Color(0x14FFFFFF)
 val TidalDarkerTransparent = Color(0xCC000000)
 val TidalBlackAt50 = Color(0x80000000)
 
-// KV-Music Layout Compatibility Aliases Mapped to KV Tidal Theme
+// Compatibility Aliases
 val YtmBlack = TidalBlack
 val YtmPureBlack = TidalPureBlack
 val YtmGrey13 = TidalGrey13

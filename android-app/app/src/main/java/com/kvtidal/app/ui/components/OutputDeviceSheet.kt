@@ -6,7 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,6 +37,7 @@ fun OutputDeviceSheet(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val colors = AppleTheme.colors
 
     val selectedTerminal by AudioOutputManager.selectedTerminal.collectAsState()
     val effectiveTerminal by AudioOutputManager.effectiveTerminal.collectAsState()
@@ -64,8 +66,10 @@ fun OutputDeviceSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = TidalGrey13,
-        contentColor = TidalPureWhite,
+        containerColor = colors.surfaceGrouped,
+        contentColor = colors.labelPrimary,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        dragHandle = { AppleSheetGrabber() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         LazyColumn(
@@ -73,72 +77,56 @@ fun OutputDeviceSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding(),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Sheet Header
+            // Apple Modal Sheet Navigation Header
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(TidalCyanDim),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = YtmIcons.Headset24,
-                                contentDescription = null,
-                                tint = TidalCyan,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = "Hi-Res Audio Output & DAC",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TidalPureWhite
-                            )
-                            Text(
-                                text = activeSummary,
-                                fontSize = 11.sp,
-                                color = TidalCyanAccent,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                    TextButton(onClick = { AudioOutputManager.refreshHardwareDevices() }) {
+                        Text("Scan", color = colors.accent, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     }
 
-                    TextButton(onClick = { AudioOutputManager.refreshHardwareDevices() }) {
-                        Text("Scan", color = TidalCyan, fontWeight = FontWeight.Bold)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Audio Output & DAC",
+                            style = AppleTitle3,
+                            color = colors.labelPrimary,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = activeSummary,
+                            style = AppleCaption1,
+                            color = if (isBluetoothSafeActive) colors.hiResGold else colors.accent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    TextButton(onClick = onDismiss) {
+                        Text("Done", color = colors.accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
 
             // Bit-Perfect Direct Engine Card
             item {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (bitPerfectEnabled) TidalEmeraldDim else TidalCard,
-                    border = BorderStroke(
-                        1.dp,
-                        if (bitPerfectEnabled) TidalEmerald.copy(alpha = 0.55f) else TidalWhite15
-                    ),
+                AppleGroupedCard(
+                    elevated = true,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -148,9 +136,8 @@ fun OutputDeviceSheet(
                             ) {
                                 Text(
                                     text = "Bit-Perfect Direct PCM",
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TidalPureWhite
+                                    style = AppleHeadline,
+                                    color = colors.labelPrimary
                                 )
                                 QualityBadgePill(
                                     text = when {
@@ -161,15 +148,15 @@ fun OutputDeviceSheet(
                                     isMax = !bitPerfectEnabled || isBluetoothSafeActive
                                 )
                             }
-                            Spacer(modifier = Modifier.height(3.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = if (isBluetoothSafeActive) {
-                                    "Bluetooth A2DP Safe Mode: 16-bit Integer PCM • -1.4 dB True-Peak Headroom • SCO & Spatializer bypassed (32-bit Float auto-resumes on wired DAC)"
+                                    "Bluetooth A2DP Safe Mode: 16-bit Integer PCM • -1.4 dB True-Peak Headroom • SCO & Spatializer bypassed (32-bit Float resumes on wired DAC)"
                                 } else {
-                                    "32-bit Float ExoPlayer AudioSink • 0.0 dBFS unity gain • Bypasses pitch/speed resampler"
+                                    "32-bit Float ExoPlayer AudioSink • 0.0 dBFS unity gain • Bypasses pitch & speed resampler"
                                 },
-                                fontSize = 11.sp,
-                                color = TidalGrey04
+                                style = AppleFootnote,
+                                color = colors.labelSecondary
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
@@ -179,16 +166,13 @@ fun OutputDeviceSheet(
                                 AudioOutputManager.setBitPerfectEnabled(enabled)
                                 Toast.makeText(
                                     context,
-                                    if (enabled) "Bit-Perfect Direct PCM enabled (HI_RES_LOSSLESS)"
-                                    else "Adjustable gain mode enabled",
+                                    if (enabled) "Bit-Perfect Direct PCM enabled" else "Adjustable gain mode enabled",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             },
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = TidalPureBlack,
-                                checkedTrackColor = TidalEmerald,
-                                uncheckedThumbColor = TidalGrey04,
-                                uncheckedTrackColor = TidalCardHover
+                                checkedThumbColor = colors.onAccent,
+                                checkedTrackColor = colors.signalGreen
                             )
                         )
                     }
@@ -199,11 +183,11 @@ fun OutputDeviceSheet(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "OUTPUT STAGE / TERMINAL (DAC • LO • 3mm • 4mm)",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp,
-                        color = TidalCyanAccent
+                        text = "OUTPUT TERMINAL (DAC • LO • 3.5mm • 4.4mm)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.6.sp,
+                        color = colors.labelSecondary
                     )
 
                     val terminalRows = OutputTerminal.entries.chunked(2)
@@ -236,7 +220,7 @@ fun OutputDeviceSheet(
                 }
             }
 
-            // Output Gain Stage / Voltage Selector
+            // Apple Segmented Control for Gain Stage
             item {
                 val unityLocked = !isBluetoothSafeActive && (
                     effectiveTerminal == OutputTerminal.LINE_OUT_LO ||
@@ -249,11 +233,11 @@ fun OutputDeviceSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "ANALOG / DIGITAL GAIN STAGE",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
-                            color = TidalGrey04
+                            text = "GAIN STAGE",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.6.sp,
+                            color = colors.labelSecondary
                         )
                         Text(
                             text = when {
@@ -262,60 +246,68 @@ fun OutputDeviceSheet(
                                 unityLocked -> "LOCKED 0.0 dBFS UNITY"
                                 else -> selectedGain.vrmsLabel
                             },
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (unityLocked) TidalEmerald else TidalCyan
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (unityLocked) colors.signalGreen else colors.accent
                         )
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.surfaceElevated,
+                        border = BorderStroke(0.5.dp, colors.separator),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        GainStage.entries.forEach { gain ->
-                            val active = (!unityLocked && selectedGain == gain) ||
-                                (unityLocked && gain == GainStage.HIGH)
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (active) TidalCyanDim else TidalCard,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (active) TidalCyanAccent else TidalWhite15
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable {
-                                        if (unityLocked) {
-                                            Toast.makeText(
-                                                context,
-                                                "Disable Bit-Perfect or Line-Out lock to adjust gain attenuation",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        } else {
-                                            AudioOutputManager.setGainStage(gain)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            GainStage.entries.forEach { gain ->
+                                val active = (!unityLocked && selectedGain == gain) ||
+                                    (unityLocked && gain == GainStage.HIGH)
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (active) colors.surfaceGrouped else Color.Transparent,
+                                    border = if (active) BorderStroke(0.5.dp, colors.separator) else null,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            if (unityLocked) {
+                                                Toast.makeText(
+                                                    context,
+                                                    "Disable Bit-Perfect or Line-Out lock to adjust gain attenuation",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            } else {
+                                                AudioOutputManager.setGainStage(gain)
+                                            }
                                         }
-                                    }
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text(
-                                        text = gain.label,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (active) TidalCyan else TidalPureWhite,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = gain.vrmsLabel,
-                                        fontSize = 10.sp,
-                                        color = TidalGrey05,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            text = gain.label,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (active) colors.accent else colors.labelPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = gain.vrmsLabel,
+                                            fontSize = 11.sp,
+                                            color = colors.labelSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -326,31 +318,27 @@ fun OutputDeviceSheet(
             // Detected Physical Android Hardware Endpoints
             item {
                 Text(
-                    text = "DETECTED DEVICE HARDWARE SINKS (${detectedSinks.size})",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp,
-                    color = TidalGrey04
+                    text = "DETECTED HARDWARE SINKS (${detectedSinks.size})",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.6.sp,
+                    color = colors.labelSecondary
                 )
             }
 
             if (detectedSinks.isEmpty()) {
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = TidalCard,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    AppleGroupedCard(elevated = true, modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = "No external DAC/headset detected — using internal Android audio pipeline.",
-                            fontSize = 12.sp,
-                            color = TidalGrey05,
-                            modifier = Modifier.padding(12.dp)
+                            style = AppleFootnote,
+                            color = colors.labelSecondary,
+                            modifier = Modifier.padding(14.dp)
                         )
                     }
                 }
             } else {
-                items(detectedSinks, key = { "sink_${it.id}_${it.productName}" }) { sink ->
+                itemsIndexed(detectedSinks, key = { _, it -> "sink_${it.id}_${it.productName}" }) { _, sink ->
                     DetectedSinkRow(
                         sink = sink,
                         isSelected = selectedTerminal == sink.mappedTerminal,
@@ -366,40 +354,40 @@ fun OutputDeviceSheet(
                 }
             }
 
-            // Synology NAS Server Hardware Devices (/api/devices)
             if (musicRepo != null) {
                 item {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "SYNOLOGY NAS AUDIO OUTPUT NODES",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp,
-                        color = TidalGrey04
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.6.sp,
+                        color = colors.labelSecondary
                     )
                 }
 
                 if (isLoadingServer && serverDevices.isEmpty()) {
                     item {
                         LinearProgressIndicator(
-                            color = TidalCyan,
-                            trackColor = TidalCard,
+                            color = colors.accent,
+                            trackColor = colors.surfaceElevated,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                 } else {
-                    items(serverDevices, key = { "srv_${it.id}" }) { srv ->
+                    itemsIndexed(serverDevices, key = { _, it -> "srv_${it.id}" }) { _, srv ->
                         val active = selectedServerDeviceId == srv.id
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (active) TidalCyanDim else TidalCard,
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (active) colors.accentSoft else colors.surfaceElevated,
                             border = BorderStroke(
-                                0.8.dp,
-                                if (active) TidalCyanAccent else TidalWhite15
+                                0.6.dp,
+                                if (active) colors.accent else colors.separator
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .defaultMinSize(minHeight = 52.dp)
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable {
                                     scope.launch {
                                         musicRepo.selectServerAudioDevice(srv.id).onSuccess {
@@ -414,23 +402,22 @@ fun OutputDeviceSheet(
                                 }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = srv.name,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = TidalPureWhite,
+                                        style = AppleHeadline.copy(fontSize = 14.sp),
+                                        color = colors.labelPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "${srv.deviceType} • ${srv.maxSampleRate / 1000}kHz",
-                                        fontSize = 11.sp,
-                                        color = TidalGrey05,
+                                        style = AppleCaption1,
+                                        color = colors.labelSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -456,18 +443,20 @@ private fun TerminalCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = AppleTheme.colors
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (selected) TidalCyanDim else TidalCard,
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) colors.accentSoft else colors.surfaceElevated,
         border = BorderStroke(
-            1.dp,
-            if (selected) TidalCyan else TidalWhite15
+            0.75.dp,
+            if (selected) colors.accent else colors.separator
         ),
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .defaultMinSize(minHeight = 96.dp)
+            .clip(RoundedCornerShape(14.dp))
             .clickable { onClick() }
     ) {
-        Column(modifier = Modifier.padding(11.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -475,13 +464,13 @@ private fun TerminalCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = if (selected) TidalCyan else TidalCardHover
+                    color = if (selected) colors.accent else colors.surfaceFill
                 ) {
                     Text(
                         text = terminal.shortBadge,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (selected) TidalPureBlack else TidalCyan,
+                        color = if (selected) colors.onAccent else colors.labelPrimary,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
@@ -489,24 +478,27 @@ private fun TerminalCard(
                     Icon(
                         imageVector = YtmIcons.CheckCircle24,
                         contentDescription = "Active",
-                        tint = TidalCyan,
-                        modifier = Modifier.size(16.dp)
+                        tint = colors.accent,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = terminal.title,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = TidalPureWhite,
-                maxLines = 1,
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.labelPrimary,
+                minLines = 2,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = terminal.voltageSpec,
-                fontSize = 10.sp,
-                color = if (selected) TidalCyanAccent else TidalGrey05,
+                fontSize = 11.sp,
+                color = if (selected) colors.accent else colors.labelSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -520,36 +512,37 @@ private fun DetectedSinkRow(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = AppleTheme.colors
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = if (isSelected) TidalCyanDim else TidalCard,
+        shape = RoundedCornerShape(14.dp),
+        color = if (isSelected) colors.accentSoft else colors.surfaceElevated,
         border = BorderStroke(
-            0.8.dp,
-            if (isSelected) TidalCyanAccent else TidalWhite10
+            0.6.dp,
+            if (isSelected) colors.accent else colors.separator
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .defaultMinSize(minHeight = 52.dp)
+            .clip(RoundedCornerShape(14.dp))
             .clickable { onClick() }
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = sink.productName,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TidalPureWhite,
+                    style = AppleHeadline.copy(fontSize = 14.sp),
+                    color = colors.labelPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "${sink.typeLabel} • ${sink.maxSampleRateHz / 1000}kHz max",
-                    fontSize = 11.sp,
-                    color = TidalGrey05,
+                    style = AppleCaption1,
+                    color = colors.labelSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

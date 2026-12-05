@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -41,7 +42,9 @@ import com.kvtidal.app.player.AudioOutputManager
 import com.kvtidal.app.player.PlayerManager
 import com.kvtidal.app.ui.adaptive.LocalWindowState
 import com.kvtidal.app.ui.adaptive.MaxContentWidthDp
-import com.kvtidal.app.ui.components.KvTidalBrandMark
+import com.kvtidal.app.ui.components.AppleGroupedCard
+import com.kvtidal.app.ui.components.AppleHairlineDivider
+import com.kvtidal.app.ui.components.AppleLargeHeader
 import com.kvtidal.app.ui.components.OutputDeviceSheet
 import com.kvtidal.app.ui.components.QualityBadgePill
 import com.kvtidal.app.ui.components.TrackCardSquare
@@ -84,11 +87,12 @@ fun HomeScreen(
     onTrackPlay: (Track, List<Track>) -> Unit,
     onArtistClick: (ArtistHit) -> Unit,
     onAlbumClick: (AlbumHit) -> Unit,
-    bottomPadding: androidx.compose.ui.unit.Dp = 0.dp
+    bottomPadding: Dp = 0.dp
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val windowState = LocalWindowState.current
+    val colors = AppleTheme.colors
 
     val currentUser by authRepo.currentUser.collectAsState()
     val isServerOnline by authRepo.isServerOnline.collectAsState()
@@ -98,6 +102,7 @@ fun HomeScreen(
     val likedIds by PlayerManager.likedTrackIds.collectAsState()
     val selectedTerminal by AudioOutputManager.selectedTerminal.collectAsState()
     val bitPerfectEnabled by AudioOutputManager.bitPerfectEnabled.collectAsState()
+    val isBtSafe by AudioOutputManager.isBluetoothSafePcmActive.collectAsState()
 
     var selectedChip by remember { mutableStateOf("all") }
     var chartCountry by remember { mutableStateOf("VN") }
@@ -144,7 +149,6 @@ fun HomeScreen(
         artistsDeferred.await().onSuccess { allArtists = it }
         nasDeferred.await().onSuccess { nasTracks = it }
 
-        // Ensure cached charts loaded cleanly even if single /api/trending populated both shards
         if (vnCharts.isEmpty()) vnCharts = musicRepo.getCachedCharts("VN")
         if (globalCharts.isEmpty()) globalCharts = musicRepo.getCachedCharts("GLOBAL")
         if (vnAlbums.isEmpty()) vnAlbums = musicRepo.getCachedTrendingAlbums("VN")
@@ -227,7 +231,6 @@ fun HomeScreen(
         }.ifEmpty { allArtists }
     }
 
-    // Compute exact LazyColumn index of the "Top charts" header item for chip/anchor scrolling
     val hasArtistsSection = filteredArtists.isNotEmpty()
     val topChartsItemIndex = 3 +
         (if (hasNasBanner) 1 else 0) +
@@ -342,24 +345,23 @@ fun HomeScreen(
         }
     }
 
-    val horizontalGutter = if (windowState.isWide) 24.dp else 16.dp
+    val horizontalGutter = windowState.horizontalGutterDp.dp
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(TidalPureBlack)
+            .background(colors.canvasPrimary)
     ) {
-        // Subtle TIDAL Electric Cyan / Abyssal atmospheric wash at the top
+        // Subtle editorial ambient glow near top safe-area (never competes with content)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(290.dp)
+                .height(220.dp)
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            TidalCyanAccent.copy(alpha = 0.22f),
-                            Color(0xFF062129).copy(alpha = 0.35f),
-                            TidalPureBlack
+                            colors.accent.copy(alpha = if (colors.isDark) 0.14f else 0.06f),
+                            colors.canvasPrimary
                         )
                     )
                 )
@@ -376,14 +378,15 @@ fun HomeScreen(
                     .widthIn(max = MaxContentWidthDp.dp),
                 contentPadding = PaddingValues(bottom = bottomPadding + 28.dp)
             ) {
-                // Index 0: Top Header Bar
+                // Index 0: Apple Large Title Top Header Bar
                 item {
                     KvTidalHomeToolbar(
                         currentUser = currentUser,
                         isServerOnline = isServerOnline,
                         latencyMs = serverLatencyMs,
-                        outputBadge = selectedTerminal.shortBadge,
-                        bitPerfectEnabled = bitPerfectEnabled,
+                        outputBadge = if (isBtSafe) "BT SAFE" else selectedTerminal.shortBadge,
+                        bitPerfectEnabled = bitPerfectEnabled && !isBtSafe,
+                        showDesktopTopBar = windowState.useDesktopTopTransport,
                         onCastClick = { showOutputSheet = true },
                         onSearchClick = onNavigateToSearch,
                         onSettingsClick = onNavigateToSettings,
@@ -391,32 +394,33 @@ fun HomeScreen(
                     )
                 }
 
-                // Index 1: Mood & Quality Filter Chips Row
+                // Index 1: Editorial Category & Quality Filter Pills
                 item {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = horizontalGutter, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = horizontalGutter, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(HOME_FILTER_CHIPS, key = { it.id }) { chip ->
                             val selected = selectedChip == chip.id
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (selected) TidalPureWhite else TidalWhite10,
-                                border = if (!selected) BorderStroke(0.8.dp, TidalWhite15) else null,
+                                shape = CircleShape,
+                                color = if (selected) colors.labelPrimary else colors.surfaceGrouped,
+                                border = if (!selected) BorderStroke(0.5.dp, colors.separator) else null,
                                 modifier = Modifier
-                                    .height(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .height(38.dp)
+                                    .clip(CircleShape)
                                     .clickable { selectCategoryChip(chip) }
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 14.dp)
+                                    modifier = Modifier.padding(horizontal = 16.dp)
                                 ) {
                                     Text(
                                         text = chip.label,
-                                        fontSize = 13.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (selected) TidalPureBlack else TidalWhite
+                                        fontSize = 14.sp,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (selected) colors.canvasPrimary else colors.labelPrimary,
+                                        maxLines = 1
                                     )
                                 }
                             }
@@ -425,28 +429,28 @@ fun HomeScreen(
 
                     if (isCategoryLoading) {
                         LinearProgressIndicator(
-                            color = TidalCyan,
-                            trackColor = TidalCard,
+                            color = colors.accent,
+                            trackColor = colors.surfaceElevated,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = horizontalGutter)
+                                .padding(horizontal = horizontalGutter, vertical = 4.dp)
                                 .height(2.dp)
                         )
                     }
                 }
 
-                // Index 2: Quick Picks 4-row snap carousel
+                // Index 2: Quick Picks 4-row snap Apple Inset Grouped pages
                 item {
                     val activeLabel = HOME_FILTER_CHIPS.find { it.id == selectedChip }?.label ?: "Quick picks"
                     SectionHeader(
-                        eyebrow = if (selectedChip == "all") "START HI-RES RADIO" else "${activeLabel.uppercase()} • STUDIO SELECTION",
-                        title = if (selectedChip == "all" || selectedChip == "top_charts") "Quick picks" else "$activeLabel mixes",
-                        actionText = if (quickPicks.isNotEmpty()) "Play all" else null,
+                        eyebrow = if (selectedChip == "all") "STUDIO RADIO" else "${activeLabel.uppercase()} • LOSSLESS",
+                        title = if (selectedChip == "all" || selectedChip == "top_charts") "Quick Picks" else "$activeLabel Mixes",
+                        actionText = if (quickPicks.isNotEmpty()) "Play All" else null,
                         onActionClick = {
                             quickPicks.firstOrNull()?.let { first -> onTrackPlay(first, quickPicks) }
                         },
                         horizontalPadding = horizontalGutter,
-                        modifier = Modifier.padding(top = 12.dp, bottom = 10.dp)
+                        modifier = Modifier.padding(top = 16.dp, bottom = 12.dp)
                     )
 
                     if ((isLoading || isCategoryLoading) && quickPicks.isEmpty()) {
@@ -455,29 +459,29 @@ fun HomeScreen(
                         val pages = remember(quickPicks) { quickPicks.chunked(4) }
                         val flingBehavior = rememberSnapFlingBehavior(lazyListState = carouselState)
                         val columnWidth = when {
-                            windowState.widthDp >= 1000 -> 430.dp
-                            windowState.isWide -> 370.dp
-                            else -> 322.dp
+                            windowState.isDesktop -> 440.dp
+                            windowState.isWide -> 380.dp
+                            else -> 328.dp
                         }
 
                         LazyRow(
                             state = carouselState,
                             flingBehavior = flingBehavior,
                             contentPadding = PaddingValues(horizontal = horizontalGutter),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             items(pages) { pageTracks ->
-                                Column(
-                                    modifier = Modifier.width(columnWidth),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                AppleGroupedCard(
+                                    modifier = Modifier.width(columnWidth)
                                 ) {
-                                    pageTracks.forEach { track ->
+                                    pageTracks.forEachIndexed { idx, track ->
                                         TrackListItem(
                                             track = track,
                                             isLiked = likedIds.contains(track.id),
                                             onTrackClick = { onTrackPlay(track, quickPicks) },
                                             queue = quickPicks,
-                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+                                            showDivider = idx < pageTracks.lastIndex,
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                         )
                                     }
                                 }
@@ -487,14 +491,14 @@ fun HomeScreen(
                 }
 
                 // Optional Index 3: NAS Lossless Vault Live Banner
-                if (hasNasBanner && summary != null) {
+                if (hasNasBanner) {
                     item {
                         NasVaultBannerCard(
                             summary = summary,
                             onClick = onNavigateToLibrary,
                             modifier = Modifier.padding(
                                 horizontal = horizontalGutter,
-                                vertical = 14.dp
+                                vertical = 18.dp
                             )
                         )
                     }
@@ -504,15 +508,15 @@ fun HomeScreen(
                 if (hasAlbumsSection) {
                     item {
                         SectionHeader(
-                            eyebrow = "LOSSLESS MASTER CATALOG",
-                            title = if (selectedChip == "global") "Global top albums" else "Trending albums & releases",
+                            eyebrow = "MASTER CATALOG",
+                            title = if (selectedChip == "global") "Global Top Albums" else "New & Trending Albums",
                             actionText = "Explore",
                             onActionClick = onNavigateToSearch,
                             horizontalPadding = horizontalGutter,
-                            modifier = Modifier.padding(top = 18.dp, bottom = 10.dp)
+                            modifier = Modifier.padding(top = 16.dp, bottom = 12.dp)
                         )
 
-                        val cardWidth = if (windowState.isWide) 176.dp else 150.dp
+                        val cardWidth = windowState.albumCardWidthDp.dp
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = horizontalGutter),
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -528,24 +532,24 @@ fun HomeScreen(
                     }
                 }
 
-                // Optional Listen Again / Recently Played Square Cards
+                // Optional Listen Again Square Cards
                 if (hasRecentSection) {
                     item {
                         SectionHeader(
                             eyebrow = "RECENT SESSION",
-                            title = "Listen again",
-                            actionText = "${recentlyPlayed.size} tracks",
+                            title = "Listen Again",
+                            actionText = "${recentlyPlayed.size} Tracks",
                             onActionClick = {
                                 recentlyPlayed.firstOrNull()?.let { onTrackPlay(it, recentlyPlayed) }
                             },
                             horizontalPadding = horizontalGutter,
-                            modifier = Modifier.padding(top = 22.dp, bottom = 10.dp)
+                            modifier = Modifier.padding(top = 24.dp, bottom = 12.dp)
                         )
 
-                        val cardWidth = if (windowState.isWide) 168.dp else 146.dp
+                        val cardWidth = (windowState.albumCardWidthDp - 4).dp
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = horizontalGutter),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             items(recentlyPlayed.take(15), key = { "recent_${it.id}" }) { track ->
                                 TrackCardSquare(
@@ -558,14 +562,14 @@ fun HomeScreen(
                     }
                 }
 
-                // Optional Recommended Artists Circular Row with Category Tabs
+                // Optional Recommended Artists Circular Row with Filter Pills
                 if (hasArtistsSection) {
                     item {
                         SectionHeader(
                             eyebrow = "FEATURED ROSTER",
-                            title = "Recommended artists",
+                            title = "Recommended Artists",
                             horizontalPadding = horizontalGutter,
-                            modifier = Modifier.padding(top = 24.dp, bottom = 6.dp)
+                            modifier = Modifier.padding(top = 26.dp, bottom = 8.dp)
                         )
 
                         LazyRow(
@@ -582,32 +586,37 @@ fun HomeScreen(
                                 val active = artistFilter == key
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (active) TidalCyanDim else TidalWhite08,
+                                    color = if (active) colors.accentSoft else colors.surfaceGrouped,
                                     border = BorderStroke(
-                                        1.dp,
-                                        if (active) TidalCyanAccent else TidalWhite15
+                                        0.6.dp,
+                                        if (active) colors.accent else colors.separator
                                     ),
                                     modifier = Modifier
+                                        .height(34.dp)
                                         .clip(CircleShape)
                                         .clickable {
                                             artistFilter = key
                                             scope.launch { artistRowState.animateScrollToItem(0) }
                                         }
                                 ) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 12.sp,
-                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (active) TidalCyan else TidalGrey04,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                    )
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 14.dp)
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            fontSize = 13.sp,
+                                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                            color = if (active) colors.accent else colors.labelPrimary
+                                        )
+                                    }
                                 }
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                        val avatarSize = if (windowState.isWide) 138.dp else 118.dp
+                        val avatarSize = if (windowState.isWide) 136.dp else 116.dp
                         LazyRow(
                             state = artistRowState,
                             contentPadding = PaddingValues(horizontal = horizontalGutter),
@@ -632,8 +641,8 @@ fun HomeScreen(
                             .padding(
                                 start = horizontalGutter,
                                 end = horizontalGutter,
-                                top = 26.dp,
-                                bottom = 8.dp
+                                top = 28.dp,
+                                bottom = 10.dp
                             ),
                         verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -642,9 +651,9 @@ fun HomeScreen(
                             Text(
                                 text = "LIVE RANKINGS",
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.2.sp,
-                                color = TidalCyanAccent
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 1.0.sp,
+                                color = colors.accent
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
@@ -654,9 +663,8 @@ fun HomeScreen(
                                     "DR12" -> "DR12+ Dynamic Chart"
                                     else -> "Vietnam Top 50"
                                 },
-                                fontSize = 21.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TidalPureWhite,
+                                style = AppleTitle1,
+                                color = colors.labelPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -666,28 +674,34 @@ fun HomeScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = TidalWhite08,
-                                    border = BorderStroke(0.8.dp, TidalWhite20),
+                                    color = colors.surfaceElevated,
+                                    border = BorderStroke(0.5.dp, colors.separator),
                                     modifier = Modifier
+                                        .defaultMinSize(minHeight = 36.dp)
                                         .clip(CircleShape)
                                         .clickable {
                                             val shuffled = activeChartTracks.shuffled()
                                             shuffled.firstOrNull()?.let { onTrackPlay(it, shuffled) }
                                         }
                                 ) {
-                                    Text(
-                                        text = "Shuffle",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = TidalWhite,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                    )
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                                    ) {
+                                        Text(
+                                            text = "Shuffle",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colors.labelPrimary
+                                        )
+                                    }
                                 }
 
                                 Surface(
                                     shape = CircleShape,
-                                    color = TidalCyan,
+                                    color = colors.accent,
                                     modifier = Modifier
+                                        .defaultMinSize(minHeight = 36.dp)
                                         .clip(CircleShape)
                                         .clickable {
                                             activeChartTracks.firstOrNull()?.let { first ->
@@ -695,60 +709,84 @@ fun HomeScreen(
                                             }
                                         }
                                 ) {
-                                    Text(
-                                        text = "Play chart",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TidalPureBlack,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                    )
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                                    ) {
+                                        Text(
+                                            text = "Play Chart",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = colors.onAccent
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
 
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = horizontalGutter, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    // Apple Segmented Control for Chart Regions
+                    val chartTabs = listOf(
+                        "VN" to "Vietnam",
+                        "GLOBAL" to "Global",
+                        "AUDIOPHILE" to "Audiophile",
+                        "DR12" to "DR12+"
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.surfaceElevated,
+                        border = BorderStroke(0.5.dp, colors.separator),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = horizontalGutter, vertical = 4.dp)
                     ) {
-                        val chartTabs = listOf(
-                            "VN" to "Vietnam Top",
-                            "GLOBAL" to "Global Top",
-                            "AUDIOPHILE" to "Audiophile MAX",
-                            "DR12" to "DR12+ Master"
-                        )
-                        items(chartTabs) { (code, label) ->
-                            val active = chartCountry == code
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (active) TidalPureWhite else TidalCard,
-                                border = BorderStroke(0.8.dp, if (active) TidalPureWhite else TidalWhite15),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable { refreshChartTab(code) }
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (active) TidalPureBlack else TidalGrey04,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            chartTabs.forEach { (code, label) ->
+                                val active = chartCountry == code
+                                Surface(
+                                    shape = RoundedCornerShape(9.dp),
+                                    color = if (active) colors.surfaceGrouped else Color.Transparent,
+                                    border = if (active) BorderStroke(0.5.dp, colors.separator) else null,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 34.dp)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .clickable { refreshChartTab(code) }
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            fontSize = 13.sp,
+                                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                            color = if (active) colors.labelPrimary else colors.labelSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
 
                     if (isChartLoading) {
                         LinearProgressIndicator(
-                            color = TidalCyan,
-                            trackColor = TidalCard,
+                            color = colors.accent,
+                            trackColor = colors.surfaceElevated,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = horizontalGutter, vertical = 6.dp)
                                 .height(2.dp)
                         )
                     } else {
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
 
@@ -758,27 +796,26 @@ fun HomeScreen(
                         if (isLoading || isChartLoading) {
                             HomeLoadingPlaceholder(horizontalPadding = horizontalGutter)
                         } else {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = TidalCard,
-                                border = BorderStroke(0.8.dp, TidalWhite15),
+                            AppleGroupedCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = horizontalGutter, vertical = 8.dp)
+                                    .padding(horizontal = horizontalGutter, vertical = 6.dp)
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(16.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
                                         text = "Charts unavailable right now",
-                                        fontSize = 13.sp,
-                                        color = TidalGrey04,
+                                        style = AppleBody,
+                                        color = colors.labelSecondary,
                                         modifier = Modifier.weight(1f)
                                     )
                                     TextButton(onClick = { refreshChartTab(chartCountry) }) {
-                                        Text("Retry", color = TidalCyan, fontWeight = FontWeight.Bold)
+                                        Text("Retry", color = colors.accent, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                             }
@@ -790,19 +827,22 @@ fun HomeScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = horizontalGutter),
+                                .padding(horizontal = horizontalGutter, vertical = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             pair.forEachIndexed { colIndex, track ->
                                 val rank = rowIndex * 2 + colIndex + 1
-                                Box(modifier = Modifier.weight(1f)) {
+                                AppleGroupedCard(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
                                     TrackListItem(
                                         track = track,
                                         rankNumber = rank,
                                         isLiked = likedIds.contains(track.id),
                                         onTrackClick = { onTrackPlay(track, chartDisplay) },
                                         queue = chartDisplay,
-                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                     )
                                 }
                             }
@@ -813,14 +853,29 @@ fun HomeScreen(
                     }
                 } else {
                     itemsIndexed(chartDisplay, key = { idx, t -> "chart_${chartCountry}_${idx}_${t.id}" }) { idx, track ->
-                        Box(modifier = Modifier.padding(horizontal = horizontalGutter)) {
+                        val isFirst = idx == 0
+                        val isLast = idx == chartDisplay.lastIndex
+                        val cardShape = RoundedCornerShape(
+                            topStart = if (isFirst) 16.dp else 0.dp,
+                            topEnd = if (isFirst) 16.dp else 0.dp,
+                            bottomStart = if (isLast) 16.dp else 0.dp,
+                            bottomEnd = if (isLast) 16.dp else 0.dp
+                        )
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = horizontalGutter),
+                            shape = cardShape,
+                            color = colors.surfaceGrouped
+                        ) {
                             TrackListItem(
                                 track = track,
                                 rankNumber = idx + 1,
                                 isLiked = likedIds.contains(track.id),
                                 onTrackClick = { onTrackPlay(track, chartDisplay) },
                                 queue = chartDisplay,
-                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+                                showDivider = !isLast,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)
                             )
                         }
                     }
@@ -844,126 +899,86 @@ private fun KvTidalHomeToolbar(
     latencyMs: Long?,
     outputBadge: String,
     bitPerfectEnabled: Boolean,
+    showDesktopTopBar: Boolean,
     onCastClick: () -> Unit,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    horizontalGutter: androidx.compose.ui.unit.Dp
+    horizontalGutter: Dp
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = horizontalGutter, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f)
-        ) {
-            KvTidalBrandMark(modifier = Modifier.size(30.dp))
-            Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+    val colors = AppleTheme.colors
+    AppleLargeHeader(
+        title = "Home",
+        subtitle = if (isServerOnline) {
+            "NAS Vault • ${latencyMs ?: 12}ms • Lossless"
+        } else {
+            "Server Offline • Tap Settings"
+        },
+        statusDotColor = if (isServerOnline) colors.signalGreen else colors.destructive,
+        trailing = {
+            if (!showDesktopTopBar) {
+                Surface(
+                    shape = CircleShape,
+                    color = colors.surfaceGrouped,
+                    border = BorderStroke(0.5.dp, colors.separator),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 40.dp)
+                        .clip(CircleShape)
+                        .clickable { onCastClick() }
                 ) {
-                    Text(
-                        text = "KV Tidal",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TidalPureWhite,
-                        letterSpacing = (-0.4).sp
-                    )
-                    QualityBadgePill(text = "MAX", isMax = true)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = YtmIcons.Headset24,
+                            contentDescription = "Output Device",
+                            tint = if (bitPerfectEnabled) colors.signalGreen else colors.accent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = outputBadge,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.labelPrimary,
+                            maxLines = 1
+                        )
+                    }
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier.clickable { onSettingsClick() }
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(if (isServerOnline) TidalEmerald else TidalRedError)
-                    )
-                    Text(
-                        text = if (isServerOnline) {
-                            "NAS Vault • ${latencyMs ?: 12}ms"
-                        } else {
-                            "Server Offline • Tap to configure"
-                        },
-                        fontSize = 11.sp,
-                        color = TidalGrey05,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = if (bitPerfectEnabled) TidalEmeraldDim else TidalCyanDim,
-                border = BorderStroke(
-                    0.8.dp,
-                    if (bitPerfectEnabled) TidalEmerald.copy(alpha = 0.55f) else TidalCyanAccent.copy(alpha = 0.55f)
-                ),
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable { onCastClick() }
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                IconButton(
+                    onClick = onSearchClick,
+                    modifier = Modifier.size(44.dp)
                 ) {
                     Icon(
-                        imageVector = YtmIcons.Headset24,
-                        contentDescription = "Output Device",
-                        tint = if (bitPerfectEnabled) TidalEmerald else TidalCyan,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        text = outputBadge,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (bitPerfectEnabled) TidalEmerald else TidalCyan,
-                        maxLines = 1
+                        imageVector = YtmIcons.SearchOutline,
+                        contentDescription = "Explore & Search",
+                        tint = colors.labelPrimary,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
-            IconButton(onClick = onSearchClick) {
-                Icon(
-                    imageVector = YtmIcons.SearchOutline,
-                    contentDescription = "Search",
-                    tint = TidalWhite,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            val initial = currentUser?.name?.firstOrNull()?.uppercaseChar()?.toString() ?: "T"
+            val initial = currentUser?.name?.firstOrNull()?.uppercaseChar()?.toString() ?: "K"
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(TidalCyanDim)
-                    .border(1.2.dp, TidalCyanAccent, CircleShape)
+                    .background(colors.accentSoft)
+                    .border(0.75.dp, colors.accent.copy(alpha = 0.5f), CircleShape)
                     .clickable { onSettingsClick() },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = initial,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TidalCyan
+                    color = colors.accent
                 )
             }
-        }
-    }
+        },
+        modifier = Modifier
+            .then(if (showDesktopTopBar) Modifier else Modifier.statusBarsPadding())
+            .padding(horizontal = horizontalGutter, vertical = 12.dp)
+    )
 }
 
 @Composable
@@ -972,9 +987,10 @@ private fun SectionHeader(
     title: String,
     actionText: String? = null,
     onActionClick: (() -> Unit)? = null,
-    horizontalPadding: androidx.compose.ui.unit.Dp,
+    horizontalPadding: Dp,
     modifier: Modifier = Modifier
 ) {
+    val colors = AppleTheme.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -987,17 +1003,16 @@ private fun SectionHeader(
                 Text(
                     text = eyebrow,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp,
-                    color = TidalCyanAccent
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.0.sp,
+                    color = colors.accent
                 )
                 Spacer(modifier = Modifier.height(2.dp))
             }
             Text(
                 text = title,
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Bold,
-                color = TidalPureWhite,
+                style = AppleTitle1,
+                color = colors.labelPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1005,19 +1020,24 @@ private fun SectionHeader(
         if (actionText != null && onActionClick != null) {
             Surface(
                 shape = CircleShape,
-                color = TidalWhite08,
-                border = BorderStroke(0.8.dp, TidalWhite20),
+                color = colors.surfaceElevated,
+                border = BorderStroke(0.5.dp, colors.separator),
                 modifier = Modifier
+                    .defaultMinSize(minHeight = 36.dp)
                     .clip(CircleShape)
                     .clickable { onActionClick() }
             ) {
-                Text(
-                    text = actionText,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TidalWhite,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        text = actionText,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.labelPrimary
+                    )
+                }
             }
         }
     }
@@ -1029,40 +1049,31 @@ private fun NasVaultBannerCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    val colors = AppleTheme.colors
+    AppleGroupedCard(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable { onClick() },
-        shape = RoundedCornerShape(14.dp),
-        color = TidalGrey13,
-        border = BorderStroke(1.dp, TidalCyanAccent.copy(alpha = 0.35f))
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onClick() }
     ) {
         Row(
             modifier = Modifier
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            TidalCyanAccent.copy(alpha = 0.14f),
-                            TidalGrey13
-                        )
-                    )
-                )
+                .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(TidalCyanDim),
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.accentSoft),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = YtmIcons.Album24,
                     contentDescription = null,
-                    tint = TidalCyan,
-                    modifier = Modifier.size(24.dp)
+                    tint = colors.accent,
+                    modifier = Modifier.size(22.dp)
                 )
             }
             Spacer(modifier = Modifier.width(14.dp))
@@ -1072,24 +1083,25 @@ private fun NasVaultBannerCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Synology NAS Lossless Vault",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TidalPureWhite
+                        text = "Synology NAS Vault",
+                        style = AppleHeadline,
+                        color = colors.labelPrimary
                     )
-                    QualityBadgePill(text = "${summary.totalHires} HI-RES", isMax = true)
+                    QualityBadgePill(text = "${summary.totalHires} MAX", isMax = true)
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "${summary.totalTracks} tracks • ${summary.totalAlbums} albums • ${summary.totalArtists} artists",
-                    fontSize = 12.sp,
-                    color = TidalGrey05
+                    style = AppleFootnote,
+                    color = colors.labelSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Icon(
                 imageVector = YtmIcons.ChevronRight24,
                 contentDescription = "Open NAS Vault",
-                tint = TidalCyan,
+                tint = colors.labelTertiary,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -1099,45 +1111,46 @@ private fun NasVaultBannerCard(
 @Composable
 private fun HomeAlbumCard(
     album: AlbumHit,
-    width: androidx.compose.ui.unit.Dp,
+    width: Dp,
     onClick: () -> Unit
 ) {
+    val colors = AppleTheme.colors
     Column(
         modifier = Modifier
             .width(width)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable { onClick() }
     ) {
-        Box(
-            modifier = Modifier
-                .size(width)
-                .clip(RoundedCornerShape(10.dp))
-                .background(TidalCard)
-                .border(0.6.dp, TidalWhite15, RoundedCornerShape(10.dp))
+        Surface(
+            modifier = Modifier.size(width),
+            shape = RoundedCornerShape(12.dp),
+            color = colors.surfaceGrouped,
+            border = BorderStroke(0.5.dp, colors.separator)
         ) {
-            AsyncImage(
-                model = RetrofitClient.resolveCoverUrl(album.coverUrl),
-                contentDescription = album.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp)
-            ) {
-                QualityBadgePill(
-                    text = if (album.isLocalLibrary) "FLAC" else "MAX",
-                    isMax = !album.isLocalLibrary
+            Box {
+                AsyncImage(
+                    model = RetrofitClient.resolveCoverUrl(album.coverUrl),
+                    contentDescription = album.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                ) {
+                    QualityBadgePill(
+                        text = if (album.isLocalLibrary) "FLAC" else "MAX",
+                        isMax = !album.isLocalLibrary
+                    )
+                }
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = album.title,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = TidalPureWhite,
+            style = AppleHeadline.copy(fontSize = 15.sp),
+            color = colors.labelPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -1146,8 +1159,8 @@ private fun HomeAlbumCard(
                 append(album.artist.ifBlank { "Various Artists" })
                 if (album.year.isNotBlank()) append(" • ${album.year}")
             },
-            fontSize = 12.sp,
-            color = TidalGrey05,
+            style = AppleFootnote,
+            color = colors.labelSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -1157,9 +1170,10 @@ private fun HomeAlbumCard(
 @Composable
 private fun HomeArtistCircle(
     artist: ArtistHit,
-    avatarSize: androidx.compose.ui.unit.Dp,
+    avatarSize: Dp,
     onClick: () -> Unit
 ) {
+    val colors = AppleTheme.colors
     Column(
         modifier = Modifier
             .width(avatarSize)
@@ -1170,8 +1184,8 @@ private fun HomeArtistCircle(
             modifier = Modifier
                 .size(avatarSize)
                 .clip(CircleShape)
-                .background(TidalCard)
-                .border(1.dp, TidalCyanAccent.copy(alpha = 0.45f), CircleShape)
+                .background(colors.surfaceGrouped)
+                .border(0.75.dp, colors.separator, CircleShape)
         ) {
             AsyncImage(
                 model = RetrofitClient.resolveCoverUrl(artist.displayPhoto),
@@ -1183,17 +1197,16 @@ private fun HomeArtistCircle(
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = artist.name,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = TidalPureWhite,
+            style = AppleSubhead.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.labelPrimary,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(
             text = artist.displayFollowers,
-            fontSize = 11.sp,
-            color = TidalGrey05,
+            style = AppleCaption1,
+            color = colors.labelSecondary,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -1202,40 +1215,42 @@ private fun HomeArtistCircle(
 }
 
 @Composable
-private fun HomeLoadingPlaceholder(horizontalPadding: androidx.compose.ui.unit.Dp) {
-    Column(
+private fun HomeLoadingPlaceholder(horizontalPadding: Dp) {
+    val colors = AppleTheme.colors
+    AppleGroupedCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = horizontalPadding),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(horizontal = horizontalPadding)
     ) {
-        repeat(4) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(TidalCard)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            repeat(4) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Box(
                         modifier = Modifier
-                            .width(180.dp)
-                            .height(14.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(TidalCard)
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(colors.surfaceElevated)
                     )
-                    Box(
-                        modifier = Modifier
-                            .width(120.dp)
-                            .height(11.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(TidalSurface)
-                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .width(180.dp)
+                                .height(14.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(colors.surfaceElevated)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(120.dp)
+                                .height(11.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(colors.surfaceFill)
+                        )
+                    }
                 }
             }
         }

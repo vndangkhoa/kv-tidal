@@ -54,6 +54,8 @@ import com.kvtidal.app.data.repository.MusicRepository
 import com.kvtidal.app.player.PlayerManager
 import com.kvtidal.app.ui.adaptive.LocalWindowState
 import com.kvtidal.app.ui.adaptive.MaxContentWidthDp
+import com.kvtidal.app.ui.components.AppleGroupedCard
+import com.kvtidal.app.ui.components.AppleLargeHeader
 import com.kvtidal.app.ui.components.QualityBadgePill
 import com.kvtidal.app.ui.components.TrackListItem
 import com.kvtidal.app.ui.components.YtmIcons
@@ -66,23 +68,24 @@ import java.util.Locale
 
 private data class MoodGenreTile(
     val title: String,
+    val subtitle: String,
     val query: String,
     val accentColor: Color
 )
 
 private val TIDAL_MOOD_GENRES = listOf(
-    MoodGenreTile("Hi-Res 24-Bit", "24bit flac master", TidalMaxGold),
-    MoodGenreTile("V-Pop Lossless", "V-Pop Nhac Viet", TidalCyanAccent),
-    MoodGenreTile("Audiophile Vocal", "audiophile female vocal", TidalCyan),
-    MoodGenreTile("Jazz & Acoustic", "jazz acoustic trio", Color(0xFF38BDF8)),
-    MoodGenreTile("Symphony & Film", "orchestral soundtrack score", Color(0xFFA78BFA)),
-    MoodGenreTile("Electronic & Synth", "electronic synthwave lossless", TidalEmerald),
-    MoodGenreTile("Rock & Metal", "classic rock flac", Color(0xFFF97316)),
-    MoodGenreTile("R&B & Soul", "neo soul rnb", Color(0xFFEC4899)),
-    MoodGenreTile("Chill & Ambient", "ambient chillout piano", Color(0xFF2DD4BF)),
-    MoodGenreTile("Piano & Solo", "piano solo instrumental", Color(0xFF60A5FA)),
-    MoodGenreTile("Lo-Fi & Focus", "lofi instrumental focus", Color(0xFF818CF8)),
-    MoodGenreTile("Live Sessions", "unplugged live acoustic", Color(0xFFFBBF24))
+    MoodGenreTile("Hi-Res 24-Bit", "Master FLAC", "24bit flac master", Color(0xFFB45309)),
+    MoodGenreTile("V-Pop Lossless", "Nhac Viet", "V-Pop Nhac Viet", Color(0xFF0E7490)),
+    MoodGenreTile("Audiophile Vocal", "Intimate Voices", "audiophile female vocal", Color(0xFF0369A1)),
+    MoodGenreTile("Jazz & Acoustic", "Studio Trio", "jazz acoustic trio", Color(0xFF1D4ED8)),
+    MoodGenreTile("Symphony & Film", "Orchestral", "orchestral soundtrack score", Color(0xFF6D28D9)),
+    MoodGenreTile("Electronic", "Synth & Spatial", "electronic synthwave lossless", Color(0xFF047857)),
+    MoodGenreTile("Rock & Metal", "Classic Studio", "classic rock flac", Color(0xFFC2410C)),
+    MoodGenreTile("R&B & Soul", "Warm Analog", "neo soul rnb", Color(0xFFBE185D)),
+    MoodGenreTile("Chill & Ambient", "Late Night", "ambient chillout piano", Color(0xFF0F766E)),
+    MoodGenreTile("Piano & Solo", "Close Mic", "piano solo instrumental", Color(0xFF1E40AF)),
+    MoodGenreTile("Lo-Fi & Focus", "Deep Work", "lofi instrumental focus", Color(0xFF4338CA)),
+    MoodGenreTile("Live Sessions", "Stage Feed", "unplugged live acoustic", Color(0xFFA16207))
 )
 
 private enum class SearchTab(val label: String) {
@@ -108,6 +111,7 @@ fun SearchScreen(
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val windowState = LocalWindowState.current
+    val colors = AppleTheme.colors
     val likedIds by PlayerManager.likedTrackIds.collectAsState()
 
     val historyPrefs = remember { context.getSharedPreferences("kv_tidal_search_history", Context.MODE_PRIVATE) }
@@ -200,7 +204,6 @@ fun SearchScreen(
         if (newReleaseAlbums.isEmpty()) newReleaseAlbums = musicRepo.getCachedTrendingAlbums("VN")
     }
 
-    // Debounced live search as user types
     LaunchedEffect(query) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
@@ -292,34 +295,40 @@ fun SearchScreen(
         }
     }
 
-    val horizontalGutter = if (windowState.isWide) 24.dp else 16.dp
+    val horizontalGutter = windowState.horizontalGutterDp.dp
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(TidalPureBlack)
-            .statusBarsPadding(),
+            .background(colors.canvasPrimary)
+            .then(if (windowState.useDesktopTopTransport) Modifier else Modifier.statusBarsPadding()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Sticky Search Bar Container
+        // Apple Large Title + iOS Search Bar Container
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = MaxContentWidthDp.dp)
                 .padding(horizontal = horizontalGutter, vertical = 10.dp)
         ) {
+            AppleLargeHeader(
+                title = "Explore",
+                subtitle = "Hi-Res FLAC, Albums, Artists & Synology NAS",
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(TidalCard)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.surfaceElevated)
                     .border(
-                        width = 1.dp,
-                        color = if (isInputFocused) TidalCyanAccent else TidalWhite15,
-                        shape = RoundedCornerShape(24.dp)
+                        width = 0.75.dp,
+                        color = if (isInputFocused) colors.accent else colors.separator,
+                        shape = RoundedCornerShape(14.dp)
                     )
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
@@ -331,12 +340,12 @@ fun SearchScreen(
                             onBack()
                         }
                     },
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(44.dp)
                 ) {
                     Icon(
                         imageVector = if (query.isNotEmpty()) YtmIcons.ArrowLeft24 else YtmIcons.SearchOutline,
-                        contentDescription = if (query.isNotEmpty()) "Clear search" else "Back",
-                        tint = if (query.isNotEmpty()) TidalPureWhite else TidalCyan,
+                        contentDescription = if (query.isNotEmpty()) "Clear search" else "Search",
+                        tint = if (query.isNotEmpty()) colors.labelPrimary else colors.labelSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -349,9 +358,9 @@ fun SearchScreen(
                 ) {
                     if (query.isEmpty()) {
                         Text(
-                            text = "Search Hi-Res tracks, albums, artists, NAS...",
-                            fontSize = 14.sp,
-                            color = TidalGrey06,
+                            text = "Artists, tracks, albums, or NAS Vault",
+                            style = AppleBody,
+                            color = colors.labelTertiary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -361,11 +370,11 @@ fun SearchScreen(
                         onValueChange = { query = it },
                         singleLine = true,
                         textStyle = TextStyle(
-                            color = TidalPureWhite,
+                            color = colors.labelPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium
                         ),
-                        cursorBrush = SolidColor(TidalCyan),
+                        cursorBrush = SolidColor(colors.accent),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(
                             onSearch = {
@@ -382,12 +391,12 @@ fun SearchScreen(
                 if (query.isNotEmpty()) {
                     IconButton(
                         onClick = { query = "" },
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(44.dp)
                     ) {
                         Icon(
                             imageVector = YtmIcons.CloseX24,
                             contentDescription = "Clear",
-                            tint = TidalGrey04,
+                            tint = colors.labelSecondary,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -412,12 +421,12 @@ fun SearchScreen(
                                 ).show()
                             }
                         },
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(44.dp)
                     ) {
                         Icon(
                             imageVector = YtmIcons.Mic24,
                             contentDescription = "Voice search",
-                            tint = TidalGrey04,
+                            tint = colors.labelSecondary,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -427,8 +436,8 @@ fun SearchScreen(
             if (isSearching) {
                 Spacer(modifier = Modifier.height(6.dp))
                 LinearProgressIndicator(
-                    color = TidalCyan,
-                    trackColor = TidalCard,
+                    color = colors.accent,
+                    trackColor = colors.surfaceElevated,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(2.dp)
@@ -444,7 +453,6 @@ fun SearchScreen(
             val hasReleasesItem = exploreAlbums.isNotEmpty()
             val moodRows = TIDAL_MOOD_GENRES.chunked(windowState.moodGridColumns)
 
-            // Exact LazyColumn indices for quick navigation buttons
             val newReleasesIdx = 1 + (if (hasTermsItem) 1 else 0)
             val moodsIdx = newReleasesIdx + (if (hasReleasesItem) 1 else 0)
             val chartsIdx = moodsIdx + 1 + moodRows.size + (if (exploreArtists.isNotEmpty()) 1 else 0)
@@ -456,16 +464,16 @@ fun SearchScreen(
                     .widthIn(max = MaxContentWidthDp.dp),
                 contentPadding = PaddingValues(bottom = bottomPadding + 28.dp)
             ) {
-                // Quick Explore Navigation Buttons (New releases / Top charts / Moods & genres)
+                // Quick Explore Anchors
                 item {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = horizontalGutter, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ExploreQuickNavButton(
-                            label = "New releases",
+                            label = "Releases",
                             icon = YtmIcons.Album24,
                             onClick = {
                                 scope.launch {
@@ -475,7 +483,7 @@ fun SearchScreen(
                             modifier = Modifier.weight(1f)
                         )
                         ExploreQuickNavButton(
-                            label = "Top charts",
+                            label = "Charts",
                             icon = YtmIcons.Spark24,
                             onClick = {
                                 scope.launch {
@@ -493,7 +501,7 @@ fun SearchScreen(
                             modifier = Modifier.weight(1f)
                         )
                         ExploreQuickNavButton(
-                            label = "Moods & genres",
+                            label = "Genres",
                             icon = YtmIcons.Mix24,
                             onClick = {
                                 scope.launch {
@@ -508,7 +516,7 @@ fun SearchScreen(
                 // Recent Searches & Trending Keywords
                 if (hasTermsItem) {
                     item {
-                        Column(modifier = Modifier.padding(top = 6.dp, bottom = 12.dp)) {
+                        Column(modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)) {
                             if (searchHistory.isNotEmpty()) {
                                 Row(
                                     modifier = Modifier
@@ -518,20 +526,22 @@ fun SearchScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Recent searches",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TidalPureWhite
+                                        text = "Recent Searches",
+                                        style = AppleHeadline,
+                                        color = colors.labelPrimary
                                     )
                                     Text(
                                         text = "Clear",
-                                        fontSize = 12.sp,
+                                        style = AppleFootnote,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = TidalCyanAccent,
-                                        modifier = Modifier.clickable {
-                                            searchHistory = emptyList()
-                                            saveSearchHistory(historyPrefs, emptyList())
-                                        }
+                                        color = colors.accent,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .clickable {
+                                                searchHistory = emptyList()
+                                                saveSearchHistory(historyPrefs, emptyList())
+                                            }
+                                            .padding(horizontal = 6.dp, vertical = 4.dp)
                                     )
                                 }
                                 LazyRow(
@@ -553,10 +563,9 @@ fun SearchScreen(
 
                             if (trendingTerms.isNotEmpty()) {
                                 Text(
-                                    text = "Trending keywords",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TidalPureWhite,
+                                    text = "Trending Keywords",
+                                    style = AppleHeadline,
+                                    color = colors.labelPrimary,
                                     modifier = Modifier.padding(horizontal = horizontalGutter, vertical = 6.dp)
                                 )
                                 LazyRow(
@@ -583,60 +592,60 @@ fun SearchScreen(
                 if (hasReleasesItem) {
                     item {
                         Text(
-                            text = "New Hi-Res releases",
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TidalPureWhite,
+                            text = "New Hi-Res Releases",
+                            style = AppleTitle2,
+                            color = colors.labelPrimary,
                             modifier = Modifier.padding(
                                 horizontal = horizontalGutter,
                                 vertical = 10.dp
                             )
                         )
-                        val cardSize = if (windowState.isWide) 168.dp else 142.dp
+                        val cardSize = (windowState.albumCardWidthDp - 4).dp
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = horizontalGutter),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             items(exploreAlbums, key = { "exp_alb_${it.id}_${it.title}" }) { album ->
                                 Column(
                                     modifier = Modifier
                                         .width(cardSize)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(12.dp))
                                         .clickable { onAlbumClick(album) }
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(cardSize)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(TidalCard)
+                                    Surface(
+                                        modifier = Modifier.size(cardSize),
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = colors.surfaceGrouped,
+                                        border = BorderStroke(0.5.dp, colors.separator)
                                     ) {
-                                        AsyncImage(
-                                            model = RetrofitClient.resolveCoverUrl(album.coverUrl),
-                                            contentDescription = album.title,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .padding(6.dp)
-                                        ) {
-                                            QualityBadgePill(text = "MAX", isMax = true)
+                                        Box {
+                                            AsyncImage(
+                                                model = RetrofitClient.resolveCoverUrl(album.coverUrl),
+                                                contentDescription = album.title,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.TopEnd)
+                                                    .padding(8.dp)
+                                            ) {
+                                                QualityBadgePill(text = "MAX", isMax = true)
+                                            }
                                         }
                                     }
-                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Spacer(modifier = Modifier.height(7.dp))
                                     Text(
                                         text = album.title,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = TidalPureWhite,
+                                        style = AppleHeadline.copy(fontSize = 15.sp),
+                                        color = colors.labelPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = album.artist,
-                                        fontSize = 12.sp,
-                                        color = TidalGrey05,
+                                        style = AppleFootnote,
+                                        color = colors.labelSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -646,17 +655,16 @@ fun SearchScreen(
                     }
                 }
 
-                // Moods & Genres Adaptive Grid (2 / 3 / 4 columns)
+                // Apple Music Editorial Category Grid (Always even column counts: 2 on Phone/Foldable, 4 on Tablet/Desktop)
                 item {
                     Text(
-                        text = "Moods & genres",
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TidalPureWhite,
+                        text = "Browse Categories",
+                        style = AppleTitle2,
+                        color = colors.labelPrimary,
                         modifier = Modifier.padding(
                             start = horizontalGutter,
                             end = horizontalGutter,
-                            top = 22.dp,
+                            top = 24.dp,
                             bottom = 10.dp
                         )
                     )
@@ -671,37 +679,52 @@ fun SearchScreen(
                     ) {
                         rowItems.forEach { tile ->
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = TidalCard,
-                                border = BorderStroke(0.6.dp, TidalWhite15),
+                                shape = RoundedCornerShape(14.dp),
+                                color = colors.surfaceGrouped,
+                                border = BorderStroke(0.5.dp, colors.separator),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(54.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .height(76.dp)
+                                    .clip(RoundedCornerShape(14.dp))
                                     .clickable {
                                         query = tile.query
                                         executeSearchNow(tile.query)
                                     }
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxSize()
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                colors = listOf(
+                                                    tile.accentColor.copy(alpha = if (colors.isDark) 0.55f else 0.90f),
+                                                    tile.accentColor.copy(alpha = if (colors.isDark) 0.25f else 0.72f)
+                                                )
+                                            )
+                                        )
+                                        .padding(horizontal = 14.dp, vertical = 10.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(6.dp)
-                                            .fillMaxHeight()
-                                            .background(tile.accentColor)
-                                    )
-                                    Text(
-                                        text = tile.title,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TidalPureWhite,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(horizontal = 12.dp)
-                                    )
+                                    Column(
+                                        modifier = Modifier.align(Alignment.BottomStart)
+                                    ) {
+                                        Text(
+                                            text = tile.subtitle.uppercase(),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            letterSpacing = 0.6.sp,
+                                            color = Color.White.copy(alpha = 0.82f),
+                                            maxLines = 1
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = tile.title,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -715,20 +738,19 @@ fun SearchScreen(
                 if (exploreArtists.isNotEmpty()) {
                     item {
                         Text(
-                            text = "Top artists",
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TidalPureWhite,
+                            text = "Top Artists",
+                            style = AppleTitle2,
+                            color = colors.labelPrimary,
                             modifier = Modifier.padding(
                                 start = horizontalGutter,
                                 end = horizontalGutter,
-                                top = 22.dp,
+                                top = 24.dp,
                                 bottom = 10.dp
                             )
                         )
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = horizontalGutter),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             items(exploreArtists, key = { "exp_art_${it.name}" }) { artist ->
                                 Column(
@@ -739,10 +761,10 @@ fun SearchScreen(
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(84.dp)
+                                            .size(86.dp)
                                             .clip(CircleShape)
-                                            .background(TidalCard)
-                                            .border(1.dp, TidalCyanAccent.copy(alpha = 0.4f), CircleShape)
+                                            .background(colors.surfaceGrouped)
+                                            .border(0.75.dp, colors.separator, CircleShape)
                                     ) {
                                         AsyncImage(
                                             model = RetrofitClient.resolveCoverUrl(artist.displayPhoto),
@@ -754,9 +776,8 @@ fun SearchScreen(
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
                                         text = artist.name,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = TidalPureWhite,
+                                        style = AppleFootnote,
+                                        color = colors.labelPrimary,
                                         textAlign = TextAlign.Center,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -775,7 +796,7 @@ fun SearchScreen(
                             .padding(
                                 start = horizontalGutter,
                                 end = horizontalGutter,
-                                top = 24.dp,
+                                top = 26.dp,
                                 bottom = 8.dp
                             ),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -785,9 +806,9 @@ fun SearchScreen(
                             Text(
                                 text = "TOP CHARTS",
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp,
-                                color = TidalCyanAccent
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.8.sp,
+                                color = colors.accent
                             )
                             Text(
                                 text = when (exploreChartRegion) {
@@ -795,16 +816,16 @@ fun SearchScreen(
                                     "HIRES" -> "Hi-Res Trending"
                                     else -> "Vietnam Top 50"
                                 },
-                                fontSize = 19.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TidalPureWhite
+                                style = AppleTitle2,
+                                color = colors.labelPrimary
                             )
                         }
                         if (activeExploreChartTracks.isNotEmpty()) {
                             Surface(
                                 shape = CircleShape,
-                                color = TidalCyan,
+                                color = colors.accent,
                                 modifier = Modifier
+                                    .defaultMinSize(minHeight = 36.dp)
                                     .clip(CircleShape)
                                     .clickable {
                                         activeExploreChartTracks.firstOrNull()?.let { first ->
@@ -812,66 +833,90 @@ fun SearchScreen(
                                         }
                                     }
                             ) {
-                                Text(
-                                    text = "Play chart",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TidalPureBlack,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                )
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                                ) {
+                                    Text(
+                                        text = "Play Chart",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.onAccent
+                                    )
+                                }
                             }
                         }
                     }
 
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = horizontalGutter, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    // Segmented Control for Explore Charts
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.surfaceElevated,
+                        border = BorderStroke(0.5.dp, colors.separator),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = horizontalGutter, vertical = 4.dp)
                     ) {
-                        items(listOf("VN" to "Vietnam Top", "GLOBAL" to "Global Top", "HIRES" to "Hi-Res MAX")) { (code, label) ->
-                            val selected = exploreChartRegion == code
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (selected) TidalPureWhite else TidalCard,
-                                border = BorderStroke(0.8.dp, if (selected) TidalPureWhite else TidalWhite15),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable {
-                                        exploreChartRegion = code
-                                        scope.launch {
-                                            isChartLoading = true
-                                            musicRepo.getTrending(code.lowercase()).onSuccess { (t, a) ->
-                                                if (code == "GLOBAL") {
-                                                    if (t.isNotEmpty()) globalChartTracks = t
-                                                    if (a.isNotEmpty()) globalReleaseAlbums = a
-                                                } else {
-                                                    if (t.isNotEmpty()) vnChartTracks = t
-                                                    if (a.isNotEmpty()) newReleaseAlbums = a
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            listOf("VN" to "Vietnam", "GLOBAL" to "Global", "HIRES" to "Hi-Res MAX").forEach { (code, label) ->
+                                val selected = exploreChartRegion == code
+                                Surface(
+                                    shape = RoundedCornerShape(9.dp),
+                                    color = if (selected) colors.surfaceGrouped else Color.Transparent,
+                                    border = if (selected) BorderStroke(0.5.dp, colors.separator) else null,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 34.dp)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .clickable {
+                                            exploreChartRegion = code
+                                            scope.launch {
+                                                isChartLoading = true
+                                                musicRepo.getTrending(code.lowercase()).onSuccess { (t, a) ->
+                                                    if (code == "GLOBAL") {
+                                                        if (t.isNotEmpty()) globalChartTracks = t
+                                                        if (a.isNotEmpty()) globalReleaseAlbums = a
+                                                    } else {
+                                                        if (t.isNotEmpty()) vnChartTracks = t
+                                                        if (a.isNotEmpty()) newReleaseAlbums = a
+                                                    }
                                                 }
+                                                isChartLoading = false
                                             }
-                                            isChartLoading = false
                                         }
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            fontSize = 13.sp,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                            color = if (selected) colors.labelPrimary else colors.labelSecondary
+                                        )
                                     }
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) TidalPureBlack else TidalGrey04,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
+                                }
                             }
                         }
                     }
 
                     if (isChartLoading) {
                         LinearProgressIndicator(
-                            color = TidalCyan,
-                            trackColor = TidalCard,
+                            color = colors.accent,
+                            trackColor = colors.surfaceElevated,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = horizontalGutter, vertical = 6.dp)
                                 .height(2.dp)
                         )
+                    } else {
+                        Spacer(modifier = Modifier.height(6.dp))
                     }
                 }
 
@@ -894,7 +939,6 @@ fun SearchScreen(
                     .fillMaxSize()
                     .widthIn(max = MaxContentWidthDp.dp)
             ) {
-                // Filter Tabs Row
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = horizontalGutter, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -902,23 +946,23 @@ fun SearchScreen(
                     items(SearchTab.entries) { tab ->
                         val active = activeTab == tab
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (active) TidalPureWhite else TidalWhite10,
-                            border = if (!active) BorderStroke(0.8.dp, TidalWhite15) else null,
+                            shape = CircleShape,
+                            color = if (active) colors.labelPrimary else colors.surfaceGrouped,
+                            border = if (!active) BorderStroke(0.5.dp, colors.separator) else null,
                             modifier = Modifier
-                                .height(32.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .height(36.dp)
+                                .clip(CircleShape)
                                 .clickable { activeTab = tab }
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 13.dp)
+                                modifier = Modifier.padding(horizontal = 14.dp)
                             ) {
                                 Text(
                                     text = tab.label,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (active) TidalPureBlack else TidalWhite
+                                    fontSize = 13.sp,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (active) colors.canvasPrimary else colors.labelPrimary
                                 )
                             }
                         }
@@ -929,33 +973,25 @@ fun SearchScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = bottomPadding + 28.dp)
                 ) {
-                    // Matching Artists section
                     val showArtists = (activeTab == SearchTab.ALL || activeTab == SearchTab.ARTISTS) &&
                         searchResult.artists.isNotEmpty()
                     if (showArtists) {
                         item {
                             Text(
                                 text = "Artists",
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TidalPureWhite,
-                                modifier = Modifier.padding(
-                                    horizontal = horizontalGutter,
-                                    vertical = 10.dp
-                                )
+                                style = AppleTitle3,
+                                color = colors.labelPrimary,
+                                modifier = Modifier.padding(horizontal = horizontalGutter, vertical = 10.dp)
                             )
                             LazyRow(
                                 contentPadding = PaddingValues(horizontal = horizontalGutter),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 items(searchResult.artists) { artist ->
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = TidalCard,
-                                        border = BorderStroke(0.8.dp, TidalWhite15),
+                                    AppleGroupedCard(
                                         modifier = Modifier
-                                            .width(200.dp)
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .width(210.dp)
+                                            .clip(RoundedCornerShape(16.dp))
                                             .clickable { onArtistClick(artist) }
                                     ) {
                                         Row(
@@ -969,22 +1005,21 @@ fun SearchScreen(
                                                 modifier = Modifier
                                                     .size(48.dp)
                                                     .clip(CircleShape)
-                                                    .background(TidalSurface)
+                                                    .background(colors.surfaceElevated)
                                             )
-                                            Spacer(modifier = Modifier.width(10.dp))
+                                            Spacer(modifier = Modifier.width(12.dp))
                                             Column {
                                                 Text(
                                                     text = artist.name,
-                                                    fontSize = 14.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = TidalPureWhite,
+                                                    style = AppleHeadline.copy(fontSize = 15.sp),
+                                                    color = colors.labelPrimary,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                                 Text(
                                                     text = artist.displayFollowers,
-                                                    fontSize = 11.sp,
-                                                    color = TidalCyanAccent,
+                                                    style = AppleCaption1,
+                                                    color = colors.accent,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
@@ -996,20 +1031,18 @@ fun SearchScreen(
                         }
                     }
 
-                    // Matching Albums section
                     val showAlbums = (activeTab == SearchTab.ALL || activeTab == SearchTab.ALBUMS) &&
                         searchResult.albums.isNotEmpty()
                     if (showAlbums) {
                         item {
                             Text(
                                 text = "Albums",
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TidalPureWhite,
+                                style = AppleTitle3,
+                                color = colors.labelPrimary,
                                 modifier = Modifier.padding(
                                     start = horizontalGutter,
                                     end = horizontalGutter,
-                                    top = 16.dp,
+                                    top = 18.dp,
                                     bottom = 8.dp
                                 )
                             )
@@ -1018,48 +1051,46 @@ fun SearchScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 items(searchResult.albums) { album ->
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = TidalCard,
+                                    Column(
                                         modifier = Modifier
-                                            .width(140.dp)
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .width(142.dp)
+                                            .clip(RoundedCornerShape(12.dp))
                                             .clickable { onAlbumClick(album) }
                                     ) {
-                                        Column(modifier = Modifier.padding(8.dp)) {
+                                        Surface(
+                                            modifier = Modifier.size(142.dp),
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = colors.surfaceGrouped,
+                                            border = BorderStroke(0.5.dp, colors.separator)
+                                        ) {
                                             AsyncImage(
                                                 model = RetrofitClient.resolveCoverUrl(album.coverUrl),
                                                 contentDescription = album.title,
                                                 contentScale = ContentScale.Crop,
-                                                modifier = Modifier
-                                                    .size(124.dp)
-                                                    .clip(RoundedCornerShape(6.dp))
-                                                    .background(TidalSurface)
-                                            )
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Text(
-                                                text = album.title,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = TidalPureWhite,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Text(
-                                                text = album.artist,
-                                                fontSize = 11.sp,
-                                                color = TidalGrey05,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                modifier = Modifier.fillMaxSize()
                                             )
                                         }
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = album.title,
+                                            style = AppleHeadline.copy(fontSize = 14.sp),
+                                            color = colors.labelPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = album.artist,
+                                            style = AppleCaption1,
+                                            color = colors.labelSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }
                         }
                     }
 
-                    // Songs section
                     if (displaySongs.isNotEmpty()) {
                         item {
                             Row(
@@ -1068,28 +1099,30 @@ fun SearchScreen(
                                     .padding(
                                         start = horizontalGutter,
                                         end = horizontalGutter,
-                                        top = 18.dp,
-                                        bottom = 6.dp
+                                        top = 20.dp,
+                                        bottom = 8.dp
                                     ),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "Songs (${displaySongs.size})",
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TidalPureWhite
+                                    style = AppleTitle3,
+                                    color = colors.labelPrimary
                                 )
                                 Text(
-                                    text = "Play all",
-                                    fontSize = 13.sp,
+                                    text = "Play All",
+                                    style = AppleSubhead,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = TidalCyan,
-                                    modifier = Modifier.clickable {
-                                        displaySongs.firstOrNull()?.let { first ->
-                                            onTrackPlay(first, displaySongs)
+                                    color = colors.accent,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable {
+                                            displaySongs.firstOrNull()?.let { first ->
+                                                onTrackPlay(first, displaySongs)
+                                            }
                                         }
-                                    }
+                                        .padding(horizontal = 6.dp, vertical = 4.dp)
                                 )
                             }
                         }
@@ -1112,21 +1145,20 @@ fun SearchScreen(
                                 Icon(
                                     imageVector = YtmIcons.SearchOutline,
                                     contentDescription = null,
-                                    tint = TidalGrey08,
+                                    tint = colors.labelTertiary,
                                     modifier = Modifier.size(44.dp)
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
-                                    text = "No matching lossless tracks for \"$query\"",
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = TidalPureWhite,
+                                    text = "No results for \"$query\"",
+                                    style = AppleHeadline,
+                                    color = colors.labelPrimary,
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
-                                    text = "Try switching filter tabs or searching artist/album keywords.",
-                                    fontSize = 13.sp,
-                                    color = TidalGrey05,
+                                    text = "Try switching filter tabs or searching artist or album names.",
+                                    style = AppleSubhead,
+                                    color = colors.labelSecondary,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.padding(top = 4.dp)
                                 )
@@ -1146,13 +1178,12 @@ private fun ExploreQuickNavButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = TidalCard,
-        border = BorderStroke(0.8.dp, TidalWhite15),
+    val colors = AppleTheme.colors
+    AppleGroupedCard(
+        shape = RoundedCornerShape(14.dp),
         modifier = modifier
-            .height(54.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .height(50.dp)
+            .clip(RoundedCornerShape(14.dp))
             .clickable { onClick() }
     ) {
         Row(
@@ -1165,15 +1196,15 @@ private fun ExploreQuickNavButton(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = TidalCyan,
+                tint = colors.accent,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = label,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TidalPureWhite,
+                color = colors.labelPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1187,25 +1218,31 @@ private fun KeywordPill(
     isAccent: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = AppleTheme.colors
     Surface(
         shape = CircleShape,
-        color = if (isAccent) TidalCyanDim else TidalCard,
+        color = if (isAccent) colors.accentSoft else colors.surfaceGrouped,
         border = BorderStroke(
-            0.8.dp,
-            if (isAccent) TidalCyanAccent.copy(alpha = 0.5f) else TidalWhite15
+            0.5.dp,
+            if (isAccent) colors.accent.copy(alpha = 0.45f) else colors.separator
         ),
         modifier = Modifier
+            .defaultMinSize(minHeight = 36.dp)
             .clip(CircleShape)
             .clickable { onClick() }
     ) {
-        Text(
-            text = text,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            color = if (isAccent) TidalCyan else TidalGrey02,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+        ) {
+            Text(
+                text = text,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (isAccent) colors.accent else colors.labelPrimary,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -1221,13 +1258,30 @@ private fun androidx.compose.foundation.lazy.LazyListScope.AdaptiveTrackGridItem
     if (columns <= 1) {
         items(tracks.size, key = { idx -> "${keyPrefix}_${idx}_${tracks[idx].id}" }) { idx ->
             val track = tracks[idx]
-            Box(modifier = Modifier.padding(horizontal = (horizontalGutter - 16.dp).coerceAtLeast(0.dp))) {
+            val colors = AppleTheme.colors
+            val isFirst = idx == 0
+            val isLast = idx == tracks.lastIndex
+            val shape = RoundedCornerShape(
+                topStart = if (isFirst) 16.dp else 0.dp,
+                topEnd = if (isFirst) 16.dp else 0.dp,
+                bottomStart = if (isLast) 16.dp else 0.dp,
+                bottomEnd = if (isLast) 16.dp else 0.dp
+            )
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = horizontalGutter),
+                shape = shape,
+                color = colors.surfaceGrouped
+            ) {
                 TrackListItem(
                     track = track,
                     rankNumber = if (ranked) idx + 1 else null,
                     isLiked = likedIds.contains(track.id),
                     onTrackClick = { onTrackClick(track) },
-                    queue = tracks
+                    queue = tracks,
+                    showDivider = !isLast,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)
                 )
             }
         }
@@ -1238,18 +1292,22 @@ private fun androidx.compose.foundation.lazy.LazyListScope.AdaptiveTrackGridItem
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = (horizontalGutter - 16.dp).coerceAtLeast(0.dp)),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = horizontalGutter, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 pair.forEachIndexed { colIdx, track ->
                     val rank = rowIdx * 2 + colIdx + 1
-                    Box(modifier = Modifier.weight(1f)) {
+                    AppleGroupedCard(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
                         TrackListItem(
                             track = track,
                             rankNumber = if (ranked) rank else null,
                             isLiked = likedIds.contains(track.id),
                             onTrackClick = { onTrackClick(track) },
-                            queue = tracks
+                            queue = tracks,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         )
                     }
                 }
