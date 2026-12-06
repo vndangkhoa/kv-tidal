@@ -122,7 +122,16 @@ mkdir -p "$ROOT_DIR/dist"
 SPK_DIST="$ROOT_DIR/dist/${PKG_NAME}_${ARCH}-${DSM_VER}_${VERSION}.spk"
 rm -f "$SPK_DIST" "$ROOT_DIR/kv-tidal.spk" "$ROOT_DIR/kvtidal.spk"
 
-tar -cf "$SPK_DIST" --format=gnu INFO conf scripts WIZARD_UIFILES PACKAGE_ICON.PNG PACKAGE_ICON_256.PNG package.tgz
+if ! tar -cf "$SPK_DIST" --format=gnu INFO conf scripts WIZARD_UIFILES PACKAGE_ICON.PNG PACKAGE_ICON_256.PNG package.tgz 2>/dev/null; then
+  python3 - "$SPK_DIST" <<'PY'
+import sys, tarfile
+out = sys.argv[1]
+items = ["INFO", "conf", "scripts", "WIZARD_UIFILES", "PACKAGE_ICON.PNG", "PACKAGE_ICON_256.PNG", "package.tgz"]
+with tarfile.open(out, "w", format=tarfile.GNU_FORMAT) as tf:
+    for item in items:
+        tf.add(item)
+PY
+fi
 cp "$SPK_DIST" "$ROOT_DIR/kv-tidal.spk"
 cp "$SPK_DIST" "$ROOT_DIR/kvtidal.spk"
 

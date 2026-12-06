@@ -18,18 +18,15 @@ export function AlphabetScroller({
   const railRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const getLetterFromClientY = useCallback(
-    (clientY: number): string | null => {
-      if (!railRef.current) return null;
-      const rect = railRef.current.getBoundingClientRect();
-      const relativeY = clientY - rect.top;
-      const clampedPercent = Math.max(0, Math.min(1, relativeY / rect.height));
-      const index = Math.floor(clampedPercent * ALPHABET.length);
-      const safeIndex = Math.min(index, ALPHABET.length - 1);
-      return ALPHABET[safeIndex] || null;
-    },
-    []
-  );
+  const getLetterFromClientY = useCallback((clientY: number): string | null => {
+    if (!railRef.current) return null;
+    const rect = railRef.current.getBoundingClientRect();
+    const relativeY = clientY - rect.top;
+    const clampedPercent = Math.max(0, Math.min(1, relativeY / rect.height));
+    const index = Math.floor(clampedPercent * ALPHABET.length);
+    const safeIndex = Math.min(index, ALPHABET.length - 1);
+    return ALPHABET[safeIndex] || null;
+  }, []);
 
   const handlePointerAction = useCallback(
     (clientY: number) => {
@@ -57,9 +54,7 @@ export function AlphabetScroller({
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {
-      // Ignore if pointer capture already released
-    }
+    } catch {}
     timeoutRef.current = setTimeout(() => {
       setScrubbingLetter(null);
     }, 350);
@@ -74,22 +69,20 @@ export function AlphabetScroller({
   const displayLetter = scrubbingLetter || activeLetter;
 
   return (
-    <div className="fixed right-1 md:right-2.5 top-1/2 -translate-y-1/2 z-30 flex items-center select-none pointer-events-auto">
-      {/* Floating Magnifier Bubble when scrubbing / selecting */}
+    <div className="fixed right-1.5 sm:right-3 top-1/2 -translate-y-1/2 z-30 flex items-center select-none pointer-events-auto">
       {scrubbingLetter && (
-        <div className="absolute right-12 flex items-center justify-center w-14 h-14 rounded-2xl bg-surface/95 border-2 border-primary text-primary text-2xl font-black shadow-2xl shadow-primary/20 backdrop-blur-md pointer-events-none transition-all duration-150 animate-in fade-in zoom-in-75">
+        <div className="absolute right-11 flex items-center justify-center w-14 h-14 rounded-2xl liquid-glass-elevated border-primary text-primary text-2xl font-bold pointer-events-none">
           <span>{scrubbingLetter}</span>
         </div>
       )}
 
-      {/* Vertical Alphabet Rail */}
       <div
         ref={railRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="flex flex-col items-center py-1.5 px-0.5 md:px-1 bg-black/60 hover:bg-black/85 backdrop-blur-md rounded-full border border-white/10 touch-none shadow-xl transition-all"
+        className="liquid-glass flex flex-col items-center py-1.5 px-1 rounded-full touch-none"
         title="Quick jump by letter (A-Z)"
       >
         {ALPHABET.map((char) => {
@@ -107,12 +100,12 @@ export function AlphabetScroller({
                   onSelectLetter(char);
                 }
               }}
-              className={`w-3.5 h-3 md:w-4 md:h-3.5 text-[8px] md:text-[9.5px] leading-none font-mono font-bold flex items-center justify-center transition-all ${
+              className={`w-4 h-3.5 text-[10px] leading-none font-mono font-semibold flex items-center justify-center transition-all ${
                 isSelected
-                  ? "text-primary scale-125 font-black drop-shadow-[0_0_6px_rgba(0,255,255,0.8)]"
+                  ? "text-primary scale-125 font-bold"
                   : isAvailable
-                  ? "text-textSecondary/80 hover:text-white hover:scale-110"
-                  : "text-white/10 pointer-events-none"
+                  ? "text-textSecondary hover:text-textPrimary"
+                  : "text-textSecondary/25 pointer-events-none"
               }`}
             >
               {char}

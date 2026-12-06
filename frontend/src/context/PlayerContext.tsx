@@ -254,6 +254,7 @@ interface PlayerContextType {
   isSignalPathOpen: boolean;
   isLyricsOpen: boolean;
   isQueueOpen: boolean;
+  isFullscreenPlayerOpen: boolean;
   autoplay: boolean;
   suggestedTracks: PlayableTrack[];
   lyrics: LyricsData | null;
@@ -298,6 +299,7 @@ interface PlayerContextType {
   setIsSignalPathOpen: (open: boolean) => void;
   setIsLyricsOpen: (open: boolean) => void;
   setIsQueueOpen: (open: boolean) => void;
+  setIsFullscreenPlayerOpen: (open: boolean) => void;
   setAutoplay: (enabled: boolean) => void;
   fetchLyrics: (track?: PlayableTrack | null) => Promise<void>;
   fetchSuggestions: (track?: PlayableTrack | null) => Promise<void>;
@@ -487,6 +489,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   // UI Panels, Lyrics & Autoplay States
   const [isLyricsOpen, setIsLyricsOpen] = useState<boolean>(false);
   const [isQueueOpen, setIsQueueOpen] = useState<boolean>(false);
+  const [isFullscreenPlayerOpen, setIsFullscreenPlayerOpen] = useState<boolean>(false);
   const [autoplay, setAutoplayState] = useState<boolean>(true);
   const [suggestedTracks, setSuggestedTracks] = useState<PlayableTrack[]>([]);
   const [lyrics, setLyrics] = useState<LyricsData | null>(null);
@@ -2308,6 +2311,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       isSignalPathOpen,
       isLyricsOpen,
       isQueueOpen,
+      isFullscreenPlayerOpen,
       autoplay,
       suggestedTracks,
       lyrics,
@@ -2347,6 +2351,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       setIsSignalPathOpen,
       setIsLyricsOpen,
       setIsQueueOpen,
+      setIsFullscreenPlayerOpen,
       setAutoplay,
       fetchLyrics,
       fetchSuggestions,
@@ -2387,6 +2392,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       isSignalPathOpen,
       isLyricsOpen,
       isQueueOpen,
+      isFullscreenPlayerOpen,
       autoplay,
       suggestedTracks,
       lyrics,

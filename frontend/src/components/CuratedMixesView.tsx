@@ -257,95 +257,96 @@ export function CuratedMixesView() {
       : CURATED_PLAYLIST_COLLECTIONS.filter((p) => p.category === activeCategory);
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* 1. Mix of the Day Spotlight Hero */}
-      <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-card via-[#1e1e1e] to-black border border-border p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-2xl">
-        <div className="relative z-10 max-w-2xl space-y-3.5">
+    <div className="space-y-8">
+      {/* 1. Mix Spotlight Hero */}
+      <div className="apple-grouped-card p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="max-w-2xl space-y-3.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-primary/20 text-primary border border-primary/30 shadow-sm">
+            <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-semibold bg-primary/12 text-primary border border-primary/30">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>CURATED AUDIOPHILE SPOTLIGHT</span>
+              <span>Curated Mix</span>
             </div>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-              DR{selectedMix.drScore} DYNAMICS
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-badgeMaxBg text-badgeMax border border-badgeMax/35">
+              DR{selectedMix.drScore} Dynamics
             </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/12 text-accent border border-emerald-500/30">
               {selectedMix.bitDepth}b / {selectedMix.sampleRate / 1000}kHz FLAC
             </span>
           </div>
 
-          <h1 className="text-2xl md:text-4xl font-extrabold text-white tracking-tight leading-tight">
+          <h1 className="text-2xl md:text-4xl font-bold text-textPrimary tracking-tight leading-tight">
             {selectedMix.title}
           </h1>
           <p className="text-xs md:text-sm text-textSecondary leading-relaxed max-w-xl">
             {selectedMix.subtitle}
           </p>
 
-          <div className="bg-black/50 border border-border/80 rounded-xl p-3 text-xs font-mono flex flex-wrap items-center gap-4 text-textSecondary">
+          <div className="bg-background border border-border rounded-xl p-3 text-xs font-mono flex flex-wrap items-center gap-4 text-textSecondary">
             <div>
-              <span className="text-textSecondary/70">Category: </span>
-              <span className="text-white font-semibold">{selectedMix.categoryLabel}</span>
+              <span>Category: </span>
+              <span className="text-textPrimary font-semibold">{selectedMix.categoryLabel}</span>
             </div>
             <div>
-              <span className="text-textSecondary/70">Selection: </span>
-              <span className="text-primary font-semibold">{selectedMix.trackCount} Master Tracks</span>
+              <span>Selection: </span>
+              <span className="text-primary font-semibold">{selectedMix.trackCount} Tracks</span>
             </div>
             <div>
-              <span className="text-textSecondary/70">Target: </span>
-              <span className="text-emerald-400 font-semibold">Lossless Bit-Perfect</span>
+              <span>Target: </span>
+              <span className="text-accent font-semibold">Bit-Perfect</span>
             </div>
           </div>
 
-          {/* Quick Actions */}
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <button
+              type="button"
               onClick={() => handlePlayMix(selectedMix)}
-              className="px-5 py-2.5 rounded-full bg-primary text-black font-bold text-xs flex items-center space-x-2 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20 cursor-pointer"
+              className="px-5 py-2.5 rounded-full bg-primary text-onPrimary font-semibold text-xs flex items-center space-x-2 hover:brightness-110 active:scale-95 transition-all shadow-sm cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current ml-0.5" />
-              <span>Play Entire Mix Bit-Perfect</span>
+              <span>Play Mix</span>
             </button>
 
             <button
+              type="button"
               onClick={() => router.push(`/search/?q=${encodeURIComponent(selectedMix.searchQuery)}`)}
-              className="px-4 py-2.5 rounded-full bg-card hover:bg-cardHover border border-border text-xs font-semibold text-textSecondary hover:text-white flex items-center space-x-2 transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-full bg-background hover:bg-cardHover border border-border text-xs font-semibold text-textPrimary flex items-center space-x-2 transition-colors cursor-pointer"
             >
               <Compass className="w-3.5 h-3.5 text-primary" />
-              <span>Explore More in Catalog</span>
+              <span>Explore Catalog</span>
             </button>
           </div>
         </div>
 
-        {/* Selected Mix Artwork Container */}
-        <div className="w-40 h-40 md:w-52 md:h-52 rounded-2xl overflow-hidden border border-border/80 shadow-2xl flex-shrink-0 relative group">
+        <div className="w-40 h-40 md:w-48 md:h-48 rounded-2xl overflow-hidden border border-border shadow-md flex-shrink-0 relative bg-background">
           <img
             src={selectedMix.coverUrl}
             alt={selectedMix.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-3">
-            <span className="text-[11px] font-mono text-white/90 truncate font-semibold">
-              {selectedMix.trackCount} Tracks • Master Quality
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end p-3">
+            <span className="text-[11px] font-mono text-white truncate font-semibold">
+              {selectedMix.trackCount} Tracks
             </span>
           </div>
         </div>
       </div>
 
-      {/* 2. Interactive Category Filter Chips */}
-      <div className="flex items-center space-x-2 border-b border-border/60 pb-3">
+      {/* 2. Category Filter Chips */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar border-b border-border pb-3">
         {[
-          { id: "all", label: "All Curated Mixes" },
-          { id: "calibration", label: "Acoustic & Calibration References" },
-          { id: "mood", label: "Moods & Analog Ambience" },
-          { id: "genre", label: "Genre Studio Masters" },
+          { id: "all", label: "All Mixes" },
+          { id: "calibration", label: "Calibration" },
+          { id: "mood", label: "Moods" },
+          { id: "genre", label: "Genres" },
         ].map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setActiveCategory(tab.id as any)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+            type="button"
+            onClick={() => setActiveCategory(tab.id as "all" | "calibration" | "mood" | "genre")}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               activeCategory === tab.id
-                ? "bg-white text-black font-bold shadow-md"
-                : "bg-card/70 hover:bg-card text-textSecondary hover:text-white border border-border"
+                ? "bg-primary text-onPrimary"
+                : "bg-card hover:bg-cardHover text-textSecondary hover:text-textPrimary border border-border"
             }`}
           >
             {tab.label}
@@ -353,8 +354,8 @@ export function CuratedMixesView() {
         ))}
       </div>
 
-      {/* 3. Responsive Mix Bento Grid (Fills the Screen!) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      {/* 3. Mix Bento Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredPlaylists.map((mix) => {
           const isSelected = selectedMix.id === mix.id;
 
@@ -362,33 +363,28 @@ export function CuratedMixesView() {
             <div
               key={mix.id}
               onClick={() => setSelectedMix(mix)}
-              className={`group bg-card/60 hover:bg-card border rounded-2xl p-4 transition-all duration-200 cursor-pointer flex flex-col justify-between select-none shadow-lg ${
-                isSelected
-                  ? "border-primary ring-1 ring-primary/40 bg-card"
-                  : "border-border hover:border-borderHover"
+              className={`group apple-grouped-card p-4 transition-all duration-200 cursor-pointer flex flex-col justify-between select-none ${
+                isSelected ? "border-primary ring-1 ring-primary/35" : "hover:border-borderHover"
               }`}
             >
               <div>
-                {/* Artwork & Header Row */}
-                <div className="flex items-start space-x-4">
-                  <div className="relative aspect-square w-20 sm:w-24 rounded-xl overflow-hidden bg-black/60 border border-border/50 flex-shrink-0">
+                <div className="flex items-start space-x-3.5">
+                  <div className="relative aspect-square w-20 sm:w-24 rounded-xl overflow-hidden bg-background border border-border flex-shrink-0">
                     <img
                       src={mix.coverUrl}
                       alt={mix.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
-                    <div className="absolute right-1.5 bottom-1.5 w-7 h-7 rounded-full bg-primary text-black flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="absolute right-1.5 bottom-1.5 w-7 h-7 rounded-full bg-primary text-onPrimary flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity">
                       <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
                     </div>
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center space-x-1.5 mb-1">
-                      <span className="text-[10px] font-mono font-bold uppercase text-primary">
-                        {mix.categoryLabel}
-                      </span>
-                    </div>
-                    <h3 className="text-sm sm:text-base font-bold text-white truncate group-hover:text-primary transition-colors">
+                    <span className="text-[11px] font-mono font-semibold uppercase text-primary block truncate">
+                      {mix.categoryLabel}
+                    </span>
+                    <h3 className="text-sm sm:text-base font-bold text-textPrimary truncate group-hover:text-primary transition-colors mt-0.5">
                       {mix.title}
                     </h3>
                     <p className="text-xs text-textSecondary line-clamp-2 mt-1 leading-relaxed">
@@ -397,10 +393,9 @@ export function CuratedMixesView() {
                   </div>
                 </div>
 
-                {/* Sample Track Highlights Preview */}
-                <div className="mt-3.5 pt-3 border-t border-border/40 space-y-1.5">
-                  <div className="flex items-center justify-between text-[10px] font-mono text-textSecondary/70 uppercase">
-                    <span>Featured Tracks</span>
+                <div className="mt-3.5 pt-3 border-t border-border space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-textSecondary uppercase">
+                    <span>Featured</span>
                     <span>DR{mix.drScore}</span>
                   </div>
                   {mix.sampleTracks.slice(0, 3).map((t, idx) => (
@@ -410,14 +405,14 @@ export function CuratedMixesView() {
                         e.stopPropagation();
                         handlePlaySingleTrack(mix, t, idx);
                       }}
-                      className="flex items-center justify-between py-1 px-2 rounded-lg bg-black/30 hover:bg-primary/10 group/track transition-colors text-xs"
+                      className="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-background hover:bg-primary/10 group/track transition-colors text-xs"
                     >
                       <div className="flex items-center space-x-2 truncate">
                         <Play className="w-3 h-3 text-primary opacity-0 group-hover/track:opacity-100 transition-opacity flex-shrink-0" />
-                        <span className="text-white font-medium truncate">{t.title}</span>
+                        <span className="text-textPrimary font-medium truncate">{t.title}</span>
                         <span className="text-textSecondary truncate">• {t.artist}</span>
                       </div>
-                      <span className="text-[10px] font-mono text-textSecondary/70 ml-2">
+                      <span className="text-[11px] font-mono text-textSecondary ml-2 tabular-nums">
                         {Math.floor(t.duration / 60)}:{(t.duration % 60).toString().padStart(2, "0")}
                       </span>
                     </div>
@@ -425,16 +420,16 @@ export function CuratedMixesView() {
                 </div>
               </div>
 
-              {/* Footer Specs Bar */}
-              <div className="mt-4 pt-2.5 border-t border-border/30 flex items-center justify-between text-[11px] font-mono text-textSecondary">
-                <span className="text-white font-semibold">{mix.trackCount} Tracks</span>
-                <span className="text-emerald-400">{mix.bitDepth}-bit / {mix.sampleRate / 1000}kHz</span>
+              <div className="mt-4 pt-2.5 border-t border-border flex items-center justify-between text-xs font-mono text-textSecondary">
+                <span className="text-textPrimary font-semibold">{mix.trackCount} Tracks</span>
+                <span className="text-accent">{mix.bitDepth}b / {mix.sampleRate / 1000}kHz</span>
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     handlePlayMix(mix);
                   }}
-                  className="px-2.5 py-1 rounded-full bg-primary/20 hover:bg-primary text-primary hover:text-black font-semibold text-[10px] transition-colors"
+                  className="px-3 py-1 rounded-full bg-primary/14 hover:bg-primary text-primary hover:text-onPrimary font-semibold text-[11px] transition-colors cursor-pointer"
                 >
                   Play Mix
                 </button>

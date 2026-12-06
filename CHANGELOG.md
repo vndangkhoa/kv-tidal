@@ -4,6 +4,14 @@ All notable changes to KV-Tidal will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0-34] - 2026-12-06
+
+### Redesigned & Improved
+- **Apple Human Interface Guidelines & Liquid Glass Web UI**: Complete responsive redesign across Mobile (`<640px`), Foldable Phones (Cover & Book 2-Pane Split), Tablet (`640–1279px`), Desktop (`>=1280px`), and installed PWA standalone windows.
+- **Automatic Light & Dark Appearances**: Adaptive system semantic tokens (`#F2F2F7`/`#FFFFFF`/`#007A8C` Light and `#000000`/`#1C1C1E`/`#00D4E5` Dark) with `prefers-reduced-transparency`, `prefers-contrast: more`, and `prefers-reduced-motion` support.
+- **Floating Liquid Glass Navigation & Adaptive Player**: Floating capsule bottom tab bar & mini-player pill on mobile, convertible sidebar/rail (`78px`–`252px`) + floating dock on foldables/tablets, Apple Music–style unified top Liquid Glass transport bar on desktop, and hinge-safe 1-pane/2-pane full-screen Now Playing sheet.
+- **PWA Offline & Installation Polish**: Removed portrait orientation lock in `manifest.json`, added `display_override` and app `shortcuts`, and bumped Service Worker to `kv-tidal-v2` with network-first HTML navigation and API passthrough.
+
 ## [1.0.0-30] - 2026-09-22
 
 ### Fixed & Added

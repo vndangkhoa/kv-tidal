@@ -486,34 +486,36 @@ function LibraryContent() {
       {/* Header & Rescan Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="text-xl sm:text-2xl font-bold text-textPrimary">Synology NAS Vault</h1>
-            <span className="px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              BIT-PERFECT STORAGE
+          <div className="flex items-center space-x-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-textPrimary">Library</h1>
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/12 text-accent border border-emerald-500/30">
+              NAS Vault
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-textSecondary mt-0.5 hidden xs:block">
-            Browse, manage, and stream bit-perfect studio master audio files stored on your Synology NAS.
+          <p className="text-xs sm:text-sm text-textSecondary mt-0.5">
+            Bit-perfect studio master audio files stored on Synology NAS
           </p>
         </div>
 
         <div className="flex items-center space-x-2">
           <button
+            type="button"
             onClick={() => handleRescan(false)}
             disabled={rescanning}
-            className="flex items-center space-x-1.5 px-3 py-1.5 text-xs text-textSecondary hover:text-textPrimary bg-surface border border-border rounded-xl transition-colors cursor-pointer"
+            className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-semibold text-textPrimary bg-card hover:bg-cardHover border border-border rounded-full transition-colors cursor-pointer shadow-sm"
             title="Fast Inotify scan for newly added tracks"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${rescanning ? "animate-spin text-primary" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${rescanning ? "animate-spin text-primary" : "text-primary"}`} />
             <span>Fast Scan</span>
           </button>
           <button
+            type="button"
             onClick={() => handleRescan(true)}
             disabled={rescanning}
-            className="flex items-center space-x-1.5 px-3 py-1.5 text-xs text-primary hover:text-white bg-primary/10 hover:bg-primary/20 border border-primary/30 rounded-xl transition-colors cursor-pointer"
-            title="Deep audio audit: Recalculate Dynamic Range (DR) scores and verify FLAC checksums"
+            className="flex items-center space-x-1.5 px-3.5 py-2 text-xs font-semibold text-onPrimary bg-primary hover:brightness-110 rounded-full transition-all cursor-pointer shadow-sm"
+            title="Deep audio audit: Recalculate DR scores and verify FLAC checksums"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+            <ShieldCheck className="w-3.5 h-3.5" />
             <span>Deep Audit</span>
           </button>
         </div>
@@ -521,151 +523,157 @@ function LibraryContent() {
 
       {/* Mobile Single-Row Telemetry Strip (< 640px) */}
       <div className="sm:hidden flex items-center space-x-2 overflow-x-auto no-scrollbar py-0.5">
-        <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-surface border border-border flex-shrink-0 text-xs font-mono">
+        <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-card border border-border flex-shrink-0 text-xs font-mono">
           <Music2 className="w-3.5 h-3.5 text-primary" />
-          <span className="font-bold text-white">{totalTracks}</span>
-          <span className="text-[10px] text-textSecondary">Tracks</span>
+          <span className="font-bold text-textPrimary">{totalTracks}</span>
+          <span className="text-[11px] text-textSecondary">Tracks</span>
         </div>
-        <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-surface border border-border flex-shrink-0 text-xs font-mono">
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-          <span className="font-bold text-amber-400">{totalHires}</span>
-          <span className="text-[10px] text-amber-400/80">Hi-Res</span>
+        <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-card border border-border flex-shrink-0 text-xs font-mono">
+          <Sparkles className="w-3.5 h-3.5 text-badgeMax" />
+          <span className="font-bold text-badgeMax">{totalHires}</span>
+          <span className="text-[11px] text-textSecondary">Hi-Res</span>
         </div>
-        <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-surface border border-border flex-shrink-0 text-xs font-mono">
+        <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-card border border-border flex-shrink-0 text-xs font-mono">
           <Disc className="w-3.5 h-3.5 text-primary" />
-          <span className="font-bold text-white">{albums.length}</span>
-          <span className="text-[10px] text-textSecondary">Albums</span>
+          <span className="font-bold text-textPrimary">{albums.length}</span>
+          <span className="text-[11px] text-textSecondary">Albums</span>
         </div>
-        <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-surface border border-border flex-shrink-0 text-xs font-mono">
-          <Award className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="font-bold text-emerald-400">DR{avgDr}</span>
-          <span className="text-[10px] text-emerald-400/80">Crest Avg</span>
+        <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-card border border-border flex-shrink-0 text-xs font-mono">
+          <Award className="w-3.5 h-3.5 text-accent" />
+          <span className="font-bold text-accent">DR{avgDr}</span>
         </div>
-        <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-surface border border-border flex-shrink-0 text-xs font-mono">
+        <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-card border border-border flex-shrink-0 text-xs font-mono">
           <Folder className="w-3.5 h-3.5 text-accent" />
-          <span className="font-bold text-white">{mappedFolders.length}</span>
-          <span className="text-[10px] text-textSecondary">Shares</span>
+          <span className="font-bold text-textPrimary">{mappedFolders.length}</span>
+          <span className="text-[11px] text-textSecondary">Shares</span>
         </div>
       </div>
 
-      {/* Desktop Audiophile Telemetry 5-Card Grid (>= 640px) */}
-      <div className="hidden sm:grid grid-cols-5 gap-3 sm:gap-4">
-        <div className="bg-surface border border-border p-4 rounded-xl">
+      {/* Tablet & Desktop Telemetry Grid (>= 640px) */}
+      <div className="hidden sm:grid sm:grid-cols-4 lg:grid-cols-5 gap-3">
+        <div className="apple-grouped-card p-3.5">
           <div className="flex items-center space-x-2 text-textSecondary text-xs">
             <Music2 className="w-4 h-4 text-primary" />
             <span>Total Tracks</span>
           </div>
-          <p className="text-xl font-bold text-textPrimary mt-1">{totalTracks}</p>
-          <span className="text-[10px] font-mono text-textSecondary/70">100% Lossless</span>
+          <p className="text-xl font-bold text-textPrimary mt-1 tabular-nums">{totalTracks}</p>
+          <span className="text-[11px] font-mono text-textSecondary">Lossless</span>
         </div>
 
-        <div className="bg-surface border border-border p-4 rounded-xl">
+        <div className="apple-grouped-card p-3.5">
           <div className="flex items-center space-x-2 text-textSecondary text-xs">
-            <Sparkles className="w-4 h-4 text-amber-400" />
+            <Sparkles className="w-4 h-4 text-badgeMax" />
             <span>Hi-Res Master</span>
           </div>
-          <p className="text-xl font-bold text-amber-400 mt-1">{totalHires}</p>
-          <span className="text-[10px] font-mono text-amber-400/80">≥ 24-bit / 96kHz</span>
+          <p className="text-xl font-bold text-badgeMax mt-1 tabular-nums">{totalHires}</p>
+          <span className="text-[11px] font-mono text-textSecondary">≥ 24b / 96kHz</span>
         </div>
 
-        <div className="bg-surface border border-border p-4 rounded-xl">
+        <div className="apple-grouped-card p-3.5">
           <div className="flex items-center space-x-2 text-textSecondary text-xs">
             <Disc className="w-4 h-4 text-primary" />
             <span>Albums</span>
           </div>
-          <p className="text-xl font-bold text-textPrimary mt-1">{albums.length}</p>
-          <span className="text-[10px] font-mono text-textSecondary/70">Master Pressings</span>
+          <p className="text-xl font-bold text-textPrimary mt-1 tabular-nums">{albums.length}</p>
+          <span className="text-[11px] font-mono text-textSecondary">Pressings</span>
         </div>
 
-        <div className="bg-surface border border-border p-4 rounded-xl">
+        <div className="apple-grouped-card p-3.5">
           <div className="flex items-center space-x-2 text-textSecondary text-xs">
-            <Award className="w-4 h-4 text-emerald-400" />
-            <span>Dynamic Range</span>
+            <Award className="w-4 h-4 text-accent" />
+            <span>Dynamics</span>
           </div>
-          <p className="text-xl font-bold text-emerald-400 mt-1">DR{avgDr}</p>
-          <span className="text-[10px] font-mono text-emerald-400/80">Crest Dynamic Avg</span>
+          <p className="text-xl font-bold text-accent mt-1 tabular-nums">DR{avgDr}</p>
+          <span className="text-[11px] font-mono text-textSecondary">Crest Avg</span>
         </div>
 
-        <div className="bg-surface border border-border p-4 rounded-xl">
+        <div className="apple-grouped-card p-3.5 hidden lg:block">
           <div className="flex items-center space-x-2 text-textSecondary text-xs">
             <Folder className="w-4 h-4 text-accent" />
             <span>Mapped Shares</span>
           </div>
-          <p className="text-xl font-bold text-textPrimary mt-1">{mappedFolders.length}</p>
-          <span className="text-[10px] font-mono text-textSecondary/70">Inotify Watched</span>
+          <p className="text-xl font-bold text-textPrimary mt-1 tabular-nums">{mappedFolders.length}</p>
+          <span className="text-[11px] font-mono text-textSecondary">Inotify Watched</span>
         </div>
       </div>
 
-      {/* Switcher View with Audiophile Hi-Res Filters */}
+      {/* Apple Segmented Tab Switcher */}
       <div className="flex items-center space-x-2 border-b border-border pb-3 overflow-x-auto no-scrollbar whitespace-nowrap">
         <button
+          type="button"
           onClick={() => switchTab("albums")}
-          className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer flex-shrink-0 ${
+          className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer flex-shrink-0 ${
             activeView === "albums"
-              ? "bg-white text-black"
-              : "text-textSecondary hover:text-white bg-card/60 border border-border"
+              ? "bg-primary text-onPrimary"
+              : "text-textSecondary hover:text-textPrimary bg-card border border-border"
           }`}
         >
           Albums ({filteredAlbums.length !== albums.length ? `${filteredAlbums.length}/${albums.length}` : albums.length})
         </button>
         <button
+          type="button"
           onClick={() => switchTab("artists")}
-          className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer flex-shrink-0 ${
+          className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer flex-shrink-0 ${
             activeView === "artists"
-              ? "bg-white text-black"
-              : "text-textSecondary hover:text-white bg-card/60 border border-border"
+              ? "bg-primary text-onPrimary"
+              : "text-textSecondary hover:text-textPrimary bg-card border border-border"
           }`}
         >
           Artists ({filteredArtists.length !== artists.length ? `${filteredArtists.length}/${artists.length}` : artists.length})
         </button>
         <button
+          type="button"
           onClick={() => switchTab("tracks")}
-          className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer flex-shrink-0 ${
+          className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer flex-shrink-0 ${
             activeView === "tracks"
-              ? "bg-white text-black"
-              : "text-textSecondary hover:text-white bg-card/60 border border-border"
+              ? "bg-primary text-onPrimary"
+              : "text-textSecondary hover:text-textPrimary bg-card border border-border"
           }`}
         >
-          All Tracks ({allFilteredTracks.length !== tracks.length ? `${allFilteredTracks.length}/${tracks.length}` : tracks.length})
+          Tracks ({allFilteredTracks.length !== tracks.length ? `${allFilteredTracks.length}/${tracks.length}` : tracks.length})
         </button>
         <button
+          type="button"
           onClick={() => switchTab("hires")}
-          className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center space-x-1.5 flex-shrink-0 ${
+          className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer flex items-center space-x-1.5 flex-shrink-0 ${
             activeView === "hires"
-              ? "bg-amber-400 text-black shadow-md shadow-amber-400/20 font-extrabold"
-              : "text-amber-300 hover:text-amber-200 bg-amber-500/10 border border-amber-500/30"
+              ? "bg-badgeMax text-white"
+              : "text-badgeMax bg-badgeMaxBg border border-badgeMax/35"
           }`}
         >
-          <Sparkles className="w-3 h-3" />
+          <Sparkles className="w-3.5 h-3.5" />
           <span>Masters ({hiresTracks.length})</span>
         </button>
         <button
+          type="button"
           onClick={() => switchTab("dsd")}
-          className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer flex-shrink-0 ${
+          className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer flex-shrink-0 ${
             activeView === "dsd"
-              ? "bg-purple-500 text-white shadow-md shadow-purple-500/20 font-extrabold"
-              : "text-purple-300 hover:text-purple-200 bg-purple-500/10 border border-purple-500/30"
+              ? "bg-purple-600 text-white"
+              : "text-purple-600 dark:text-purple-300 bg-purple-500/12 border border-purple-500/30"
           }`}
         >
-          DSD Vault ({dsdTracks.length})
+          DSD ({dsdTracks.length})
         </button>
       </div>
 
-      {/* In-Vault Search & Audiophile Sort Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface/50 p-2.5 rounded-xl border border-border/70">
+      {/* Filter & Sort Bar */}
+      <div className="apple-grouped-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-textSecondary absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search vault tracks, artists, albums..."
-            className="w-full bg-surface border border-border rounded-lg pl-9 pr-8 py-1.5 text-xs text-textPrimary placeholder:text-textSecondary/60 focus:outline-none focus:border-primary/50 transition-colors"
+            placeholder="Filter vault tracks, artists, albums..."
+            className="w-full bg-background border border-border rounded-xl pl-9 pr-8 py-2 text-xs text-textPrimary placeholder:text-textSecondary/70 focus:outline-none focus:border-primary transition-colors"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-textSecondary hover:text-white"
+              aria-label="Clear filter"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-textSecondary hover:text-textPrimary cursor-pointer"
             >
               ✕
             </button>
@@ -675,41 +683,42 @@ function LibraryContent() {
         <div className="flex items-center space-x-2">
           <span className="text-xs text-textSecondary flex items-center space-x-1">
             <ArrowUpDown className="w-3.5 h-3.5 text-primary" />
-            <span className="font-mono text-[11px]">SORT:</span>
+            <span className="font-mono text-[11px]">Sort:</span>
           </span>
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as any)}
-            className="bg-surface border border-border rounded-lg px-2.5 py-1.5 text-xs text-textPrimary focus:outline-none focus:border-primary/50 transition-colors cursor-pointer"
+            onChange={(e) => setSortBy(e.target.value as "title" | "artist" | "dr" | "hires")}
+            aria-label="Sort library items"
+            className="bg-background border border-border rounded-xl px-3 py-2 text-xs text-textPrimary focus:outline-none focus:border-primary transition-colors cursor-pointer"
           >
-            <option value="title">Title (A-Z)</option>
-            <option value="artist">Artist (A-Z)</option>
-            <option value="dr">Dynamic Range (Highest DR)</option>
-            <option value="hires">Master Quality (Hi-Res First)</option>
+            <option value="title">Title (A–Z)</option>
+            <option value="artist">Artist (A–Z)</option>
+            <option value="dr">Dynamic Range</option>
+            <option value="hires">Hi-Res First</option>
           </select>
         </div>
       </div>
 
       {/* Content Grid */}
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-5 gap-4">
           {[...Array(10)].map((_, i) => (
             <div
               key={i}
-              className="aspect-square bg-card rounded-tidal animate-pulse border border-border/50"
+              className="aspect-square bg-card rounded-2xl animate-pulse border border-border"
             />
           ))}
         </div>
       ) : activeView === "albums" ? (
         filteredAlbums.length === 0 ? (
-          <div className="text-center py-16 bg-surface rounded-lg border border-border">
-            <Library className="w-10 h-10 text-textSecondary mx-auto mb-2 opacity-50" />
+          <div className="apple-grouped-card text-center py-16">
+            <Library className="w-10 h-10 text-textSecondary mx-auto mb-2 opacity-60" />
             <p className="text-textSecondary text-sm">
-              {searchQuery ? `No albums matching "${searchQuery}"` : "No albums indexed yet. Configure folder mapping in Settings!"}
+              {searchQuery ? `No albums matching "${searchQuery}"` : "No albums indexed yet. Map folders in Settings."}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-5 gap-4">
             {visibleAlbums.map((album, idx) => {
               const letter = getSortLetter(album.name);
               const isFirstOfLetter = alphabetData.letterIndexMap[letter] === idx;
@@ -728,9 +737,9 @@ function LibraryContent() {
                       trackCount: album.track_count,
                     })
                   }
-                  className="group bg-card hover:bg-cardHover border border-border hover:border-borderHover rounded-tidal p-3 transition-colors cursor-pointer scroll-mt-4"
+                  className="group apple-grouped-card hover:border-borderHover p-3 transition-all cursor-pointer scroll-mt-4"
                 >
-                <div className="relative aspect-square rounded-tidal bg-black border border-border mb-3 overflow-hidden flex items-center justify-center">
+                <div className="relative aspect-square rounded-xl bg-background border border-border mb-2.5 overflow-hidden flex items-center justify-center">
                   <img
                     src={`/rest/getCoverArt.view?id=album-${album.id}`}
                     alt={album.name}
@@ -743,31 +752,31 @@ function LibraryContent() {
                     }}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
-                  <div className="fallback-disc hidden absolute inset-0 flex items-center justify-center bg-black/80">
+                  <div className="fallback-disc hidden absolute inset-0 flex items-center justify-center bg-background">
                     <Disc className="w-10 h-10 text-textSecondary group-hover:text-primary transition-colors" />
                   </div>
 
-                  {/* Quality Tag */}
-                  <span className="absolute top-2 right-2 px-1.5 py-0.2 rounded text-[8px] font-mono font-bold bg-black/80 backdrop-blur-md text-badgeMax border border-badgeMax/40 pointer-events-none">
-                    FLAC 24/96
+                  <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-black/75 text-[#F5B82E] border border-white/15 pointer-events-none">
+                    24/96
                   </span>
 
-                  {/* Hover Quick Play Button */}
-                  <div
+                  <button
+                    type="button"
+                    aria-label={`Play ${album.name}`}
                     onClick={(e) => handlePlayAlbumDirect(album, e)}
                     title={`Play ${album.name}`}
-                    className="absolute right-2.5 bottom-2.5 w-10 h-10 rounded-full bg-primary text-black flex items-center justify-center shadow-xl opacity-0 group-hover:opacity-100 group-hover:scale-105 active:scale-95 transition-all duration-200 z-10 cursor-pointer hover:bg-primary/90"
+                    className="absolute right-2.5 bottom-2.5 w-10 h-10 rounded-full bg-primary text-onPrimary flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 group-hover:scale-105 active:scale-95 transition-all duration-200 z-10 cursor-pointer"
                   >
                     <Play className="w-4 h-4 fill-current ml-0.5" />
-                  </div>
+                  </button>
                 </div>
-                <h4 className="text-sm font-semibold text-textPrimary truncate group-hover:underline">
+                <h4 className="text-sm font-semibold text-textPrimary truncate group-hover:text-primary">
                   {album.name}
                 </h4>
                 <p className="text-xs text-textSecondary truncate mt-0.5">{album.artist}</p>
-                <div className="flex items-center justify-between mt-1 text-[11px] font-mono text-textSecondary/70">
+                <div className="flex items-center justify-between mt-1.5 text-[11px] font-mono text-textSecondary">
                   <span>{album.track_count} tracks</span>
-                  <span className="text-emerald-400">DR13</span>
+                  <span className="text-accent font-semibold">DR13</span>
                 </div>
               </div>
             );
@@ -776,14 +785,14 @@ function LibraryContent() {
         )
       ) : activeView === "artists" ? (
         filteredArtists.length === 0 ? (
-          <div className="text-center py-16 bg-surface rounded-lg border border-border">
-            <Users className="w-10 h-10 text-textSecondary mx-auto mb-2 opacity-50" />
+          <div className="apple-grouped-card text-center py-16">
+            <Users className="w-10 h-10 text-textSecondary mx-auto mb-2 opacity-60" />
             <p className="text-textSecondary text-sm">
               {searchQuery ? `No artists matching "${searchQuery}"` : "No artists indexed yet."}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {visibleArtists.map((artist, idx) => {
               const letter = getSortLetter(artist.name);
               const isFirstOfLetter = alphabetData.letterIndexMap[letter] === idx;
@@ -793,14 +802,14 @@ function LibraryContent() {
                   key={artist.id}
                   id={isFirstOfLetter ? `letter-anchor-${letter}` : undefined}
                   onClick={() => setSelectedArtist({ name: artist.name })}
-                  className="bg-surface hover:bg-card border border-border hover:border-primary/40 p-3.5 rounded-xl flex items-center space-x-3 transition-colors cursor-pointer group scroll-mt-4"
+                  className="apple-grouped-card hover:border-primary/40 p-3.5 flex items-center space-x-3 transition-colors cursor-pointer group scroll-mt-4"
                 >
-                  <div className="w-10 h-10 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold group-hover:bg-primary group-hover:text-black transition-colors">
+                  <div className="w-10 h-10 rounded-full bg-primary/12 border border-primary/25 flex items-center justify-center text-primary font-bold group-hover:bg-primary group-hover:text-onPrimary transition-colors flex-shrink-0">
                     {artist.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
                     <h4 className="text-sm font-semibold text-textPrimary truncate group-hover:text-primary transition-colors">{artist.name}</h4>
-                    <p className="text-xs text-textSecondary">
+                    <p className="text-xs text-textSecondary truncate">
                       {artist.album_count} albums · {artist.track_count} tracks
                     </p>
                   </div>
@@ -811,10 +820,10 @@ function LibraryContent() {
         )
       ) : activeView === "hires" ? (
         /* Studio Masters 24/96+ View */
-        <div className="space-y-1.5">
+        <div className="apple-grouped-card p-2 space-y-1">
           {hiresTracks.length === 0 ? (
-            <div className="text-center py-16 bg-surface rounded-xl border border-border text-sm text-textSecondary">
-              No $\ge$ 24-bit / 96kHz tracks found in NAS library yet.
+            <div className="text-center py-16 text-sm text-textSecondary">
+              No ≥ 24-bit / 96kHz tracks found in NAS library yet.
             </div>
           ) : (
             visibleHires.map((track, idx) => {
@@ -827,13 +836,13 @@ function LibraryContent() {
                   {isFirstOfLetter && (
                     <div
                       id={`letter-anchor-${letter}`}
-                      className="sticky top-0 z-10 -mx-1 px-3 py-1.5 my-1 text-xs font-mono font-bold text-primary bg-background/95 backdrop-blur-md border-b border-border/70 flex items-center justify-between shadow-sm scroll-mt-4"
+                      className="sticky top-0 z-10 px-3 py-1.5 my-1 text-xs font-mono font-bold text-primary bg-card/95 backdrop-blur-md border-b border-border flex items-center justify-between scroll-mt-4"
                     >
                       <div className="flex items-center space-x-2">
-                        <span className="w-5 h-5 rounded bg-primary/10 border border-primary/30 flex items-center justify-center text-[11px] text-primary">
+                        <span className="w-5 h-5 rounded bg-primary/12 border border-primary/30 flex items-center justify-center text-[11px] text-primary">
                           {letter}
                         </span>
-                        <span className="text-[10px] text-textSecondary uppercase tracking-wider font-semibold">
+                        <span className="text-[11px] text-textSecondary uppercase tracking-wider font-semibold">
                           {sortBy === "artist" ? "Artist" : "Title"} · {letter}
                         </span>
                       </div>
@@ -861,10 +870,10 @@ function LibraryContent() {
         </div>
       ) : activeView === "dsd" ? (
         /* DSD / SACD Vault View */
-        <div className="space-y-1.5">
+        <div className="apple-grouped-card p-2 space-y-1">
           {dsdTracks.length === 0 ? (
-            <div className="text-center py-16 bg-surface rounded-xl border border-border text-sm text-textSecondary">
-              No DSD (.dsf / .dff) files mapped in NAS library. Add DSD shares in Settings!
+            <div className="text-center py-16 text-sm text-textSecondary">
+              No DSD (.dsf / .dff) files mapped in NAS library. Add DSD shares in Settings.
             </div>
           ) : (
             visibleDsd.map((track, idx) => {
@@ -877,13 +886,13 @@ function LibraryContent() {
                   {isFirstOfLetter && (
                     <div
                       id={`letter-anchor-${letter}`}
-                      className="sticky top-0 z-10 -mx-1 px-3 py-1.5 my-1 text-xs font-mono font-bold text-primary bg-background/95 backdrop-blur-md border-b border-border/70 flex items-center justify-between shadow-sm scroll-mt-4"
+                      className="sticky top-0 z-10 px-3 py-1.5 my-1 text-xs font-mono font-bold text-primary bg-card/95 backdrop-blur-md border-b border-border flex items-center justify-between scroll-mt-4"
                     >
                       <div className="flex items-center space-x-2">
-                        <span className="w-5 h-5 rounded bg-primary/10 border border-primary/30 flex items-center justify-center text-[11px] text-primary">
+                        <span className="w-5 h-5 rounded bg-primary/12 border border-primary/30 flex items-center justify-center text-[11px] text-primary">
                           {letter}
                         </span>
-                        <span className="text-[10px] text-textSecondary uppercase tracking-wider font-semibold">
+                        <span className="text-[11px] text-textSecondary uppercase tracking-wider font-semibold">
                           {sortBy === "artist" ? "Artist" : "Title"} · {letter}
                         </span>
                       </div>
@@ -912,10 +921,10 @@ function LibraryContent() {
         </div>
       ) : (
         /* All Tracks View */
-        <div className="space-y-1.5">
+        <div className="apple-grouped-card p-2 space-y-1">
           {allFilteredTracks.length === 0 ? (
-            <div className="text-center py-16 bg-surface rounded-xl border border-border text-sm text-textSecondary">
-              {searchQuery ? `No tracks matching "${searchQuery}"` : "No tracks found in NAS library. Add tracks or download from Search!"}
+            <div className="text-center py-16 text-sm text-textSecondary">
+              {searchQuery ? `No tracks matching "${searchQuery}"` : "No tracks found in NAS library."}
             </div>
           ) : (
             visibleTracks.map((track, idx) => {
@@ -928,13 +937,13 @@ function LibraryContent() {
                   {isFirstOfLetter && (
                     <div
                       id={`letter-anchor-${letter}`}
-                      className="sticky top-0 z-10 -mx-1 px-3 py-1.5 my-1 text-xs font-mono font-bold text-primary bg-background/95 backdrop-blur-md border-b border-border/70 flex items-center justify-between shadow-sm scroll-mt-4"
+                      className="sticky top-0 z-10 px-3 py-1.5 my-1 text-xs font-mono font-bold text-primary bg-card/95 backdrop-blur-md border-b border-border flex items-center justify-between scroll-mt-4"
                     >
                       <div className="flex items-center space-x-2">
-                        <span className="w-5 h-5 rounded bg-primary/10 border border-primary/30 flex items-center justify-center text-[11px] text-primary">
+                        <span className="w-5 h-5 rounded bg-primary/12 border border-primary/30 flex items-center justify-center text-[11px] text-primary">
                           {letter}
                         </span>
-                        <span className="text-[10px] text-textSecondary uppercase tracking-wider font-semibold">
+                        <span className="text-[11px] text-textSecondary uppercase tracking-wider font-semibold">
                           {sortBy === "artist" ? "Artist" : "Title"} · {letter}
                         </span>
                       </div>

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { Suspense } from "react";
+import React, { Suspense, useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import {
   Home,
   Search,
@@ -19,6 +19,8 @@ import {
   ListMusic,
   HardDrive,
   Settings,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { usePlayer } from "@/context/PlayerContext";
@@ -31,9 +33,19 @@ interface NavItemProps {
   badge?: string | number;
   badgeColor?: "primary" | "amber" | "emerald";
   active?: boolean;
+  collapsed?: boolean;
 }
 
-function NavItem({ href, onClick, icon: Icon, label, badge, badgeColor = "primary", active }: NavItemProps) {
+function NavItem({
+  href,
+  onClick,
+  icon: Icon,
+  label,
+  badge,
+  badgeColor = "primary",
+  active,
+  collapsed = false,
+}: NavItemProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -43,43 +55,48 @@ function NavItem({ href, onClick, icon: Icon, label, badge, badgeColor = "primar
       const [path, query] = href.split("?");
       const currentTab = searchParams.get("tab");
       const targetTab = new URLSearchParams(query).get("tab");
-      isActive = pathname === path && currentTab === targetTab;
+      isActive =
+        (pathname === path || pathname === path.replace(/\/$/, "")) &&
+        currentTab === targetTab;
     } else {
       const hasTabParam = Boolean(searchParams.get("tab"));
-      isActive = (pathname === href || (href !== "/" && pathname?.startsWith(href))) && !hasTabParam;
+      const normalizedHref = href === "/" ? "/" : href.replace(/\/$/, "");
+      const normalizedPath = pathname === "/" ? "/" : pathname?.replace(/\/$/, "");
+      isActive =
+        (normalizedPath === normalizedHref ||
+          (normalizedHref !== "/" && normalizedPath?.startsWith(normalizedHref))) &&
+        !hasTabParam;
     }
   }
 
   const content = (
     <div
-      className={`group relative flex items-center justify-between px-3 py-2 rounded-[4px] text-xs font-semibold tracking-wide transition-all select-none cursor-pointer ${
+      title={collapsed ? label : undefined}
+      className={`group relative flex items-center ${
+        collapsed ? "justify-center px-2 py-2" : "justify-between px-3 py-1.5"
+      } rounded-xl text-[13px] font-medium transition-all select-none cursor-pointer min-h-[36px] ${
         isActive
-          ? "bg-gradient-to-r from-primary/15 via-card to-card text-white font-bold shadow-sm"
-          : "text-textSecondary hover:text-white hover:bg-card/60"
+          ? "bg-primary/14 text-primary font-semibold"
+          : "text-textSecondary hover:text-textPrimary hover:bg-cardHover/60"
       }`}
     >
-      {/* TIDAL Left Cyan Indicator Pill */}
-      {isActive && (
-        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-4 bg-primary rounded-r-full shadow-[0_0_8px_rgba(0,255,255,0.7)]" />
-      )}
-
-      <div className="flex items-center space-x-3 min-w-0">
+      <div className={`flex items-center ${collapsed ? "" : "space-x-3"} min-w-0`}>
         <Icon
-          className={`w-4 h-4 flex-shrink-0 transition-transform group-hover:scale-105 ${
-            isActive ? "text-primary drop-shadow-[0_0_6px_rgba(0,255,255,0.5)]" : "text-textSecondary group-hover:text-white"
+          className={`w-[18px] h-[18px] flex-shrink-0 transition-transform group-hover:scale-105 ${
+            isActive ? "text-primary stroke-[2.3]" : "text-textSecondary group-hover:text-textPrimary"
           }`}
         />
-        <span className="truncate">{label}</span>
+        {!collapsed && <span className="truncate">{label}</span>}
       </div>
 
-      {badge !== undefined && (
+      {!collapsed && badge !== undefined && (
         <span
-          className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border transition-colors flex-shrink-0 ${
+          className={`text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded-md border flex-shrink-0 ${
             badgeColor === "amber"
-              ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+              ? "bg-amber-500/12 text-badgeMax border-amber-500/30"
               : badgeColor === "emerald"
-              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-              : "bg-primary/10 text-primary border-primary/20"
+              ? "bg-emerald-500/12 text-accent border-emerald-500/30"
+              : "bg-primary/12 text-primary border-primary/25"
           }`}
         >
           {badge}
@@ -108,20 +125,26 @@ function NavItem({ href, onClick, icon: Icon, label, badge, badgeColor = "primar
 
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className="w-full text-left">
+      <button type="button" onClick={onClick} aria-label={label} className="w-full text-left">
         {content}
       </button>
     );
   }
 
   return (
-    <Link href={href || "#"} onClick={handleLinkClick} className="block">
+    <Link
+      href={href || "#"}
+      onClick={handleLinkClick}
+      aria-label={label}
+      aria-current={isActive ? "page" : undefined}
+      className="block"
+    >
       {content}
     </Link>
   );
 }
 
-function SidebarNavList() {
+function SidebarNavList({ collapsed }: { collapsed: boolean }) {
   const {
     setIsSignalPathOpen,
     setIsEqOpen,
@@ -132,55 +155,69 @@ function SidebarNavList() {
   } = usePlayer();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5">
       {/* Main Discover */}
-      <div className="space-y-0.5">
-        <NavItem href="/" icon={Home} label="Home" />
-        <NavItem href="/search/" icon={Search} label="Search" />
-        <NavItem href="/library/" icon={Compass} label="Explore NAS" badge="Hi-Res" />
+      <div className="space-y-1">
+        <NavItem href="/" icon={Home} label="Home" collapsed={collapsed} />
+        <NavItem href="/search/" icon={Search} label="Search" collapsed={collapsed} />
+        <NavItem
+          href="/library/"
+          icon={Compass}
+          label="Explore NAS"
+          badge="Hi-Res"
+          collapsed={collapsed}
+        />
       </div>
 
       {/* My Collection */}
       <div className="space-y-1">
-        <h3 className="px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-textSecondary/60">
-          My Collection
-        </h3>
+        {!collapsed && (
+          <h3 className="px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-textSecondary/80">
+            Collection
+          </h3>
+        )}
         <div className="space-y-0.5">
-          <NavItem href="/library/?tab=tracks" icon={Heart} label="Tracks" />
-          <NavItem href="/library/?tab=albums" icon={Disc} label="Albums" />
-          <NavItem href="/library/?tab=artists" icon={Users} label="Artists" />
-          <NavItem href="/files/" icon={FolderArchive} label="NAS File System" />
+          <NavItem href="/library/?tab=albums" icon={Disc} label="Albums" collapsed={collapsed} />
+          <NavItem href="/library/?tab=artists" icon={Users} label="Artists" collapsed={collapsed} />
+          <NavItem href="/library/?tab=tracks" icon={Heart} label="Tracks" collapsed={collapsed} />
+          <NavItem href="/files/" icon={FolderArchive} label="NAS Files" collapsed={collapsed} />
         </div>
       </div>
 
       {/* Audiophile Vaults */}
       <div className="space-y-1">
-        <h3 className="px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-textSecondary/60">
-          Audiophile Vaults
-        </h3>
+        {!collapsed && (
+          <h3 className="px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-textSecondary/80">
+            Vaults
+          </h3>
+        )}
         <div className="space-y-0.5">
           <NavItem
             href="/library/?tab=hires"
             icon={Sparkles}
             label="Hi-Res Masters"
-            badge="24-bit"
+            badge="24b"
             badgeColor="amber"
+            collapsed={collapsed}
           />
           <NavItem
             href="/library/?tab=dsd"
             icon={Zap}
-            label="DSD Direct Stream"
+            label="DSD Direct"
             badge="DSD"
             badgeColor="emerald"
+            collapsed={collapsed}
           />
         </div>
       </div>
 
       {/* Studio Tools */}
       <div className="space-y-1">
-        <h3 className="px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-textSecondary/60">
-          Studio Tools
-        </h3>
+        {!collapsed && (
+          <h3 className="px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-textSecondary/80">
+            Studio
+          </h3>
+        )}
         <div className="space-y-0.5">
           <NavItem
             onClick={() => setIsSignalPathOpen(true)}
@@ -188,92 +225,242 @@ function SidebarNavList() {
             label="Signal Path"
             badge="Direct"
             badgeColor="amber"
+            collapsed={collapsed}
           />
           <NavItem
             onClick={() => setIsEqOpen(true)}
             icon={Sliders}
             label="Parametric EQ"
-            badge={bitPerfectMode ? "Bypass" : "DSP Active"}
+            badge={bitPerfectMode ? "Bypass" : "DSP"}
             badgeColor={bitPerfectMode ? "primary" : "emerald"}
+            collapsed={collapsed}
           />
           <NavItem
             onClick={() => setIsVuMeterOpen(true)}
             icon={Activity}
             label="VU Meters"
+            collapsed={collapsed}
           />
           <NavItem
             onClick={() => setIsQueueOpen(true)}
             icon={ListMusic}
             label="Play Queue"
             badge={queue.length > 0 ? queue.length : undefined}
+            collapsed={collapsed}
           />
         </div>
+      </div>
+
+      {/* System */}
+      <div className="space-y-1 pt-1 border-t border-border">
+        <NavItem href="/settings/" icon={Settings} label="Settings" collapsed={collapsed} />
       </div>
     </div>
   );
 }
 
 export function Sidebar() {
+  const router = useRouter();
+  const pathname = usePathname();
   const { setIsSignalPathOpen, bitPerfectMode, deviceTelemetry } = usePlayer();
 
+  // Foldable/Tablet (640-1023px) defaults to compact vertical rail; Desktop (>=1024px) defaults to expanded sidebar
+  const [collapsed, setCollapsed] = useState<boolean>(false);
+  const [hasInitialized, setHasInitialized] = useState<boolean>(false);
+  const [quickQuery, setQuickQuery] = useState<string>("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const manualPinRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    const syncResponsive = () => {
+      if (typeof window === "undefined") return;
+      if (!manualPinRef.current) {
+        setCollapsed(window.innerWidth < 1024);
+      }
+    };
+    try {
+      const saved = localStorage.getItem("kvtidal_sidebar_collapsed");
+      if (saved !== null) {
+        manualPinRef.current = true;
+        setCollapsed(saved === "true");
+      } else {
+        syncResponsive();
+      }
+    } catch {
+      syncResponsive();
+    }
+    setHasInitialized(true);
+    window.addEventListener("resize", syncResponsive);
+    return () => window.removeEventListener("resize", syncResponsive);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.style.setProperty(
+      "--kv-sidebar-offset",
+      collapsed ? "88px" : "262px"
+    );
+  }, [collapsed]);
+
+  const toggleCollapsed = () => {
+    const next = !collapsed;
+    manualPinRef.current = true;
+    setCollapsed(next);
+    try {
+      localStorage.setItem("kvtidal_sidebar_collapsed", String(next));
+    } catch {}
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
+      const tag = (document.activeElement as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+        e.preventDefault();
+        toggleCollapsed();
+      }
+      if (pathname !== "/search" && pathname !== "/search/") {
+        if (e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) {
+          e.preventDefault();
+          if (collapsed) {
+            router.push("/search/");
+          } else {
+            searchInputRef.current?.focus();
+            searchInputRef.current?.select();
+          }
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  const handleQuickSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = quickQuery.trim();
+    if (trimmed) {
+      try {
+        sessionStorage.setItem("kvtidal_pending_search", trimmed);
+      } catch {}
+      setQuickQuery("");
+      router.push(`/search/?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      router.push("/search/");
+    }
+  };
+
+  // Before hydration completes, avoid layout flash by matching CSS breakpoints cleanly
+  const widthClass = hasInitialized
+    ? collapsed
+      ? "w-[78px]"
+      : "w-[252px]"
+    : "w-[78px] lg:w-[252px]";
+
   return (
-    <aside className="hidden md:flex flex-col w-64 h-[calc(100vh-76px)] bg-black border-r border-border select-none flex-shrink-0 z-30">
-      {/* Brand Header */}
-      <div className="h-16 flex items-center justify-between px-5 border-b border-border/50">
-        <Link href="/" className="flex items-center space-x-2.5 group">
-          <Logo className="w-6 h-4 text-white group-hover:text-primary transition-colors" />
-          <span className="font-extrabold tracking-[0.18em] text-sm text-white group-hover:text-primary transition-colors">
-            KV-TIDAL
-          </span>
-        </Link>
-        <button
-          onClick={() => setIsSignalPathOpen(true)}
-          title="Inspect Bit-Perfect Signal Path"
-          className="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/15 text-badgeMax border border-badgeMax/30 hover:scale-105 active:scale-95 transition-all cursor-pointer shadow-[0_0_10px_rgba(229,160,13,0.15)]"
+    <aside
+      aria-label="Sidebar navigation"
+      className={`hidden sm:flex flex-col ${widthClass} h-full p-2.5 pr-0 flex-shrink-0 z-30 transition-[width] duration-200 select-none`}
+    >
+      <div className="liquid-glass rounded-2xl h-full flex flex-col overflow-hidden">
+        {/* Brand Header + Sidebar Collapse Toggle */}
+        <div
+          className={`h-14 flex items-center ${
+            collapsed ? "justify-center px-2" : "justify-between px-4"
+          } border-b border-border/60 shrink-0`}
         >
-          MAX
-        </button>
-      </div>
-
-      {/* Navigation Scroll Area */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 no-scrollbar">
-        <Suspense fallback={null}>
-          <SidebarNavList />
-        </Suspense>
-      </div>
-
-      {/* Docked Bottom: Hardware Telemetry & Settings */}
-      <div className="p-3 border-t border-border/60 bg-surface/30 space-y-2">
-        <Link
-          href="/settings/"
-          className="block p-2.5 rounded-lg bg-card/60 hover:bg-card/90 border border-border/70 transition-all cursor-pointer group hover:border-primary/40"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-textSecondary group-hover:text-white flex items-center space-x-1.5 transition-colors">
-              <HardDrive className="w-3.5 h-3.5 text-primary" />
-              <span>Synology NAS</span>
-            </span>
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-[0_0_6px_#10b981]" />
-            </span>
-          </div>
-          <p className="text-[11px] text-textSecondary group-hover:text-textPrimary mt-1.5 leading-tight transition-colors">
-            {bitPerfectMode
-              ? "Bit-Perfect FLAC Engine online & direct locked."
-              : "Studio DSP active (64-bit float precision)."}
-          </p>
-          {deviceTelemetry?.active_device_name && (
-            <div className="mt-1.5 pt-1 border-t border-border/40 flex items-center justify-between text-[9px] font-mono text-textSecondary/80">
-              <span className="truncate max-w-[130px]">{deviceTelemetry.active_device_name}</span>
-              <span className="text-emerald-400 font-bold">ALSA DIRECT</span>
-            </div>
+          {!collapsed && (
+            <Link href="/" className="flex items-center space-x-2.5 group min-w-0">
+              <Logo className="w-6 h-4 text-textPrimary group-hover:text-primary transition-colors flex-shrink-0" />
+              <span className="font-bold tracking-[0.12em] text-sm text-textPrimary group-hover:text-primary transition-colors truncate">
+                KV-TIDAL
+              </span>
+            </Link>
           )}
-        </Link>
 
-        <Suspense fallback={null}>
-          <NavItem href="/settings/" icon={Settings} label="Settings" />
-        </Suspense>
+          <div className="flex items-center space-x-1.5">
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={() => setIsSignalPathOpen(true)}
+                title="Inspect Bit-Perfect Signal Path"
+                className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-badgeMaxBg text-badgeMax border border-badgeMax/30 hover:brightness-110 transition-all cursor-pointer"
+              >
+                MAX
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              title={collapsed ? "Expand Sidebar (⌘\\)" : "Collapse to Rail (⌘\\)"}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-cardHover/60 transition-colors cursor-pointer"
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="w-4 h-4" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Spotlight Search Field (Expanded Sidebar) */}
+        {!collapsed && (
+          <div className="px-3 pt-3 pb-1 shrink-0">
+            <form
+              onSubmit={handleQuickSearch}
+              className="relative flex items-center bg-background/60 border border-border focus-within:border-primary rounded-xl px-2.5 py-1.5 transition-colors"
+            >
+              <Search className="w-3.5 h-3.5 text-textSecondary mr-2 flex-shrink-0" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={quickQuery}
+                onChange={(e) => setQuickQuery(e.target.value)}
+                placeholder="Search..."
+                aria-label="Quick search"
+                className="w-full bg-transparent text-[13px] text-textPrimary placeholder-textSecondary/70 focus:outline-none pr-8"
+              />
+              <span className="absolute right-2 text-[11px] font-mono text-textSecondary/70 px-1 rounded border border-border/60">
+                ⌘K
+              </span>
+            </form>
+          </div>
+        )}
+
+        {/* Navigation Scroll Area */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-2.5 py-2.5 no-scrollbar">
+          <Suspense fallback={null}>
+            <SidebarNavList collapsed={collapsed} />
+          </Suspense>
+        </div>
+
+        {/* Passive Ambient NAS Telemetry (Non-critical info only) */}
+        {!collapsed && (
+          <div className="px-3 pb-3 pt-2 shrink-0 border-t border-border/50 bg-card/75 backdrop-blur-md">
+            <div className="p-2.5 rounded-xl bg-background/80 border border-border/80">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-textSecondary flex items-center space-x-1.5">
+                  <HardDrive className="w-3.5 h-3.5 text-primary" />
+                  <span>Synology NAS</span>
+                </span>
+                <span className="inline-flex items-center space-x-1 text-[11px] font-medium text-accent">
+                  <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+                  <span>Online</span>
+                </span>
+              </div>
+              <p className="text-[11px] text-textSecondary mt-1 truncate">
+                {deviceTelemetry?.active_device_name
+                  ? deviceTelemetry.active_device_name
+                  : bitPerfectMode
+                  ? "Bit-Perfect Engine Ready"
+                  : "Studio DSP Active"}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </aside>
   );

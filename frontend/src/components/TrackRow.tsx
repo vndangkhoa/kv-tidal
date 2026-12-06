@@ -4,7 +4,20 @@ import React, { useState } from "react";
 import { usePlayer } from "@/context/PlayerContext";
 import { useDownloads } from "@/context/DownloadContext";
 import { PlayableTrack } from "@/types";
-import { Play, Pause, Download, Check, Loader2, Music, Sparkles, Plus, Heart, FastForward, Disc, MoreVertical, X, User } from "lucide-react";
+import {
+  Play,
+  Pause,
+  Download,
+  Check,
+  Loader2,
+  Sparkles,
+  Plus,
+  Heart,
+  Disc,
+  MoreVertical,
+  X,
+  User,
+} from "lucide-react";
 
 interface TrackRowProps {
   rank?: number;
@@ -35,7 +48,6 @@ export const TrackRow = React.memo(function TrackRow({
   artist,
   album,
   coverUrl,
-  previewUrl,
   streamId,
   source,
   hires,
@@ -58,7 +70,6 @@ export const TrackRow = React.memo(function TrackRow({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const downloadStatus = getTrackDownloadStatus(title, artist);
-
   const isCurrent = currentTrack?.title === title && currentTrack?.artist === artist;
 
   const resolvedBitDepth = bitDepth || (hires ? 24 : 16);
@@ -66,7 +77,9 @@ export const TrackRow = React.memo(function TrackRow({
   const resolvedFormat = format || (hires ? "FLAC" : "MP3");
   const sampleRateKhz = (resolvedSampleRate / 1000).toFixed(1);
 
-  const contextMatch = !streamId ? queueContext?.find((q) => q.title === title && q.artist === artist) : undefined;
+  const contextMatch = !streamId
+    ? queueContext?.find((q) => q.title === title && q.artist === artist)
+    : undefined;
   const resolvedStreamId = (() => {
     if (streamId) return streamId;
     if (contextMatch?.streamUrl) {
@@ -86,7 +99,9 @@ export const TrackRow = React.memo(function TrackRow({
   })();
 
   const buildPlayableTrack = (): PlayableTrack => {
-    let streamUrl = `/api/stream?artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(title)}`;
+    let streamUrl = `/api/stream?artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(
+      title
+    )}`;
     if (resolvedStreamId) {
       streamUrl += `&id=${encodeURIComponent(resolvedStreamId)}`;
     }
@@ -114,7 +129,6 @@ export const TrackRow = React.memo(function TrackRow({
       togglePlay();
     } else {
       const newTrack = buildPlayableTrack();
-
       if (queueContext && queueContext.length > 0) {
         playTrack(newTrack, queueContext);
       } else {
@@ -152,28 +166,28 @@ export const TrackRow = React.memo(function TrackRow({
 
   const isHiResMaster = hires || (bitDepth && bitDepth > 16) || (sampleRate && sampleRate > 44100);
 
-  // Audiophile 4-tier DR color coding
   const drRatingColor =
     drScore && drScore >= 12
-      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+      ? "bg-emerald-500/12 text-accent border-emerald-500/30"
       : drScore && drScore >= 10
-      ? "bg-cyan-500/15 text-cyan-300 border-cyan-500/30"
+      ? "bg-primary/12 text-primary border-primary/30"
       : drScore && drScore >= 8
-      ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
-      : "bg-rose-500/15 text-rose-300 border-rose-500/30";
+      ? "bg-badgeMaxBg text-badgeMax border-badgeMax/30"
+      : "bg-rose-500/12 text-rose-600 dark:text-rose-300 border-rose-500/30";
 
   return (
     <div
       onClick={handlePlay}
-      className={`group flex items-center justify-between px-3 py-2 rounded-tidal transition-colors cursor-pointer select-none ${
-        isCurrent ? "bg-card/90 border border-primary/30" : "hover:bg-card/70"
+      className={`group flex items-center justify-between px-3 py-2.5 min-h-[58px] rounded-xl transition-colors cursor-pointer select-none ${
+        isCurrent
+          ? "bg-primary/10 border border-primary/30"
+          : "hover:bg-cardHover/60 border border-transparent"
       }`}
     >
-      {/* 1. Track Index / Play Toggle / Soundwave */}
-      <div className="flex items-center space-x-3 sm:space-x-4 min-w-0 flex-1">
-        <div className="w-7 flex items-center justify-center text-xs font-mono tabular-nums font-semibold text-textSecondary flex-shrink-0">
+      {/* 1. Track Index / Play Toggle / Cover / Title */}
+      <div className="flex items-center space-x-3 sm:space-x-3.5 min-w-0 flex-1">
+        <div className="w-6 flex items-center justify-center text-xs font-mono tabular-nums font-semibold text-textSecondary flex-shrink-0">
           {isCurrent && isPlaying ? (
-            /* Animated 3-Bar TIDAL Equalizer */
             <div className="flex items-end space-x-0.5 h-3.5">
               <span className="w-1 bg-primary animate-pulse h-3 rounded-full" />
               <span className="w-1 bg-primary animate-pulse h-2 rounded-full delay-75" />
@@ -183,11 +197,13 @@ export const TrackRow = React.memo(function TrackRow({
             <>
               <span className="group-hover:hidden">{rank !== undefined ? rank : "•"}</span>
               <button
+                type="button"
+                aria-label={`Play ${title}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   handlePlay();
                 }}
-                className="hidden group-hover:flex items-center justify-center text-white cursor-pointer"
+                className="hidden group-hover:flex items-center justify-center text-textPrimary cursor-pointer"
               >
                 {isCurrent && isPlaying ? (
                   <Pause className="w-3.5 h-3.5 fill-current" />
@@ -199,7 +215,7 @@ export const TrackRow = React.memo(function TrackRow({
           )}
         </div>
 
-        {/* 2. Cover thumbnail */}
+        {/* Cover thumbnail */}
         <div
           onClick={(e) => {
             if (onCoverClick) {
@@ -207,8 +223,8 @@ export const TrackRow = React.memo(function TrackRow({
               onCoverClick();
             }
           }}
-          title={onCoverClick ? "Click to inspect ultra-HD artwork" : undefined}
-          className={`relative w-10 h-10 rounded-tidal bg-card border border-border/80 flex-shrink-0 overflow-hidden flex items-center justify-center shadow-sm ${
+          title={onCoverClick ? "Inspect ultra-HD artwork" : undefined}
+          className={`relative w-11 h-11 rounded-lg bg-background border border-border flex-shrink-0 overflow-hidden flex items-center justify-center ${
             onCoverClick ? "group/cover cursor-pointer hover:border-primary/60 transition-all" : ""
           }`}
         >
@@ -219,53 +235,51 @@ export const TrackRow = React.memo(function TrackRow({
               loading="lazy"
               decoding="async"
               onError={() => setImgError(true)}
-              className="w-full h-full object-cover group-hover/cover:scale-105 transition-transform"
+              className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-surface to-card">
+            <div className="w-full h-full flex items-center justify-center bg-cardHover/50">
               <Disc className="w-4 h-4 text-primary/70" />
             </div>
           )}
           {onCoverClick && (
             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/cover:opacity-100 flex items-center justify-center transition-opacity">
-              <Sparkles className="w-3 h-3 text-primary" />
+              <Sparkles className="w-3 h-3 text-white" />
             </div>
           )}
         </div>
 
-        {/* 3. Title, Artist & Quality Badges */}
+        {/* Title, Artist & Badges */}
         <div className="min-w-0 flex-1">
           <h4
-            className={`text-xs sm:text-sm font-semibold truncate ${
-              isCurrent ? "text-primary" : "text-white group-hover:underline"
+            className={`text-sm font-semibold truncate ${
+              isCurrent ? "text-primary" : "text-textPrimary"
             }`}
           >
             {title}
           </h4>
 
-          <div className="flex items-center space-x-1.5 text-[11px] sm:text-xs text-textSecondary truncate mt-0.5">
-            {/* TIDAL Official MAX / HIGH Badges */}
+          <div className="flex items-center space-x-1.5 text-xs text-textSecondary truncate mt-0.5">
             {isHiResMaster ? (
               <span
-                title={`Bit-Perfect Master: ${resolvedBitDepth}-bit / ${sampleRateKhz}kHz ${resolvedFormat} • Lossless Audio Stream`}
-                className="px-1.5 py-0.2 rounded text-[8px] sm:text-[9px] font-mono font-bold bg-badgeMaxBg text-badgeMax border border-badgeMax/40 flex-shrink-0 flex items-center space-x-0.5"
+                title={`Bit-Perfect Master: ${resolvedBitDepth}-bit / ${sampleRateKhz}kHz ${resolvedFormat}`}
+                className="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-badgeMaxBg text-badgeMax border border-badgeMax/35 flex-shrink-0"
               >
-                <span>MAX</span>
+                MAX
               </span>
             ) : (
               <span
-                title={`Lossless Stream: 16-bit / 44.1kHz FLAC`}
-                className="px-1.5 py-0.2 rounded text-[8px] sm:text-[9px] font-mono font-bold bg-primary/10 text-primary border border-primary/30 flex-shrink-0"
+                title="Lossless Stream: 16-bit / 44.1kHz FLAC"
+                className="px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold bg-primary/12 text-primary border border-primary/25 flex-shrink-0"
               >
                 HIGH
               </span>
             )}
 
-            {/* Audiophile Dynamic Range (DR) Score Badge */}
             {drScore && (
               <span
-                title={`Dynamic Range: DR${drScore} (Crest Factor: ${(drScore * 1.15).toFixed(1)} dB)`}
-                className={`px-1 py-0.2 rounded text-[8px] font-mono font-bold flex-shrink-0 border ${drRatingColor}`}
+                title={`Dynamic Range: DR${drScore}`}
+                className={`hidden sm:inline-flex px-1.5 py-0.2 rounded text-[11px] font-mono font-semibold flex-shrink-0 border ${drRatingColor}`}
               >
                 DR{drScore}
               </span>
@@ -278,7 +292,6 @@ export const TrackRow = React.memo(function TrackRow({
                   onArtistClick(artist, coverUrl);
                 }
               }}
-              title={onArtistClick ? `View artist: ${artist}` : undefined}
               className={`truncate ${
                 onArtistClick
                   ? "hover:text-primary hover:underline cursor-pointer transition-colors"
@@ -291,7 +304,7 @@ export const TrackRow = React.memo(function TrackRow({
         </div>
       </div>
 
-      {/* 4. Album (desktop only) */}
+      {/* Album (Tablet/Desktop) */}
       <div className="hidden md:block w-1/4 text-xs text-textSecondary truncate px-4">
         <span
           onClick={(e) => {
@@ -300,10 +313,9 @@ export const TrackRow = React.memo(function TrackRow({
               onAlbumClick(album, artist, coverUrl, streamId);
             }
           }}
-          title={onAlbumClick ? `View album: ${album}` : undefined}
           className={
             onAlbumClick
-              ? "hover:text-white hover:underline cursor-pointer transition-colors"
+              ? "hover:text-textPrimary hover:underline cursor-pointer transition-colors"
               : ""
           }
         >
@@ -311,104 +323,104 @@ export const TrackRow = React.memo(function TrackRow({
         </span>
       </div>
 
-      {/* 5. Right Actions & Duration */}
-      <div className="flex items-center space-x-1.5 sm:space-x-3 flex-shrink-0">
-        {/* Desktop-only hover action buttons */}
+      {/* Actions & Duration */}
+      <div className="flex items-center space-x-1 sm:space-x-2 flex-shrink-0">
         <div className="hidden md:flex items-center space-x-1">
-          {/* Add to Queue */}
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               addToQueue(buildPlayableTrack());
             }}
-            title="Add to Up Next Queue"
-            className="p-1.5 rounded-full hover:bg-cardHover text-textSecondary opacity-0 group-hover:opacity-100 hover:text-white transition-all cursor-pointer"
+            aria-label="Add to Up Next Queue"
+            title="Add to Queue"
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-cardHover text-textSecondary opacity-0 group-hover:opacity-100 hover:text-textPrimary transition-all cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-4 h-4" />
           </button>
 
-          {/* Heart Favorite */}
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               setIsLiked(!isLiked);
             }}
-            className={`p-1.5 rounded-full hover:bg-cardHover transition-colors cursor-pointer ${
+            aria-label="Favorite track"
+            title="Favorite"
+            className={`w-8 h-8 rounded-full flex items-center justify-center hover:bg-cardHover transition-colors cursor-pointer ${
               isLiked
                 ? "text-primary"
-                : "text-textSecondary opacity-0 group-hover:opacity-100 hover:text-white"
+                : "text-textSecondary opacity-0 group-hover:opacity-100 hover:text-textPrimary"
             }`}
-            title="Favorite"
           >
-            <Heart className={`w-3.5 h-3.5 ${isLiked ? "fill-primary" : ""}`} />
+            <Heart className={`w-4 h-4 ${isLiked ? "fill-primary" : ""}`} />
           </button>
 
-          {/* Download FLAC to NAS */}
           <button
+            type="button"
             onClick={handleDownload}
+            aria-label="Download FLAC to NAS"
             title={
               downloadStatus.isDownloading
-                ? `Downloading to NAS: ${downloadStatus.progress}% (Click to inspect)`
+                ? `Downloading: ${downloadStatus.progress}%`
                 : downloadStatus.isDone
-                ? "Bit-Perfect FLAC saved & MD5 verified on Synology NAS!"
-                : "Download bit-perfect FLAC to Synology NAS"
+                ? "Saved on Synology NAS"
+                : "Download bit-perfect FLAC"
             }
-            className={`p-1.5 rounded-full hover:bg-cardHover transition-colors cursor-pointer ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center hover:bg-cardHover transition-colors cursor-pointer ${
               downloadStatus.isDone
-                ? "text-emerald-400 opacity-100"
+                ? "text-accent opacity-100"
                 : downloadStatus.isDownloading
                 ? "text-primary opacity-100"
-                : "text-textSecondary opacity-0 group-hover:opacity-100 hover:text-white"
+                : "text-textSecondary opacity-0 group-hover:opacity-100 hover:text-textPrimary"
             }`}
           >
             {downloadStatus.isDownloading ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+              <Loader2 className="w-4 h-4 animate-spin text-primary" />
             ) : downloadStatus.isDone ? (
-              <Check className="w-3.5 h-3.5 text-emerald-400" />
+              <Check className="w-4 h-4 text-accent" />
             ) : (
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-4 h-4" />
             )}
           </button>
         </div>
 
-        {/* Duration */}
-        <span className="text-[11px] font-mono text-textSecondary w-9 sm:w-10 text-right">
+        <span className="text-xs font-mono tabular-nums text-textSecondary w-10 text-right">
           {formatDuration(duration)}
         </span>
 
-        {/* Mobile-only More Options (⋮) Button */}
+        {/* Mobile More Button (44px touch target) */}
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             setIsMobileMenuOpen(true);
           }}
-          className="md:hidden p-1.5 -mr-1 rounded-full text-textSecondary hover:text-white active:bg-cardHover transition-colors cursor-pointer"
-          title="More track options"
+          aria-label="Track options"
+          className="md:hidden w-11 h-11 -mr-1 rounded-full flex items-center justify-center text-textSecondary hover:text-textPrimary active:bg-cardHover transition-colors cursor-pointer"
         >
           <MoreVertical className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Mobile Bottom Sheet Action Menu */}
+      {/* Mobile Liquid Glass Action Sheet */}
       {isMobileMenuOpen && (
         <div
           onClick={(e) => {
             e.stopPropagation();
             setIsMobileMenuOpen(false);
           }}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col justify-end animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex flex-col justify-end"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-surface border-t border-border rounded-t-2xl p-5 pb-safe space-y-4 max-w-lg mx-auto w-full shadow-2xl animate-in slide-in-from-bottom-4 duration-200"
+            className="liquid-glass-elevated rounded-t-3xl p-5 pb-safe space-y-4 max-w-lg mx-auto w-full text-textPrimary"
           >
-            {/* Drag Handle */}
-            <div className="w-10 h-1 bg-white/20 rounded-full mx-auto -mt-1 mb-2" />
+            <div className="w-10 h-1 bg-borderHover rounded-full mx-auto -mt-1 mb-1" />
 
-            {/* Header: Cover + Track Info */}
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-3 min-w-0 flex-1">
-                <div className="w-12 h-12 rounded-tidal bg-card flex-shrink-0 overflow-hidden border border-border">
+                <div className="w-12 h-12 rounded-xl bg-card flex-shrink-0 overflow-hidden border border-border">
                   {coverUrl && !imgError ? (
                     <img src={coverUrl} alt={title} className="w-full h-full object-cover" />
                   ) : (
@@ -418,14 +430,16 @@ export const TrackRow = React.memo(function TrackRow({
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-bold text-white truncate">{title}</h3>
+                  <h3 className="text-sm font-bold text-textPrimary truncate">{title}</h3>
                   <p className="text-xs text-textSecondary truncate">{artist}</p>
-                  <div className="flex items-center space-x-1.5 mt-1 text-[10px] font-mono">
-                    <span className="px-1.5 py-0.2 rounded bg-badgeMaxBg text-badgeMax border border-badgeMax/40 font-bold">
-                      {isHiResMaster ? `MAX • ${resolvedBitDepth}b/${sampleRateKhz}k` : "HIGH • 16b/44.1k"}
+                  <div className="flex items-center space-x-1.5 mt-1 text-[11px] font-mono">
+                    <span className="px-1.5 py-0.5 rounded bg-badgeMaxBg text-badgeMax border border-badgeMax/35 font-semibold">
+                      {isHiResMaster
+                        ? `MAX • ${resolvedBitDepth}b/${sampleRateKhz}k`
+                        : "HIGH • 16b/44.1k"}
                     </span>
                     {drScore && (
-                      <span className={`px-1 py-0.2 rounded font-bold border ${drRatingColor}`}>
+                      <span className={`px-1.5 py-0.5 rounded font-semibold border ${drRatingColor}`}>
                         DR{drScore}
                       </span>
                     )}
@@ -433,22 +447,23 @@ export const TrackRow = React.memo(function TrackRow({
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-2 text-textSecondary hover:text-white rounded-full cursor-pointer"
+                aria-label="Close options"
+                className="w-11 h-11 flex items-center justify-center text-textSecondary hover:text-textPrimary rounded-full cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Actions List */}
-            <div className="divide-y divide-border/50 text-sm font-medium">
-              {/* Play / Pause */}
+            <div className="divide-y divide-border text-sm font-medium bg-card rounded-2xl border border-border overflow-hidden">
               <button
+                type="button"
                 onClick={() => {
                   handlePlay();
                   setIsMobileMenuOpen(false);
                 }}
-                className="w-full py-3 flex items-center space-x-3 text-white hover:text-primary transition-colors cursor-pointer text-left"
+                className="w-full px-4 py-3.5 flex items-center space-x-3 text-textPrimary hover:bg-cardHover/50 transition-colors cursor-pointer text-left"
               >
                 {isCurrent && isPlaying ? (
                   <Pause className="w-5 h-5 text-primary fill-current" />
@@ -458,31 +473,31 @@ export const TrackRow = React.memo(function TrackRow({
                 <span>{isCurrent && isPlaying ? "Pause Playback" : "Play Bit-Perfect"}</span>
               </button>
 
-              {/* Add to Queue */}
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   addToQueue(buildPlayableTrack());
                   setIsMobileMenuOpen(false);
                 }}
-                className="w-full py-3 flex items-center space-x-3 text-textSecondary hover:text-white transition-colors cursor-pointer text-left"
+                className="w-full px-4 py-3.5 flex items-center space-x-3 text-textPrimary hover:bg-cardHover/50 transition-colors cursor-pointer text-left"
               >
                 <Plus className="w-5 h-5 text-primary" />
-                <span>Add to Up Next Queue</span>
+                <span>Add to Queue</span>
               </button>
 
-              {/* Download to NAS */}
               <button
+                type="button"
                 onClick={(e) => {
                   handleDownload(e);
                   setIsMobileMenuOpen(false);
                 }}
-                className="w-full py-3 flex items-center space-x-3 text-textSecondary hover:text-white transition-colors cursor-pointer text-left"
+                className="w-full px-4 py-3.5 flex items-center space-x-3 text-textPrimary hover:bg-cardHover/50 transition-colors cursor-pointer text-left"
               >
                 {downloadStatus.isDownloading ? (
                   <Loader2 className="w-5 h-5 animate-spin text-primary" />
                 ) : downloadStatus.isDone ? (
-                  <Check className="w-5 h-5 text-emerald-400" />
+                  <Check className="w-5 h-5 text-accent" />
                 ) : (
                   <Download className="w-5 h-5 text-primary" />
                 )}
@@ -490,45 +505,45 @@ export const TrackRow = React.memo(function TrackRow({
                   {downloadStatus.isDone
                     ? "Saved on Synology NAS"
                     : downloadStatus.isDownloading
-                    ? `Downloading to NAS (${downloadStatus.progress}%)`
-                    : "Download FLAC to Synology NAS"}
+                    ? `Downloading (${downloadStatus.progress}%)`
+                    : "Download FLAC to NAS"}
                 </span>
               </button>
 
-              {/* Favorite */}
               <button
+                type="button"
                 onClick={() => {
                   setIsLiked(!isLiked);
                   setIsMobileMenuOpen(false);
                 }}
-                className="w-full py-3 flex items-center space-x-3 text-textSecondary hover:text-white transition-colors cursor-pointer text-left"
+                className="w-full px-4 py-3.5 flex items-center space-x-3 text-textPrimary hover:bg-cardHover/50 transition-colors cursor-pointer text-left"
               >
-                <Heart className={`w-5 h-5 ${isLiked ? "text-primary fill-primary" : ""}`} />
+                <Heart className={`w-5 h-5 ${isLiked ? "text-primary fill-primary" : "text-textSecondary"}`} />
                 <span>{isLiked ? "Remove from Favorites" : "Add to Favorites"}</span>
               </button>
 
-              {/* Go to Album */}
               {onAlbumClick && album && (
                 <button
+                  type="button"
                   onClick={() => {
                     onAlbumClick(album, artist, coverUrl, streamId);
                     setIsMobileMenuOpen(false);
                   }}
-                  className="w-full py-3 flex items-center space-x-3 text-textSecondary hover:text-white transition-colors cursor-pointer text-left"
+                  className="w-full px-4 py-3.5 flex items-center space-x-3 text-textPrimary hover:bg-cardHover/50 transition-colors cursor-pointer text-left"
                 >
                   <Disc className="w-5 h-5 text-textSecondary" />
                   <span className="truncate">View Album: {album}</span>
                 </button>
               )}
 
-              {/* Go to Artist */}
               {onArtistClick && artist && (
                 <button
+                  type="button"
                   onClick={() => {
                     onArtistClick(artist, coverUrl);
                     setIsMobileMenuOpen(false);
                   }}
-                  className="w-full py-3 flex items-center space-x-3 text-textSecondary hover:text-white transition-colors cursor-pointer text-left"
+                  className="w-full px-4 py-3.5 flex items-center space-x-3 text-textPrimary hover:bg-cardHover/50 transition-colors cursor-pointer text-left"
                 >
                   <User className="w-5 h-5 text-textSecondary" />
                   <span className="truncate">View Artist: {artist}</span>

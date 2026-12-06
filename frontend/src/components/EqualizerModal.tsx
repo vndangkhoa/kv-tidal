@@ -225,8 +225,17 @@ export function EqualizerModal() {
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-6 animate-in fade-in duration-200">
-      <div className="bg-surface border border-border rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+    <div
+      onClick={() => setIsEqOpen(false)}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-sm p-0 sm:p-6"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Parametric Equalizer"
+        onClick={(e) => e.stopPropagation()}
+        className="liquid-glass-elevated rounded-t-3xl sm:rounded-3xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[92vh] text-textPrimary"
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-card/70">
           <div className="flex items-center space-x-3">
@@ -259,21 +268,23 @@ export function EqualizerModal() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card/40 border border-border p-3.5 rounded-xl">
             <div className="flex items-center space-x-2">
               <button
+                type="button"
                 onClick={() => setBitPerfectMode(true)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   bitPerfectMode
-                    ? "bg-emerald-500 text-black shadow-md shadow-emerald-500/20"
-                    : "bg-surface border border-border text-textSecondary hover:text-white"
+                    ? "bg-accent text-white shadow-sm"
+                    : "bg-surface border border-border text-textSecondary hover:text-textPrimary"
                 }`}
               >
-                Bit-Perfect Direct Bypass
+                Bit-Perfect Bypass
               </button>
               <button
+                type="button"
                 onClick={() => setBitPerfectMode(false)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   !bitPerfectMode
-                    ? "bg-purple-600 text-white shadow-md shadow-purple-600/20"
-                    : "bg-surface border border-border text-textSecondary hover:text-white"
+                    ? "bg-purple-600 text-white shadow-sm"
+                    : "bg-surface border border-border text-textSecondary hover:text-textPrimary"
                 }`}
               >
                 DSP Equalizer Engaged
@@ -306,7 +317,7 @@ export function EqualizerModal() {
                   placeholder="Filter headphones..."
                   value={presetSearch}
                   onChange={(e) => setPresetSearch(e.target.value)}
-                  className="w-full pl-8 pr-2.5 py-1 text-xs bg-card border border-border rounded-lg text-white placeholder-textSecondary/60 focus:outline-none focus:border-purple-500 font-mono"
+                  className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-background border border-border rounded-xl text-textPrimary placeholder-textSecondary/60 focus:outline-none focus:border-purple-500 font-mono"
                 />
               </div>
             </div>
@@ -320,8 +331,8 @@ export function EqualizerModal() {
                     onClick={() => handleSelectPreset(preset)}
                     className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer ${
                       isSelected
-                        ? "bg-purple-900/30 border-purple-500 text-white shadow-md shadow-purple-500/10"
-                        : "bg-card/40 hover:bg-card border-border text-textSecondary hover:text-white"
+                        ? "bg-purple-600/15 border-purple-500 text-textPrimary shadow-sm"
+                        : "bg-card hover:bg-cardHover border-border text-textSecondary hover:text-textPrimary"
                     }`}
                   >
                     <div className="text-xs font-bold truncate">{preset.name}</div>
@@ -358,20 +369,20 @@ export function EqualizerModal() {
             <div className="flex items-center space-x-2">
               <button
                 onClick={() => setActiveTab("visual")}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   activeTab === "visual"
                     ? "bg-purple-600 text-white"
-                    : "bg-card border border-border text-textSecondary hover:text-white"
+                    : "bg-card border border-border text-textSecondary hover:text-textPrimary"
                 }`}
               >
                 Parametric Inspector
               </button>
               <button
                 onClick={() => setActiveTab("sliders")}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   activeTab === "sliders"
                     ? "bg-purple-600 text-white"
-                    : "bg-card border border-border text-textSecondary hover:text-white"
+                    : "bg-card border border-border text-textSecondary hover:text-textPrimary"
                 }`}
               >
                 10-Band Sliders
@@ -407,19 +418,20 @@ export function EqualizerModal() {
                 bitPerfectMode ? "opacity-40 pointer-events-none" : "opacity-100"
               }`}
             >
-              <div className="flex items-center justify-between pb-3 border-b border-border/60">
-                <div className="flex items-center space-x-2">
-                  <span className="text-xs font-bold text-white">Select Filter Band:</span>
-                  <div className="flex space-x-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/60">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-textPrimary">Select Filter Band:</span>
+                  <div className="flex flex-wrap gap-1.5">
                     {peqBands.map((band, idx) => (
                       <button
                         key={band.id}
+                        type="button"
                         onClick={() => setSelectedBandIdx(idx)}
-                        className={`w-7 h-7 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
+                        className={`min-w-[36px] min-h-[36px] px-2 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer ${
                           idx === selectedBandIdx
                             ? "bg-purple-500 text-white shadow-md shadow-purple-500/30"
                             : band.enabled
-                            ? "bg-surface hover:bg-card text-textSecondary hover:text-white border border-border"
+                            ? "bg-card hover:bg-cardHover text-textSecondary hover:text-textPrimary border border-border"
                             : "bg-card/30 text-textSecondary/40 border border-border/40"
                         }`}
                       >
@@ -430,14 +442,14 @@ export function EqualizerModal() {
                 </div>
 
                 <div className="flex items-center space-x-3">
-                  <label className="text-xs text-textSecondary flex items-center space-x-1.5 cursor-pointer">
+                  <label className="text-xs text-textSecondary flex items-center space-x-2 cursor-pointer min-h-[44px]">
                     <input
                       type="checkbox"
                       checked={currentBand.enabled}
                       onChange={(e) => setPeqBand(selectedBandIdx, { enabled: e.target.checked })}
                       className="rounded text-purple-500 focus:ring-0 cursor-pointer"
                     />
-                    <span className="font-bold text-white">Enable Band</span>
+                    <span className="font-semibold text-textPrimary">Enable Band</span>
                   </label>
                 </div>
               </div>
@@ -454,7 +466,7 @@ export function EqualizerModal() {
                     onChange={(e) =>
                       setPeqBand(selectedBandIdx, { type: e.target.value as PeqFilterType })
                     }
-                    className="w-full bg-surface border border-border text-white text-xs rounded-xl p-2 font-medium cursor-pointer"
+                    className="w-full min-h-[40px] bg-card border border-border text-textPrimary text-xs rounded-xl px-2.5 py-2 font-medium cursor-pointer"
                   >
                     <option value="peaking">Peaking (Bell)</option>
                     <option value="lowshelf">Low Shelf</option>
@@ -543,7 +555,7 @@ export function EqualizerModal() {
                     key={band.id}
                     className="flex flex-col items-center flex-1 h-full justify-between"
                   >
-                    <span className="text-[10px] font-mono text-purple-400 font-bold">
+                    <span className="text-[11px] font-mono text-purple-500 font-bold">
                       {band.gain > 0 ? `+${band.gain.toFixed(1)}` : band.gain.toFixed(1)}
                     </span>
 
@@ -556,18 +568,18 @@ export function EqualizerModal() {
                         step={0.5}
                         value={band.gain}
                         onChange={(e) => setPeqBand(idx, { gain: parseFloat(e.target.value) })}
-                        className="h-32 w-1 accent-purple-400 appearance-none bg-border rounded-full cursor-pointer [writing-mode:vertical-lr] [direction:rtl]"
+                        className="h-32 w-1 accent-purple-500 appearance-none bg-border rounded-full cursor-pointer [writing-mode:vertical-lr] [direction:rtl]"
                       />
                     </div>
 
-                    <span className="text-[10px] font-mono text-textSecondary font-medium">
+                    <span className="text-[11px] font-mono text-textSecondary font-medium">
                       {band.frequency >= 1000 ? `${band.frequency / 1000}k` : band.frequency}
                     </span>
                   </div>
                 ))}
               </div>
 
-              <div className="flex justify-between items-center text-[10px] text-textSecondary font-mono mt-4 pt-2 border-t border-border/50 px-1">
+              <div className="flex justify-between items-center text-[11px] text-textSecondary font-mono mt-4 pt-2 border-t border-border/50 px-1">
                 <span>-12 dB Cut</span>
                 <span>0 dB Flat</span>
                 <span>+12 dB Boost</span>
@@ -577,18 +589,20 @@ export function EqualizerModal() {
         </div>
 
         {/* Footer */}
-        <div className="p-4 bg-card/70 border-t border-border flex items-center justify-between">
+        <div className="p-4 bg-card/70 border-t border-border flex flex-wrap items-center justify-between gap-2 pb-safe">
           <button
+            type="button"
             onClick={() => handleSelectPreset(AUTO_EQ_PRESETS[0])}
-            className="flex items-center space-x-1.5 px-4 py-2 text-xs text-textSecondary hover:text-textPrimary bg-surface border border-border rounded-xl transition-colors cursor-pointer"
+            className="flex items-center space-x-1.5 min-h-[44px] px-4 py-2 text-xs text-textSecondary hover:text-textPrimary bg-card border border-border rounded-full transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset to Bit-Perfect Flat</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setIsEqOpen(false)}
-            className="px-6 py-2.5 rounded-xl bg-primary text-black text-xs font-bold hover:opacity-90 transition-opacity cursor-pointer shadow-lg shadow-primary/20"
+            className="min-h-[44px] px-6 py-2.5 rounded-full bg-primary text-onPrimary text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer shadow-lg shadow-primary/20"
           >
             Save & Close
           </button>

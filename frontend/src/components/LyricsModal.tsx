@@ -90,9 +90,9 @@ export function LyricsModal() {
       </div>
 
       {/* Main lyrics card */}
-      <div className="relative w-full max-w-3xl h-[88vh] bg-surface/90 border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden backdrop-blur-md">
+      <div className="relative w-full max-w-3xl h-[88vh] bg-[#0B0C10]/90 text-white border border-white/15 rounded-3xl shadow-2xl flex flex-col overflow-hidden backdrop-blur-2xl pb-safe">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-black/20 flex-shrink-0">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-white/10 bg-black/30 flex-shrink-0">
           <div className="flex items-center space-x-3 min-w-0">
             {currentTrack?.coverUrl ? (
               <img
@@ -101,39 +101,41 @@ export function LyricsModal() {
                 className="w-12 h-12 rounded-xl object-cover border border-white/10 shadow-md flex-shrink-0"
               />
             ) : (
-              <div className="w-12 h-12 rounded-xl bg-card border border-white/10 flex items-center justify-center flex-shrink-0">
-                <Music className="w-6 h-6 text-textSecondary" />
+              <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center flex-shrink-0">
+                <Music className="w-6 h-6 text-white/60" />
               </div>
             )}
             <div className="min-w-0">
-              <h3 className="text-base font-bold text-textPrimary truncate">
+              <h3 className="text-base font-bold text-white truncate">
                 {currentTrack?.title || "No Track Selected"}
               </h3>
-              <p className="text-xs text-textSecondary truncate">{currentTrack?.artist}</p>
+              <p className="text-xs text-white/65 truncate">{currentTrack?.artist}</p>
             </div>
           </div>
 
           <div className="flex items-center space-x-2">
             {/* View Mode Toggle */}
             {hasSynced && (
-              <div className="flex items-center bg-card/80 border border-white/10 rounded-lg p-0.5 text-xs">
+              <div className="flex items-center bg-white/10 border border-white/10 rounded-xl p-0.5 text-xs">
                 <button
+                  type="button"
                   onClick={() => setViewMode("synced")}
-                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-md font-medium transition-colors ${
+                  className={`flex items-center space-x-1.5 min-h-[36px] px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
                     viewMode === "synced"
-                      ? "bg-primary text-background font-semibold shadow-sm"
-                      : "text-textSecondary hover:text-textPrimary"
+                      ? "bg-[#00D4E5] text-black font-semibold shadow-sm"
+                      : "text-white/70 hover:text-white"
                   }`}
                 >
                   <Mic2 className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Karaoke Sync</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setViewMode("plain")}
-                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-md font-medium transition-colors ${
+                  className={`flex items-center space-x-1.5 min-h-[36px] px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
                     viewMode === "plain"
-                      ? "bg-primary text-background font-semibold shadow-sm"
-                      : "text-textSecondary hover:text-textPrimary"
+                      ? "bg-[#00D4E5] text-black font-semibold shadow-sm"
+                      : "text-white/70 hover:text-white"
                   }`}
                 >
                   <AlignLeft className="w-3.5 h-3.5" />
@@ -144,18 +146,21 @@ export function LyricsModal() {
 
             {/* Refresh button */}
             <button
+              type="button"
               onClick={() => fetchLyrics(currentTrack)}
               disabled={isLoadingLyrics}
               title="Refresh Lyrics from LRCLIB & NAS"
-              className="p-2 rounded-lg text-textSecondary hover:text-textPrimary hover:bg-card/60 transition-colors"
+              className="w-11 h-11 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${isLoadingLyrics ? "animate-spin text-primary" : ""}`} />
+              <RefreshCw className={`w-4 h-4 ${isLoadingLyrics ? "animate-spin text-[#00D4E5]" : ""}`} />
             </button>
 
             {/* Close button */}
             <button
+              type="button"
               onClick={() => setIsLyricsOpen(false)}
-              className="p-2 rounded-lg text-textSecondary hover:text-textPrimary hover:bg-card/60 transition-colors"
+              aria-label="Close lyrics"
+              className="w-11 h-11 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>

@@ -161,7 +161,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
     <div
       ref={menuRef}
       style={{ top: adjustedY, left: adjustedX }}
-      className="fixed z-50 w-60 bg-surface/95 backdrop-blur-xl border border-border/90 rounded-xl shadow-2xl p-1.5 text-xs select-none animate-in fade-in zoom-in-95 duration-100 divide-y divide-border/60"
+      className="fixed z-50 w-60 liquid-glass-elevated rounded-2xl p-1.5 text-xs select-none divide-y divide-border text-textPrimary"
       onClick={(e) => e.stopPropagation()}
     >
       {/* Target Title Header */}
@@ -193,7 +193,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
             </button>
             <button
               onClick={() => handleAction(() => target.entry && onQueue?.(target.entry))}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-white transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-textPrimary transition-colors cursor-pointer"
             >
               <div className="flex items-center space-x-2">
                 <ListPlus className="w-3.5 h-3.5 text-textSecondary" />
@@ -207,7 +207,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
         {isMulti && (
           <button
             onClick={() => handleAction(() => onQueueSelected?.())}
-            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-white transition-colors cursor-pointer"
+            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-textPrimary transition-colors cursor-pointer"
           >
             <div className="flex items-center space-x-2">
               <ListPlus className="w-3.5 h-3.5 text-primary" />
@@ -221,7 +221,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
           <>
             <button
               onClick={() => handleAction(() => target.entry && onOpenFolder?.(target.entry))}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-white transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-textPrimary transition-colors cursor-pointer"
             >
               <div className="flex items-center space-x-2">
                 <FolderOpen className="w-3.5 h-3.5 text-sky-400" />
@@ -239,7 +239,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
             </button>
             <button
               onClick={() => handleAction(() => onQueueFolder?.())}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-white transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-textPrimary transition-colors cursor-pointer"
             >
               <div className="flex items-center space-x-2">
                 <ListPlus className="w-3.5 h-3.5 text-textSecondary" />
@@ -263,7 +263,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
             </button>
             <button
               onClick={() => handleAction(() => onQueueFolder?.())}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-white transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-textPrimary transition-colors cursor-pointer"
             >
               <div className="flex items-center space-x-2">
                 <ListPlus className="w-3.5 h-3.5 text-textSecondary" />
@@ -280,7 +280,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
           <>
             <button
               onClick={() => handleAction(() => onCut?.(activeEntries))}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-white transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-textPrimary transition-colors cursor-pointer"
             >
               <div className="flex items-center space-x-2">
                 <Scissors className="w-3.5 h-3.5 text-amber-400" />
@@ -291,7 +291,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
 
             <button
               onClick={() => handleAction(() => onCopy?.(activeEntries))}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-white transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-textPrimary transition-colors cursor-pointer"
             >
               <div className="flex items-center space-x-2">
                 <Copy className="w-3.5 h-3.5 text-sky-400" />
@@ -360,7 +360,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
           <>
             <button
               onClick={() => handleAction(() => onNewFolder?.())}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-white transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-textPrimary transition-colors cursor-pointer"
             >
               <div className="flex items-center space-x-2">
                 <FolderPlus className="w-3.5 h-3.5 text-primary" />
@@ -370,7 +370,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
 
             <button
               onClick={() => handleAction(() => onUpload?.())}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-white transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-textPrimary transition-colors cursor-pointer"
             >
               <div className="flex items-center space-x-2">
                 <UploadCloud className="w-3.5 h-3.5 text-emerald-400" />
@@ -380,7 +380,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
 
             <button
               onClick={() => handleAction(() => onRefresh?.())}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-white transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-textPrimary transition-colors cursor-pointer"
             >
               <div className="flex items-center space-x-2">
                 <RotateCw className="w-3.5 h-3.5 text-textSecondary" />
@@ -390,7 +390,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
 
             <button
               onClick={() => handleAction(() => onSelectAll?.())}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-white transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-textPrimary transition-colors cursor-pointer"
             >
               <div className="flex items-center space-x-2">
                 <CheckSquare className="w-3.5 h-3.5 text-textSecondary" />
@@ -428,7 +428,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
 
             <button
               onClick={() => handleAction(() => target.entry && onDownload?.(target.entry))}
-              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-white transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-textPrimary transition-colors cursor-pointer"
             >
               <div className="flex items-center space-x-2">
                 <Download className="w-3.5 h-3.5 text-textSecondary" />
@@ -455,7 +455,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
         {!isMulti && target.type !== "background" && target.entry && (
           <button
             onClick={() => handleAction(() => target.entry && onRename?.(target.entry))}
-            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-white transition-colors cursor-pointer"
+            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-textPrimary hover:bg-cardHover hover:text-textPrimary transition-colors cursor-pointer"
           >
             <div className="flex items-center space-x-2">
               <Pencil className="w-3.5 h-3.5 text-textSecondary" />

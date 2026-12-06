@@ -9,23 +9,24 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: "#000000", // TIDAL pitch black
-        surface: "#121212",    // TIDAL dark graphite surface / bottom player
-        card: "#181818",       // TIDAL card background
-        cardHover: "#242424",  // TIDAL card hover
-        border: "rgba(255, 255, 255, 0.08)", // Crisp subtle 1px divider
-        borderHover: "rgba(255, 255, 255, 0.2)",
-        primary: "#00ffff",    // TIDAL Cyan / Electric Blue
-        primaryHover: "#33ffff",
-        textPrimary: "#ffffff", // Crisp white
-        textSecondary: "#8a8a8a", // TIDAL muted grey
-        badgeMax: "#e5a00d",   // TIDAL MAX gold
-        badgeMaxBg: "rgba(229, 160, 13, 0.15)",
-        badgeHigh: "#00ffff",  // TIDAL HIGH cyan
-        accent: "#10b981",     // Download green
+        background: "rgb(var(--color-background) / <alpha-value>)",
+        surface: "rgb(var(--color-surface) / <alpha-value>)",
+        card: "rgb(var(--color-card) / <alpha-value>)",
+        cardHover: "rgb(var(--color-card-hover) / <alpha-value>)",
+        border: "rgb(var(--color-border) / var(--border-alpha))",
+        borderHover: "rgb(var(--color-border-hover) / var(--border-hover-alpha))",
+        primary: "rgb(var(--color-primary) / <alpha-value>)",
+        primaryHover: "rgb(var(--color-primary-hover) / <alpha-value>)",
+        onPrimary: "rgb(var(--color-on-primary) / <alpha-value>)",
+        textPrimary: "rgb(var(--color-text-primary) / <alpha-value>)",
+        textSecondary: "rgb(var(--color-text-secondary) / <alpha-value>)",
+        badgeMax: "rgb(var(--color-badge-max) / <alpha-value>)",
+        badgeMaxBg: "var(--color-badge-max-bg)",
+        badgeHigh: "rgb(var(--color-primary) / <alpha-value>)",
+        accent: "rgb(var(--color-accent) / <alpha-value>)",
       },
       borderRadius: {
-        tidal: "4px",
+        tidal: "10px",
       },
     },
   },

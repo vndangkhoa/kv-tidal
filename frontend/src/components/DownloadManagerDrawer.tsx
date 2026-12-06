@@ -127,28 +127,31 @@ export function DownloadManagerDrawer() {
   if (!isManagerOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm select-none transition-opacity">
-      {/* Backdrop click to close */}
-      <div
-        className="flex-1 cursor-pointer"
-        onClick={() => setIsManagerOpen(false)}
-      />
-
+    <div
+      onClick={() => setIsManagerOpen(false)}
+      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm select-none"
+    >
       {/* Drawer Container */}
-      <div className="w-full max-w-md sm:max-w-lg bg-surface border-l border-border h-full shadow-2xl flex flex-col animate-in slide-in-from-right duration-300">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="NAS Download Pipeline"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md sm:max-w-lg liquid-glass-elevated border-l border-border h-full flex flex-col text-textPrimary"
+      >
         {/* Drawer Header */}
-        <div className="p-4 sm:p-5 border-b border-border/80 flex items-center justify-between bg-card/60">
+        <div className="p-4 sm:p-5 border-b border-border flex items-center justify-between bg-card/50">
           <div className="flex items-center space-x-3">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+            <div className="w-9 h-9 rounded-xl bg-primary/12 border border-primary/25 flex items-center justify-center text-primary">
               <HardDrive className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
+                <h2 className="text-sm sm:text-base font-bold text-textPrimary tracking-tight">
                   NAS Download Pipeline
                 </h2>
                 {activeJobs.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-primary text-black">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-primary text-onPrimary">
                     {activeJobs.length} active
                   </span>
                 )}
@@ -162,16 +165,19 @@ export function DownloadManagerDrawer() {
           <div className="flex items-center space-x-1">
             {completedJobs.length > 0 && (
               <button
+                type="button"
                 onClick={clearCompleted}
                 title="Clear completed downloads"
-                className="text-[11px] px-2 py-1 rounded-lg text-textSecondary hover:text-white hover:bg-card border border-transparent hover:border-border transition-colors cursor-pointer mr-1"
+                className="text-xs px-2.5 py-1.5 rounded-lg text-textSecondary hover:text-textPrimary hover:bg-cardHover border border-border transition-colors cursor-pointer mr-1"
               >
                 Clear Done
               </button>
             )}
             <button
+              type="button"
               onClick={() => setIsManagerOpen(false)}
-              className="p-1.5 rounded-lg text-textSecondary hover:text-white hover:bg-card transition-colors cursor-pointer"
+              aria-label="Close download manager"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-cardHover transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -179,28 +185,24 @@ export function DownloadManagerDrawer() {
         </div>
 
         {/* Drawer Content */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-6 bg-background/50">
           {jobs.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3 my-auto">
-              <div className="w-16 h-16 rounded-2xl bg-card border border-border/70 flex items-center justify-center text-textSecondary shadow-inner">
-                <Download className="w-8 h-8 opacity-40" />
+              <div className="w-16 h-16 rounded-2xl bg-card border border-border flex items-center justify-center text-textSecondary">
+                <Download className="w-8 h-8 opacity-50" />
               </div>
-              <h3 className="text-sm font-semibold text-white">No Downloads in Queue</h3>
+              <h3 className="text-sm font-semibold text-textPrimary">No Downloads in Queue</h3>
               <p className="text-xs text-textSecondary max-w-xs leading-relaxed">
-                Click the download icon on any song, album, or mix to save bit-perfect FLAC files directly to your Synology NAS music directory.
+                Tap download on any song, album, or mix to save bit-perfect FLAC files to your Synology NAS.
               </p>
             </div>
           ) : (
             <>
-              {/* 1. Active Downloads Section */}
               {activeJobs.length > 0 && (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs font-mono font-bold uppercase tracking-wider text-textSecondary">
+                  <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-textSecondary">
                     <span>Active Downloads ({activeJobs.length})</span>
-                    <span className="text-[10px] text-primary flex items-center space-x-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-primary animate-ping" />
-                      <span>Live Synology I/O</span>
-                    </span>
+                    <span className="text-[11px] font-mono text-primary">Live NAS I/O</span>
                   </div>
 
                   <div className="space-y-2.5">
@@ -217,11 +219,10 @@ export function DownloadManagerDrawer() {
                 </div>
               )}
 
-              {/* 2. Completed Downloads History */}
               {completedJobs.length > 0 && (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs font-mono font-bold uppercase tracking-wider text-textSecondary">
-                    <span>Completed & Stored ({completedJobs.length})</span>
+                  <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-textSecondary">
+                    <span>Completed ({completedJobs.length})</span>
                   </div>
 
                   <div className="space-y-2">
@@ -236,18 +237,18 @@ export function DownloadManagerDrawer() {
         </div>
 
         {/* Drawer Footer Status */}
-        <div className="p-3 sm:p-4 border-t border-border/70 bg-card/40 text-[11px] text-textSecondary flex items-center justify-between">
-          <div className="flex items-center space-x-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#10b981]" />
-            <span>NAS Music Storage Target Active</span>
+        <div className="p-3.5 sm:p-4 border-t border-border bg-card/50 text-xs text-textSecondary flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <span className="w-2 h-2 rounded-full bg-accent" />
+            <span>NAS Storage Active</span>
           </div>
           <Link
-            href="/files"
+            href="/files/"
             onClick={() => setIsManagerOpen(false)}
-            className="text-primary hover:underline hover:text-white transition-colors flex items-center space-x-1"
+            className="text-primary font-semibold hover:underline flex items-center space-x-1"
           >
             <span>Browse Files</span>
-            <ExternalLink className="w-3 h-3" />
+            <ExternalLink className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>
@@ -291,24 +292,24 @@ function ActiveJobCard({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h4 className="text-xs font-semibold text-white truncate">
+            <h4 className="text-xs font-semibold text-textPrimary truncate">
               {job.title}
             </h4>
             <p className="text-[11px] text-textSecondary truncate mt-0.5">
               {job.artist} {job.album ? `• ${job.album}` : ""}
             </p>
             {job.source === "soulseek" ? (
-              <span className="inline-flex items-center space-x-1 text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-950/60 text-cyan-400 border border-cyan-800/50 mt-1">
+              <span className="inline-flex items-center space-x-1 text-[11px] font-mono px-1.5 py-0.5 rounded bg-primary/12 text-primary border border-primary/30 mt-1">
                 <Radio className="w-2.5 h-2.5 animate-pulse" />
-                <span>Soulseek P2P Lossless FLAC</span>
+                <span>Soulseek FLAC</span>
               </span>
             ) : job.source === "tidal" ? (
-              <span className="inline-flex items-center space-x-1 text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-800/50 mt-1">
-                <span>Tidal HiFi Direct</span>
+              <span className="inline-flex items-center space-x-1 text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/12 text-accent border border-emerald-500/30 mt-1">
+                <span>Tidal HiFi</span>
               </span>
             ) : job.source === "web-stream" ? (
-              <span className="inline-flex items-center space-x-1 text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-950/60 text-amber-400 border border-amber-800/50 mt-1">
-                <span>Web Stream Audio</span>
+              <span className="inline-flex items-center space-x-1 text-[11px] font-mono px-1.5 py-0.5 rounded bg-badgeMaxBg text-badgeMax border border-badgeMax/30 mt-1">
+                <span>Web Stream</span>
               </span>
             ) : null}
           </div>
@@ -390,10 +391,10 @@ function CompletedJobCard({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center space-x-1.5">
-            <span className="font-semibold text-white truncate text-xs">
+            <span className="font-semibold text-textPrimary truncate text-xs">
               {job.title}
             </span>
-            <CheckCircle2 className="w-3 h-3 text-emerald-400 flex-shrink-0" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-accent flex-shrink-0" />
           </div>
           <p className="text-[11px] text-textSecondary truncate mt-0.5">
             {job.artist}

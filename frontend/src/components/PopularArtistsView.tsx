@@ -281,67 +281,67 @@ export function PopularArtistsView({ topArtists = [], onSelectArtist }: PopularA
   const displayedArtists = filteredArtists.slice(0, visibleCount);
 
   return (
-    <div className="space-y-8 animate-fadeIn">
+    <div className="space-y-8">
       {/* 1. Artist Spotlight Hero */}
-      <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-card via-[#1c1c1c] to-black border border-border p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-2xl">
-        <div className="relative z-10 max-w-xl space-y-3.5">
+      <div className="apple-grouped-card p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="max-w-xl space-y-3.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-primary/20 text-primary border border-primary/30 shadow-sm">
+            <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-semibold bg-primary/12 text-primary border border-primary/30">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>ARTIST SPOTLIGHT</span>
+              <span>Artist Spotlight</span>
             </div>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-badgeMax/20 text-badgeMax border border-badgeMax/30">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-badgeMaxBg text-badgeMax border border-badgeMax/35">
               {selectedArtist.category_label}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              24-Bit / 96kHz FLAC
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/12 text-accent border border-emerald-500/30">
+              24-bit / 96kHz FLAC
             </span>
           </div>
 
-          <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
+          <h1 className="text-2xl md:text-4xl font-bold text-textPrimary tracking-tight leading-tight">
             {selectedArtist.name}
           </h1>
           <p className="text-xs md:text-sm text-textSecondary leading-relaxed">
             {selectedArtist.bio}
           </p>
 
-          <div className="flex items-center space-x-4 text-xs font-mono text-textSecondary pt-1">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-textSecondary pt-1">
             <span>
-              Monthly Streams: <strong className="text-white">{selectedArtist.monthly_streams}</strong>
+              Monthly: <strong className="text-textPrimary">{selectedArtist.monthly_streams}</strong>
             </span>
             <span>•</span>
             <span>
-              Studio Masters: <strong className="text-primary">{selectedArtist.track_count} Tracks</strong>
+              Masters: <strong className="text-primary">{selectedArtist.track_count} Tracks</strong>
             </span>
           </div>
 
-          {/* Quick Actions */}
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-2.5 pt-2">
             <button
+              type="button"
               onClick={handlePlayAllTracks}
               disabled={loadingTracks || tracks.length === 0}
-              className="px-5 py-2.5 rounded-full bg-primary text-black font-bold text-xs flex items-center space-x-2 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20 cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 rounded-full bg-primary text-onPrimary font-semibold text-xs flex items-center space-x-2 hover:brightness-110 active:scale-95 transition-all shadow-sm cursor-pointer disabled:opacity-50"
             >
               <Play className="w-4 h-4 fill-current ml-0.5" />
-              <span>Play Top Tracks Radio</span>
+              <span>Play Radio</span>
             </button>
 
             <button
+              type="button"
               onClick={handleExploreDiscography}
-              className="px-4 py-2.5 rounded-full bg-card hover:bg-cardHover border border-border text-xs font-semibold text-textSecondary hover:text-white flex items-center space-x-2 transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-full bg-background hover:bg-cardHover border border-border text-xs font-semibold text-textPrimary flex items-center space-x-2 transition-colors cursor-pointer"
             >
               <Music2 className="w-3.5 h-3.5 text-primary" />
-              <span>Explore Full Discography</span>
+              <span>Discography</span>
             </button>
           </div>
         </div>
 
-        {/* Artist Large Portrait Artwork from Tidal CDN */}
-        <div className="w-40 h-40 md:w-52 md:h-52 rounded-full overflow-hidden border-2 border-primary/50 shadow-2xl flex-shrink-0 relative group bg-card">
+        <div className="w-36 h-36 md:w-48 md:h-48 rounded-full overflow-hidden border border-border shadow-md flex-shrink-0 bg-background">
           <img
             src={selectedArtist.cover_url}
             alt={selectedArtist.name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-full object-cover"
             onError={(e) => {
               (e.target as HTMLElement).style.display = "none";
             }}
@@ -349,19 +349,20 @@ export function PopularArtistsView({ topArtists = [], onSelectArtist }: PopularA
         </div>
       </div>
 
-      {/* 2. Interactive Artist Circular Selector Row */}
+      {/* 2. Artist Selector Row */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-textSecondary">
-            Select Artist to Inspect
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-textSecondary">
+            Select Artist
           </h2>
-          <span className="text-xs font-mono text-textSecondary">Click any artist to load verified master tracks</span>
+          <span className="text-xs text-textSecondary hidden sm:inline">
+            Tap any artist to inspect master tracks
+          </span>
         </div>
 
-        <div className="flex space-x-4 overflow-x-auto pb-3 no-scrollbar">
+        <div className="flex space-x-4 overflow-x-auto pb-2 no-scrollbar">
           {artists.map((artist) => {
             const isSelected = selectedArtist.name === artist.name;
-
             return (
               <div
                 key={artist.id || artist.name}
@@ -371,14 +372,14 @@ export function PopularArtistsView({ topArtists = [], onSelectArtist }: PopularA
                 <div
                   className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border-2 transition-all p-0.5 bg-card ${
                     isSelected
-                      ? "border-primary ring-4 ring-primary/25 scale-105 shadow-xl"
-                      : "border-border hover:border-textSecondary/60"
+                      ? "border-primary ring-2 ring-primary/30 scale-105"
+                      : "border-border hover:border-borderHover"
                   }`}
                 >
                   <img
                     src={artist.cover_url}
                     alt={artist.name}
-                    className="w-full h-full rounded-full object-cover group-hover:scale-105 transition-transform"
+                    className="w-full h-full rounded-full object-cover"
                     onError={(e) => {
                       (e.target as HTMLElement).style.display = "none";
                     }}
@@ -386,12 +387,12 @@ export function PopularArtistsView({ topArtists = [], onSelectArtist }: PopularA
                 </div>
                 <span
                   className={`mt-2 text-xs font-semibold truncate max-w-[100px] text-center transition-colors ${
-                    isSelected ? "text-primary font-bold" : "text-white group-hover:text-primary"
+                    isSelected ? "text-primary" : "text-textPrimary group-hover:text-primary"
                   }`}
                 >
                   {artist.name}
                 </span>
-                <span className="text-[10px] text-textSecondary font-mono truncate">
+                <span className="text-[11px] text-textSecondary truncate">
                   {artist.category_label.split(" ")[0]}
                 </span>
               </div>
@@ -400,81 +401,84 @@ export function PopularArtistsView({ topArtists = [], onSelectArtist }: PopularA
         </div>
       </div>
 
-      {/* 3. Selected Artist Top Master Tracks Table */}
-      <div className="bg-card/40 border border-border/80 rounded-2xl p-5 space-y-4 shadow-xl">
-        <div className="flex items-center justify-between border-b border-border/60 pb-3">
+      {/* 3. Selected Artist Top Master Tracks */}
+      <div className="apple-grouped-card p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
           <div className="flex items-center space-x-2">
             <Award className="w-4 h-4 text-primary" />
-            <h3 className="text-base font-bold text-white">
-              {selectedArtist.name} — Top Studio Master Tracks
+            <h3 className="text-base font-bold text-textPrimary">
+              {selectedArtist.name} — Top Master Tracks
             </h3>
           </div>
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2">
             {loadingTracks && (
-              <div className="flex items-center space-x-1.5 text-xs text-primary font-mono animate-pulse">
+              <div className="flex items-center space-x-1.5 text-xs text-primary font-mono">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Loading Tidal Masters...</span>
+                <span>Loading...</span>
               </div>
             )}
-            <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
-              DR12-15 Uncompressed Masters
+            <span className="text-[11px] font-mono text-accent bg-emerald-500/12 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+              DR12–15
             </span>
           </div>
         </div>
 
         {loadingTracks ? (
           <div className="py-12 flex flex-col items-center justify-center space-y-3">
-            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            <Loader2 className="w-7 h-7 text-primary animate-spin" />
             <p className="text-xs text-textSecondary font-mono">
-              Retrieving high-resolution bit-perfect tracks from TIDAL catalog for {selectedArtist.name}...
+              Loading tracks for {selectedArtist.name}...
             </p>
           </div>
         ) : tracks.length === 0 ? (
           <div className="py-8 text-center text-xs text-textSecondary">
-            No master tracks returned for {selectedArtist.name}. Click "Explore Full Discography" to browse full catalog.
+            No master tracks returned for {selectedArtist.name}.
           </div>
         ) : (
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             {tracks.map((t, idx) => {
               const isLocal = t.source === "local";
-              const isHires = (t.bit_depth && t.bit_depth > 16) || (t.sample_rate && t.sample_rate > 48000) || t.hires;
+              const isHires =
+                (t.bit_depth && t.bit_depth > 16) ||
+                (t.sample_rate && t.sample_rate > 48000) ||
+                t.hires;
 
               return (
                 <div
                   key={t.id || idx}
                   onClick={() => handlePlayTrack(t)}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-card/70 hover:bg-card border border-border/50 hover:border-primary/40 group transition-all cursor-pointer"
+                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-cardHover/60 border border-transparent hover:border-border group transition-colors cursor-pointer"
                 >
                   <div className="flex items-center space-x-3.5 min-w-0">
                     <span className="w-6 text-center text-xs font-mono text-textSecondary group-hover:text-primary font-semibold">
                       {idx + 1}
                     </span>
-                    <div className="w-8 h-8 rounded-full bg-primary/20 text-primary flex items-center justify-center flex-shrink-0 group-hover:bg-primary group-hover:text-black transition-colors">
+                    <div className="w-8 h-8 rounded-full bg-primary/14 text-primary flex items-center justify-center flex-shrink-0 group-hover:bg-primary group-hover:text-onPrimary transition-colors">
                       <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
                     </div>
-                    <div className="truncate">
-                      <p className="text-xs sm:text-sm font-semibold text-white group-hover:text-primary transition-colors truncate">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-textPrimary group-hover:text-primary transition-colors truncate">
                         {t.title}
                       </p>
-                      <p className="text-[11px] text-textSecondary truncate">{t.album}</p>
+                      <p className="text-xs text-textSecondary truncate">{t.album}</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center space-x-3 text-xs font-mono text-textSecondary flex-shrink-0">
+                  <div className="flex items-center space-x-2 text-xs font-mono text-textSecondary flex-shrink-0 ml-2">
                     {isLocal && (
-                      <span className="hidden sm:inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold">
-                        <HardDrive className="w-3 h-3 text-purple-400" />
+                      <span className="hidden sm:inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-purple-500/12 text-purple-600 dark:text-purple-300 border border-purple-500/30 text-[11px] font-semibold">
+                        <HardDrive className="w-3 h-3" />
                         <span>NAS</span>
                       </span>
                     )}
-                    <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
+                    <span className="px-2 py-0.5 rounded bg-emerald-500/12 text-accent border border-emerald-500/30 text-[11px] font-semibold">
                       DR{t.dr_score || 13}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                      className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
                         isHires
-                          ? "bg-badgeMax/15 text-badgeMax border-badgeMax/30"
-                          : "bg-card text-textSecondary border-border"
+                          ? "bg-badgeMaxBg text-badgeMax border-badgeMax/35"
+                          : "bg-background text-textSecondary border-border"
                       }`}
                     >
                       {t.bit_depth && t.sample_rate
@@ -483,7 +487,7 @@ export function PopularArtistsView({ topArtists = [], onSelectArtist }: PopularA
                         ? "24/96"
                         : "16/44.1"}
                     </span>
-                    <span className="hidden sm:inline text-textSecondary/80">
+                    <span className="hidden sm:inline tabular-nums">
                       {Math.floor(t.duration / 60)}:{(t.duration % 60).toString().padStart(2, "0")}
                     </span>
                   </div>
@@ -494,17 +498,17 @@ export function PopularArtistsView({ topArtists = [], onSelectArtist }: PopularA
         )}
       </div>
 
-      {/* 4. Categorized Artist Grid (V-Pop, Global, Audiophile) */}
+      {/* 4. Categorized Artist Grid */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between border-b border-border/70 pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
           <div className="flex items-center space-x-2">
             <Users className="w-4 h-4 text-primary" />
-            <h2 className="text-lg font-bold text-white tracking-tight">
-              Explore All Artists by Genre & Region
+            <h2 className="text-lg font-bold text-textPrimary tracking-tight">
+              Artists by Genre & Region
             </h2>
           </div>
 
-          <div className="flex items-center space-x-1.5 text-xs">
+          <div className="flex items-center flex-wrap gap-1.5 text-xs">
             {[
               { id: "all", label: `All (${artists.length})` },
               { id: "vpop", label: `V-Pop (${artists.filter((a) => a.category === "vpop").length})` },
@@ -513,11 +517,12 @@ export function PopularArtistsView({ topArtists = [], onSelectArtist }: PopularA
             ].map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => handleTabChange(tab.id as any)}
-                className={`px-3 py-1 rounded-full font-semibold transition-all cursor-pointer ${
+                type="button"
+                onClick={() => handleTabChange(tab.id as "all" | "vpop" | "global" | "audiophile")}
+                className={`px-3 py-1.5 rounded-full font-semibold transition-colors cursor-pointer ${
                   activeTab === tab.id
-                    ? "bg-white text-black font-bold shadow-sm"
-                    : "bg-card/70 hover:bg-card text-textSecondary hover:text-white border border-border"
+                    ? "bg-primary text-onPrimary"
+                    : "bg-card hover:bg-cardHover text-textSecondary hover:text-textPrimary border border-border"
                 }`}
               >
                 {tab.label}
@@ -526,7 +531,7 @@ export function PopularArtistsView({ topArtists = [], onSelectArtist }: PopularA
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {displayedArtists.map((artist) => {
             const isPlayingThis = loadingPlayArtistId === (artist.id || artist.name);
 
@@ -534,9 +539,9 @@ export function PopularArtistsView({ topArtists = [], onSelectArtist }: PopularA
               <div
                 key={artist.id || artist.name}
                 onClick={() => handleSelectArtistCard(artist)}
-                className="group bg-card/60 hover:bg-card border border-border hover:border-primary/40 rounded-2xl p-4 transition-all duration-200 cursor-pointer shadow-md hover:shadow-xl flex flex-col items-center text-center select-none"
+                className="group apple-grouped-card p-4 hover:border-primary/40 transition-all duration-200 cursor-pointer flex flex-col items-center text-center select-none"
               >
-                <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-2 border-border group-hover:border-primary/60 mb-3 transition-colors shadow-lg bg-card">
+                <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border border-border group-hover:border-primary/60 mb-3 transition-colors bg-background">
                   <img
                     src={artist.cover_url}
                     alt={artist.name}
@@ -545,17 +550,16 @@ export function PopularArtistsView({ topArtists = [], onSelectArtist }: PopularA
                       (e.target as HTMLElement).style.display = "none";
                     }}
                   />
-                  {/* Immediate Play button overlay */}
                   <div
                     onClick={(e) => handlePlayArtistImmediately(artist, e)}
-                    className={`absolute inset-0 bg-black/50 transition-opacity flex items-center justify-center cursor-pointer ${
+                    className={`absolute inset-0 bg-black/45 transition-opacity flex items-center justify-center cursor-pointer ${
                       isPlayingThis ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                     }`}
-                    title={`Play ${artist.name} Top Master Tracks`}
+                    title={`Play ${artist.name}`}
                   >
-                    <div className="w-11 h-11 rounded-full bg-primary text-black flex items-center justify-center shadow-xl hover:scale-110 active:scale-95 transition-transform">
+                    <div className="w-11 h-11 rounded-full bg-primary text-onPrimary flex items-center justify-center shadow-lg">
                       {isPlayingThis ? (
-                        <Loader2 className="w-5 h-5 animate-spin text-black" />
+                        <Loader2 className="w-5 h-5 animate-spin" />
                       ) : (
                         <Play className="w-5 h-5 fill-current ml-0.5" />
                       )}
@@ -563,32 +567,30 @@ export function PopularArtistsView({ topArtists = [], onSelectArtist }: PopularA
                   </div>
                 </div>
 
-                <h3 className="text-sm font-bold text-white group-hover:text-primary transition-colors truncate max-w-full">
+                <h3 className="text-sm font-bold text-textPrimary group-hover:text-primary transition-colors truncate max-w-full">
                   {artist.name}
                 </h3>
                 <p className="text-xs text-textSecondary mt-0.5 truncate">{artist.category_label}</p>
-                <div className="mt-2.5 pt-2 border-t border-border/40 w-full flex items-center justify-around text-[10px] font-mono text-textSecondary">
+                <div className="mt-2.5 pt-2 border-t border-border w-full flex items-center justify-around text-[11px] font-mono text-textSecondary">
                   <span>{artist.track_count} Masters</span>
-                  <span className="text-emerald-400">{artist.monthly_streams} streams</span>
+                  <span className="text-accent font-semibold">{artist.monthly_streams}</span>
                 </div>
               </div>
             );
           })}
         </div>
 
-        {/* Load More Artists button */}
         {visibleCount < filteredArtists.length && (
           <div className="flex flex-col items-center justify-center pt-4 pb-2 space-y-2">
             <button
+              type="button"
               onClick={() => setVisibleCount((prev) => prev + 16)}
-              className="px-6 py-2.5 rounded-full bg-card hover:bg-cardHover border border-border hover:border-primary/50 text-xs font-semibold text-textSecondary hover:text-white flex items-center space-x-2 transition-all cursor-pointer shadow-md hover:shadow-primary/10"
+              className="px-6 py-2.5 rounded-full bg-card hover:bg-cardHover border border-border text-xs font-semibold text-textPrimary flex items-center space-x-2 transition-all cursor-pointer shadow-sm"
             >
               <Sparkles className="w-3.5 h-3.5 text-primary" />
-              <span>
-                Load More Artists ({filteredArtists.length - visibleCount} remaining)
-              </span>
+              <span>Load More Artists ({filteredArtists.length - visibleCount} remaining)</span>
             </button>
-            <span className="text-[11px] font-mono text-textSecondary/70">
+            <span className="text-xs font-mono text-textSecondary">
               Showing {displayedArtists.length} of {filteredArtists.length} artists
             </span>
           </div>

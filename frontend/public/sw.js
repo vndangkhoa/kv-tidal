@@ -1,13 +1,13 @@
 /**
- * KV-Tidal PWA Service Worker
+ * KV-Tidal PWA Service Worker (v2)
  * - Handles App Shell Caching & Offline Resilience
- * - Renders Rich Media Push Notification Cards on Android & iOS
- * - Manages Deep-linking and Window Focusing on Notification Click
+ * - Network-First HTML Navigations so updated UI deployments appear immediately
+ * - Never intercepts audio streams or backend/Subsonic API endpoints
+ * - Renders Rich Media Push Notification Cards & Deep-Linking
  */
 
-const CACHE_NAME = "kv-tidal-v1";
+const CACHE_NAME = "kv-tidal-v2";
 const STATIC_ASSETS = [
-  "/",
   "/manifest.json",
   "/favicon.ico",
   "/favicon.svg",
@@ -31,26 +31,44 @@ self.addEventListener("install", (event) => {
 // Activate Event: Clean Outdated Caches
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      );
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        )
+      )
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch Event: Cache-First for static assets, Network-First for dynamic app views
+// Fetch Event: Network-First for navigations, Cache-First for static icons/manifest
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
   // Never intercept or cache audio streams or dynamic backend APIs
   if (
     url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/rest/") ||
     url.pathname.includes("/stream") ||
     event.request.method !== "GET"
   ) {
+    return;
+  }
+
+  // Network-first for HTML document navigations so fresh builds load immediately
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkRes) => {
+          if (networkRes && networkRes.status === 200) {
+            const clone = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return networkRes;
+        })
+        .catch(() => caches.match(event.request).then((cached) => cached || caches.match("/")))
+    );
     return;
   }
 
@@ -86,13 +104,12 @@ self.addEventListener("push", (event) => {
   }
 
   const title = data.title || "KV-Tidal | Lossless Audio";
-  
-  // Format notification options (Android renders full image cards, iOS renders standard banners)
+
   const options = {
     body: data.body || "New high-resolution music available.",
     icon: data.icon || "/icon-192.png",
     badge: "/icon-192.png",
-    image: data.image || data.coverUrl || undefined, // Rich card banner for Android
+    image: data.image || data.coverUrl || undefined,
     tag: data.tag || (data.trackId ? `track-${data.trackId}` : "kv-tidal-alert"),
     renotify: true,
     data: {
@@ -100,7 +117,6 @@ self.addEventListener("push", (event) => {
       trackId: data.trackId,
       action: data.action,
     },
-    // Interactive action buttons (Android Quick Actions)
     actions: [
       {
         action: "play",
@@ -125,7 +141,6 @@ self.addEventListener("notificationclick", (event) => {
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
-      // If a tab is already open, focus it and navigate
       for (const client of windowClients) {
         if ("focus" in client) {
           client.navigate(targetUrl);
@@ -140,7 +155,6 @@ self.addEventListener("notificationclick", (event) => {
           return;
         }
       }
-      // If no window is open, open a new one
       if (self.clients.openWindow) {
         return self.clients.openWindow(targetUrl);
       }

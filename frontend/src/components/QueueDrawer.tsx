@@ -169,13 +169,18 @@ export function QueueDrawer() {
       {/* Dimmed backdrop */}
       <div
         onClick={() => setIsQueueOpen(false)}
-        className="absolute inset-0 bg-black/65 backdrop-blur-sm transition-opacity"
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
       />
 
       {/* Drawer Container */}
-      <div className="relative w-full max-w-lg h-full bg-[#0d0d0d] border-l border-border backdrop-blur-2xl shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-200">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Play Queue"
+        className="relative w-full max-w-lg h-full liquid-glass-elevated border-l border-border flex flex-col z-10 text-textPrimary"
+      >
         {/* Drawer Header */}
-        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between bg-card/60">
+        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between bg-card/50">
           <div className="flex items-center space-x-2.5">
             <ListMusic className="w-5 h-5 text-primary" />
             <div>
@@ -188,43 +193,47 @@ export function QueueDrawer() {
             </div>
           </div>
           <button
+            type="button"
             onClick={() => setIsQueueOpen(false)}
             aria-label="Close Queue"
-            className="p-1.5 rounded-lg text-textSecondary hover:text-textPrimary hover:bg-card transition-colors"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-textSecondary hover:text-textPrimary hover:bg-cardHover transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Navigation Tabs Bar */}
-        <div className="px-5 py-2 border-b border-border bg-[#121212]/80 flex items-center justify-between">
-          <div className="flex items-center space-x-1 bg-surface/80 p-1 rounded-lg border border-border/60">
+        <div className="px-5 py-2.5 border-b border-border bg-card/30 flex items-center justify-between">
+          <div className="flex items-center space-x-1 bg-background p-1 rounded-xl border border-border">
             <button
+              type="button"
               onClick={() => setActiveTab("queue")}
-              className={`px-3 py-1 rounded text-xs font-semibold transition-all ${
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === "queue"
-                  ? "bg-card text-primary shadow-sm"
+                  ? "bg-primary text-onPrimary shadow-sm"
                   : "text-textSecondary hover:text-textPrimary"
               }`}
             >
               Up Next {upcomingQueue.length > 0 && `(${upcomingQueue.length})`}
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("suggested")}
-              className={`px-3 py-1 rounded text-xs font-semibold transition-all flex items-center space-x-1 ${
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all flex items-center space-x-1 cursor-pointer ${
                 activeTab === "suggested"
-                  ? "bg-card text-primary shadow-sm"
+                  ? "bg-primary text-onPrimary shadow-sm"
                   : "text-textSecondary hover:text-textPrimary"
               }`}
             >
-              <Sparkles className="w-3 h-3 text-accent" />
+              <Sparkles className="w-3 h-3" />
               <span>Suggested {filteredSuggestions.length > 0 && `(${filteredSuggestions.length})`}</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("history")}
-              className={`px-3 py-1 rounded text-xs font-semibold transition-all flex items-center space-x-1 ${
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all flex items-center space-x-1 cursor-pointer ${
                 activeTab === "history"
-                  ? "bg-card text-primary shadow-sm"
+                  ? "bg-primary text-onPrimary shadow-sm"
                   : "text-textSecondary hover:text-textPrimary"
               }`}
             >
@@ -235,8 +244,9 @@ export function QueueDrawer() {
 
           {activeTab === "queue" && upcomingQueue.length > 0 && (
             <button
+              type="button"
               onClick={clearQueue}
-              className="text-xs text-red-400 hover:text-red-300 flex items-center space-x-1 transition-colors px-2 py-1 rounded hover:bg-red-500/10"
+              className="text-xs text-rose-500 dark:text-rose-400 hover:underline flex items-center space-x-1 transition-colors px-2 py-1 rounded-lg hover:bg-rose-500/10 cursor-pointer"
               title="Clear all upcoming tracks"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -245,33 +255,33 @@ export function QueueDrawer() {
           )}
         </div>
 
-        {/* Autoplay & Gapless Transition Bar (Subtle & Compact) */}
-        <div className="px-5 py-2.5 border-b border-border/60 bg-[#121212]/40 space-y-2 text-xs">
+        {/* Autoplay & Gapless Transition Bar */}
+        <div className="px-5 py-2.5 border-b border-border bg-card/35 space-y-2 text-xs">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2.5">
               <button
                 onClick={() => setAutoplay(!autoplay)}
                 aria-label="Toggle Autoplay"
-                className={`relative inline-flex h-4 w-8 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  autoplay ? "bg-primary" : "bg-neutral-700"
+                className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  autoplay ? "bg-primary" : "bg-borderStrong"
                 }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-3 w-3 transform rounded-full bg-black shadow transition duration-200 ease-in-out ${
+                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${
                     autoplay ? "translate-x-4" : "translate-x-0"
                   }`}
                 />
               </button>
               <div>
                 <span className="font-semibold text-textPrimary">Autoplay</span>
-                <span className="text-[10px] text-textSecondary ml-1.5 hidden sm:inline">
+                <span className="text-[11px] text-textSecondary ml-1.5 hidden sm:inline">
                   {autoplay ? "Similar songs play automatically" : "Playback stops at queue end"}
                 </span>
               </div>
             </div>
 
             {currentTrack && (
-              <span className="text-[10px] text-textSecondary font-mono uppercase tracking-wider flex items-center space-x-1">
+              <span className="text-[11px] text-textSecondary font-mono uppercase tracking-wider flex items-center space-x-1">
                 <Radio className="w-3 h-3 text-primary animate-pulse" />
                 <span>Radio Active</span>
               </span>
@@ -279,17 +289,17 @@ export function QueueDrawer() {
           </div>
 
           {/* Dual-Deck Gapless & Crossfade Quick Bar */}
-          <div className="flex items-center justify-between pt-1.5 border-t border-white/5">
+          <div className="flex items-center justify-between pt-1.5 border-t border-border/60">
             <div className="flex items-center space-x-2.5">
               <button
                 onClick={() => setGaplessEnabled(!gaplessEnabled)}
                 aria-label="Toggle Gapless Playback"
-                className={`relative inline-flex h-4 w-8 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  gaplessEnabled ? "bg-emerald-400" : "bg-neutral-700"
+                className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  gaplessEnabled ? "bg-emerald-500" : "bg-borderStrong"
                 }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-3 w-3 transform rounded-full bg-black shadow transition duration-200 ease-in-out ${
+                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${
                     gaplessEnabled ? "translate-x-4" : "translate-x-0"
                   }`}
                 />
@@ -298,7 +308,7 @@ export function QueueDrawer() {
                 <span className="font-semibold text-textPrimary">Gapless</span>
                 {gaplessEnabled && isNextTrackPrebuffered && (
                   <span
-                    className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                    className="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30"
                     title="Next track is decoded and buffered in Standby Deck"
                   >
                     PRE-BUFFERED
@@ -315,10 +325,10 @@ export function QueueDrawer() {
                     type="button"
                     onClick={() => setCrossfadeSeconds(sec)}
                     title={sec === 0 ? "0ms pure gapless transition" : `${sec}-second smooth crossfade`}
-                    className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold transition-all cursor-pointer border ${
+                    className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold transition-all cursor-pointer border ${
                       crossfadeSeconds === sec
-                        ? "bg-emerald-500/25 text-emerald-300 border-emerald-500/50"
-                        : "bg-surface/80 text-textSecondary border-border/60 hover:text-white"
+                        ? "bg-emerald-500/20 text-emerald-500 border-emerald-500/50"
+                        : "bg-card text-textSecondary border-border hover:text-textPrimary"
                     }`}
                   >
                     {sec === 0 ? "0ms" : `${sec}s`}
@@ -326,36 +336,36 @@ export function QueueDrawer() {
                 ))}
               </div>
             ) : (
-              <span className="text-[10px] font-mono text-textSecondary">Disabled</span>
+              <span className="text-[11px] font-mono text-textSecondary">Disabled</span>
             )}
           </div>
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 scrollbar-thin scrollbar-thumb-white/10">
+        <div className="flex-1 overflow-y-auto px-4 py-4 pb-safe space-y-5 scrollbar-thin">
           {/* TAB 1: QUEUE (Now Playing + Up Next + Quick Suggestions) */}
           {activeTab === "queue" && (
             <>
               {/* Now Playing Hero */}
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-widest text-textSecondary mb-2 px-1 flex items-center justify-between">
+                <div className="text-[11px] font-semibold uppercase tracking-widest text-textSecondary mb-2 px-1 flex items-center justify-between">
                   <span className="flex items-center space-x-1.5">
                     <Radio className="w-3.5 h-3.5 text-primary" />
                     <span>Now Playing</span>
                   </span>
                   {currentTrack && (
-                    <span className="text-primary text-[10px] font-mono">
+                    <span className="text-primary text-[11px] font-mono">
                       {currentTrack.hires ? "Hi-Res Master" : "Lossless FLAC"}
                     </span>
                   )}
                 </div>
 
                 {currentTrack ? (
-                  <div className="group relative flex items-center space-x-3.5 p-3 rounded-xl bg-card/80 border border-primary/30 shadow-lg shadow-primary/5 hover:border-primary/50 transition-all">
+                  <div className="group relative flex items-center space-x-3.5 p-3 rounded-xl bg-card border border-primary/30 shadow-lg shadow-primary/5 hover:border-primary/50 transition-all">
                     {/* Album Art with Play/Pause Overlay */}
                     <div
                       onClick={togglePlay}
-                      className="relative w-12 h-12 rounded-lg bg-surface border border-border/80 flex-shrink-0 overflow-hidden flex items-center justify-center cursor-pointer group/cover"
+                      className="relative w-12 h-12 rounded-lg bg-background border border-border flex-shrink-0 overflow-hidden flex items-center justify-center cursor-pointer group/cover"
                     >
                       {currentTrack.coverUrl ? (
                         <img
@@ -382,11 +392,11 @@ export function QueueDrawer() {
                           {currentTrack.title}
                         </h4>
                         {currentTrack.hires ? (
-                          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-badgeMaxBg text-badgeMax border border-badgeMax/40 flex-shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-badgeMaxBg text-badgeMax border border-badgeMax/40 flex-shrink-0">
                             MAX
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-primary/10 text-primary border border-primary/30 flex-shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-primary/10 text-primary border border-primary/30 flex-shrink-0">
                             HIGH
                           </span>
                         )}
@@ -403,7 +413,7 @@ export function QueueDrawer() {
                           <span className="w-0.5 bg-primary animate-pulse h-4 rounded-full delay-150" />
                         </div>
                       ) : (
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface border border-border text-textSecondary">
+                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-background border border-border text-textSecondary">
                           PAUSED
                         </span>
                       )}
@@ -415,7 +425,7 @@ export function QueueDrawer() {
                     </div>
                   </div>
                 ) : (
-                  <div className="p-4 rounded-xl bg-card/30 border border-border/40 text-center">
+                  <div className="p-4 rounded-xl bg-card/40 border border-border/60 text-center">
                     <p className="text-xs text-textSecondary italic">No track currently playing</p>
                   </div>
                 )}
@@ -423,10 +433,10 @@ export function QueueDrawer() {
 
               {/* Up Next List (Reorderable) */}
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-widest text-textSecondary mb-2 px-1 flex items-center justify-between">
+                <div className="text-[11px] font-semibold uppercase tracking-widest text-textSecondary mb-2 px-1 flex items-center justify-between">
                   <span>Next In Queue ({upcomingQueue.length})</span>
                   {upcomingQueue.length > 1 && (
-                    <span className="text-[10px] lowercase text-textSecondary/60 font-normal">
+                    <span className="text-[11px] lowercase text-textSecondary/70 font-normal">
                       drag handle to reorder
                     </span>
                   )}
@@ -649,7 +659,7 @@ export function QueueDrawer() {
                     <button
                       onClick={() => addAllToQueue(filteredSuggestions)}
                       title="Add all suggested tracks to queue"
-                      className="px-2.5 py-1 rounded bg-card hover:bg-surface border border-border text-xs font-semibold text-textPrimary hover:text-primary flex items-center space-x-1 transition-all"
+                      className="min-h-[36px] px-3 py-1.5 rounded-full bg-card hover:bg-cardHover border border-border text-xs font-semibold text-textPrimary hover:text-primary flex items-center space-x-1 transition-all cursor-pointer"
                     >
                       <ListPlus className="w-3.5 h-3.5" />
                       <span className="hidden sm:inline">Add All</span>
@@ -659,7 +669,7 @@ export function QueueDrawer() {
                     onClick={() => fetchSuggestions(currentTrack)}
                     disabled={isLoadingSuggestions}
                     title="Refresh suggestions"
-                    className="p-1.5 rounded bg-card hover:bg-surface border border-border text-textSecondary hover:text-textPrimary transition-all"
+                    className="w-9 h-9 flex items-center justify-center rounded-full bg-card hover:bg-cardHover border border-border text-textSecondary hover:text-textPrimary transition-all cursor-pointer"
                   >
                     <RefreshCw
                       className={`w-3.5 h-3.5 ${isLoadingSuggestions ? "animate-spin text-primary" : ""}`}

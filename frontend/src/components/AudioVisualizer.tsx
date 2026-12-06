@@ -144,10 +144,10 @@ export function AudioVisualizer() {
   if (!isVisualizerOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className="bg-surface border border-border rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-md p-4 pb-safe animate-in fade-in duration-200">
+      <div className="liquid-glass-elevated border border-border rounded-3xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-card/60">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div className="flex items-center space-x-3">
             <Activity className="w-5 h-5 text-accent" />
             <div>
@@ -158,8 +158,10 @@ export function AudioVisualizer() {
             </div>
           </div>
           <button
+            type="button"
             onClick={() => setIsVisualizerOpen(false)}
-            className="text-textSecondary hover:text-textPrimary p-1 rounded-lg transition-colors"
+            aria-label="Close visualizer"
+            className="text-textSecondary hover:text-textPrimary w-11 h-11 flex items-center justify-center rounded-full hover:bg-cardHover transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -171,20 +173,21 @@ export function AudioVisualizer() {
             ref={canvasRef}
             width={840}
             height={320}
-            className="w-full h-auto rounded-xl border border-white/5 bg-[#0d1117]"
+            className="w-full h-auto rounded-xl border border-white/10 bg-[#0d1117]"
           />
         </div>
 
         {/* Footer info */}
-        <div className="p-4 bg-card/60 border-t border-border flex items-center justify-between text-xs text-textSecondary">
+        <div className="p-4 border-t border-border flex items-center justify-between text-xs text-textSecondary">
           <div className="flex items-center space-x-4 font-mono">
             <span>FFT: 2048</span>
             <span>Refresh: 60 FPS</span>
             <span>Precision: 64-bit Float</span>
           </div>
           <button
+            type="button"
             onClick={() => setIsVisualizerOpen(false)}
-            className="px-4 py-1.5 rounded-lg bg-primary text-background font-medium hover:opacity-90 transition-opacity"
+            className="min-h-[44px] px-5 py-2 rounded-full bg-primary text-onPrimary font-semibold hover:opacity-90 transition-opacity cursor-pointer"
           >
             Close
           </button>

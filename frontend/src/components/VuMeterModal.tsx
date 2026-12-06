@@ -980,17 +980,20 @@ export function VuMeterModal() {
 
             {/* Kiosk Fullscreen Mode */}
             <button
+              type="button"
               onClick={toggleKioskFullscreen}
               title="Fullscreen Kiosk Rack View"
-              className="p-2 rounded-xl bg-card hover:bg-surface border border-border text-textSecondary hover:text-white transition-colors cursor-pointer"
+              className="w-11 h-11 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/75 hover:text-white transition-colors cursor-pointer"
             >
               {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
 
             {/* Close Button */}
             <button
+              type="button"
               onClick={() => setIsVuMeterOpen(false)}
-              className="p-2 rounded-xl bg-card hover:bg-surface border border-border text-textSecondary hover:text-white transition-colors cursor-pointer"
+              aria-label="Close VU Meter"
+              className="w-11 h-11 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/75 hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

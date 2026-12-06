@@ -37,73 +37,61 @@ import {
 const RECENT_SEARCHES_KEY = "kv_recent_searches_v1";
 const MAX_RECENTS = 8;
 
-// Audiophile Reference Benchmarks with rich telemetry metadata
+// Audiophile Reference Benchmarks with semantic telemetry metadata
 const AUDIOPHILE_BENCHMARKS = [
   {
     title: "Acoustic Dynamics",
-    badge: "DR14+ Reference",
+    badge: "DR14+ Ref",
     query: "Acoustic Vocal Reference",
     description: "Uncompressed micro-dynamics & natural vocal decay",
-    telemetry: "DR ≥ 14dB • Peak Uncompressed",
+    telemetry: "DR ≥ 14 dB • Peak Uncompressed",
     icon: Activity,
-    accent: "text-emerald-400",
-    bgGradient: "from-emerald-950/30 to-card",
-    borderColor: "hover:border-emerald-500/50",
+    accent: "text-accent",
   },
   {
     title: "Binaural 3D Soundstage",
-    badge: "Spatial Imaging",
+    badge: "Spatial",
     query: "Binaural Recording",
     description: "Headphone pinna cues & holographic 360° instrument placement",
     telemetry: "Dummy Head • 3D Acoustic Space",
     icon: Headphones,
-    accent: "text-sky-400",
-    bgGradient: "from-sky-950/30 to-card",
-    borderColor: "hover:border-sky-500/50",
+    accent: "text-primary",
   },
   {
     title: "Sub-Bass 20Hz Linear",
-    badge: "Subwoofer Test",
+    badge: "Subwoofer",
     query: "Sub-Bass Test",
     description: "Deep low-frequency extension & room resonance boundary test",
-    telemetry: "20Hz - 60Hz Linear • Fast Transient",
+    telemetry: "20–60 Hz Linear • Fast Transient",
     icon: Zap,
-    accent: "text-purple-400",
-    bgGradient: "from-purple-950/30 to-card",
-    borderColor: "hover:border-purple-500/50",
+    accent: "text-purple-500 dark:text-purple-400",
   },
   {
-    title: "Jazz Live Room Separation",
-    badge: "Instrument Separation",
+    title: "Jazz Live Separation",
+    badge: "Soundstage",
     query: "Jazz Fusion Live",
-    description: "Multi-instrument live soundstage width, depth & brass transient attack",
-    telemetry: "Studio Live Room • Stereo Cross-Feed",
+    description: "Multi-instrument live soundstage width, depth & brass attack",
+    telemetry: "Studio Live Room • Stereo Feed",
     icon: Music,
-    accent: "text-amber-400",
-    bgGradient: "from-amber-950/30 to-card",
-    borderColor: "hover:border-amber-500/50",
+    accent: "text-badgeMax",
   },
   {
     title: "Direct-to-Disc Vinyl",
-    badge: "Pure Analog Master",
+    badge: "Analog Master",
     query: "Direct to Disc",
-    description: "Pure analog lacquer mastering with extended air and high transient headroom",
+    description: "Pure analog lacquer mastering with extended air & headroom",
     telemetry: "Non-RIAA Master • Wide Air",
     icon: Disc3,
-    accent: "text-rose-400",
-    bgGradient: "from-rose-950/30 to-card",
-    borderColor: "hover:border-rose-500/50",
+    accent: "text-rose-500 dark:text-rose-400",
   },
   {
-    title: "Classical Hall Uncompressed",
-    badge: "Symphonic Dynamic",
+    title: "Classical Uncompressed",
+    badge: "Symphonic",
     query: "Orchestral Symphony Reference",
-    description: "Massive 100-piece orchestral crescendo without dynamic range compression",
-    telemetry: "Full Orchestra • 120dB Dynamic Span",
+    description: "100-piece orchestral crescendo without dynamic compression",
+    telemetry: "Full Orchestra • 120 dB Span",
     icon: ShieldCheck,
-    accent: "text-indigo-400",
-    bgGradient: "from-indigo-950/30 to-card",
-    borderColor: "hover:border-indigo-500/50",
+    accent: "text-indigo-500 dark:text-indigo-400",
   },
 ];
 
@@ -568,21 +556,23 @@ export default function SearchPage() {
   const topMatch = sortedResults.length > 0 ? sortedResults[0] : null;
 
   return (
-    <div className="space-y-4 sm:space-y-8 pb-16">
-      {/* Header */}
+    <div className="space-y-6 pb-12">
+      {/* Apple Large Title Header */}
       <div>
         <div className="flex items-center space-x-2.5">
-          <h1 className="text-xl sm:text-2xl font-bold text-textPrimary">Search & Discovery</h1>
-          <span className="text-[10px] sm:text-xs font-semibold px-2 sm:px-2.5 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 whitespace-nowrap">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-textPrimary">
+            Search
+          </h1>
+          <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-primary/12 text-primary border border-primary/30 whitespace-nowrap">
             Bit-Perfect
           </span>
         </div>
-        <p className="hidden sm:block text-sm text-textSecondary mt-1">
-          Instant multi-stage search across Tidal Master, Qobuz Studio, Apple Music CDN, and Synology NAS FLAC storage.
+        <p className="text-xs sm:text-sm text-textSecondary mt-0.5">
+          Tidal Master, Qobuz Studio, Apple CDN, and Synology NAS FLAC storage
         </p>
       </div>
 
-      {/* Search Input Bar with Attached Typeahead & Keyboard Shortcut */}
+      {/* Search Input Bar with Attached Typeahead */}
       <div ref={searchContainerRef} className="relative space-y-3">
         <form onSubmit={handleSubmit} className="relative">
           <div className="relative flex items-center">
@@ -603,56 +593,53 @@ export default function SearchPage() {
                 if (suggestions.length > 0) setShowSuggestions(true);
               }}
               onKeyDown={handleKeyDown}
-              placeholder="Search tracks, artists, or paste URL..."
-              className="w-full bg-card border border-border rounded-full px-4 py-2.5 sm:py-3 pl-10 sm:pl-11 pr-24 sm:pr-32 text-sm text-textPrimary placeholder-textSecondary/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/40 transition-all shadow-lg"
+              placeholder="Search tracks, artists, albums, or paste URL..."
+              className="w-full bg-card border border-border rounded-2xl px-4 py-3 pl-11 pr-28 sm:pr-36 text-sm text-textPrimary placeholder-textSecondary/70 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-sm"
             />
-            <Search className="w-4 h-4 sm:w-5 sm:h-5 text-textSecondary absolute left-3.5 top-3 sm:top-3.5" />
+            <Search className="w-5 h-5 text-textSecondary absolute left-3.5 top-1/2 -translate-y-1/2" />
 
-            {/* Keyboard shortcut hint */}
             {!query && (
-              <span className="hidden sm:inline-flex items-center absolute right-24 text-[10px] font-mono text-textSecondary/60 bg-surface/80 px-2 py-0.5 rounded border border-border/70 pointer-events-none">
-                ⌘K / /
+              <span className="hidden sm:inline-flex items-center absolute right-24 text-[11px] font-mono text-textSecondary bg-background px-2 py-0.5 rounded-md border border-border pointer-events-none">
+                ⌘K
               </span>
             )}
 
-            {/* Clear button */}
             {query.length > 0 && (
               <button
                 type="button"
                 onClick={handleClear}
-                className="absolute right-20 sm:right-24 text-textSecondary hover:text-textPrimary p-1 rounded-full hover:bg-cardHover transition-colors cursor-pointer"
+                aria-label="Clear search"
+                className="absolute right-20 sm:right-24 text-textSecondary hover:text-textPrimary p-1.5 rounded-full hover:bg-cardHover transition-colors cursor-pointer"
                 title="Clear input"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
 
-            {/* Search Submit Button */}
             <button
               type="submit"
-              className="absolute right-1.5 sm:right-2 px-3.5 sm:px-4 py-1.5 bg-primary text-black font-bold rounded-full text-xs hover:brightness-110 active:scale-95 transition-all flex items-center space-x-1.5 shadow-md cursor-pointer"
+              className="absolute right-1.5 px-4 py-1.5 bg-primary text-onPrimary font-semibold rounded-xl text-xs hover:brightness-110 active:scale-95 transition-all flex items-center space-x-1.5 shadow-sm cursor-pointer min-h-[34px]"
             >
-              {loading ? <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" /> : <span>Search</span>}
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Search</span>}
             </button>
           </div>
         </form>
 
         {/* URL Detection Banner */}
         {isDirectUrl && (
-          <div className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-primary/10 border border-primary/30 text-xs text-primary animate-in fade-in slide-in-from-top-1 duration-150">
-            <Link2 className="w-4 h-4 flex-shrink-0 animate-pulse" />
-            <span className="font-semibold">Direct Lossless URL Detected:</span>
+          <div className="flex items-center space-x-2 px-3.5 py-2.5 rounded-2xl bg-primary/12 border border-primary/30 text-xs text-primary">
+            <Link2 className="w-4 h-4 flex-shrink-0" />
+            <span className="font-semibold">Direct URL Detected:</span>
             <span className="text-textSecondary truncate">
-              Press Enter or click Search to resolve bit-perfect audio stream.
+              Press Enter or Search to resolve bit-perfect audio stream.
             </span>
           </div>
         )}
 
-        {/* Source Pills & Audiophile Quality Filters Toolbar */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap pt-1 pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-between">
-          {/* Source Filter */}
-          <div className="flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-textSecondary/70 mr-1 hidden sm:inline">
+        {/* Source Pills & Quality Filters */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 pb-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-textSecondary mr-1 hidden sm:inline">
               Source:
             </span>
             {["all", "tidal", "qobuz", "local"].map((s) => (
@@ -665,10 +652,10 @@ export default function SearchPage() {
                     executeSearch(query, s, false, false);
                   }
                 }}
-                className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap ${
                   source === s
-                    ? "bg-primary/20 text-primary border border-primary/40 shadow-sm shadow-primary/20 font-bold"
-                    : "bg-surface border border-border text-textSecondary hover:text-textPrimary hover:border-textSecondary/40"
+                    ? "bg-primary text-onPrimary shadow-sm"
+                    : "bg-card border border-border text-textSecondary hover:text-textPrimary"
                 }`}
               >
                 {s === "local" ? "NAS" : s}
@@ -676,52 +663,51 @@ export default function SearchPage() {
             ))}
           </div>
 
-          <div className="h-4 w-px bg-border flex-shrink-0 sm:hidden" />
-
-          {/* Audiophile Quality Filters & Sorting */}
-          <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-mono flex-shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
             <button
+              type="button"
               onClick={() => setFormatFilter("all")}
-              className={`px-2.5 py-1 rounded-lg border transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-full border transition-colors cursor-pointer whitespace-nowrap ${
                 formatFilter === "all"
-                  ? "bg-white text-black font-bold"
-                  : "bg-card border-border text-textSecondary hover:text-white"
+                  ? "bg-textPrimary text-background border-textPrimary font-semibold"
+                  : "bg-card border-border text-textSecondary hover:text-textPrimary"
               }`}
             >
-              All Formats
+              All
             </button>
             <button
+              type="button"
               onClick={() => setFormatFilter("masters")}
-              className={`px-2.5 py-1 rounded-lg border transition-all cursor-pointer flex items-center space-x-1 whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-full border transition-colors cursor-pointer flex items-center space-x-1 whitespace-nowrap ${
                 formatFilter === "masters"
-                  ? "bg-amber-400 text-black font-bold shadow-md shadow-amber-400/20"
-                  : "bg-amber-500/10 border-amber-500/30 text-amber-300 hover:text-white"
+                  ? "bg-badgeMax text-white border-badgeMax font-semibold"
+                  : "bg-badgeMaxBg border-badgeMax/35 text-badgeMax"
               }`}
             >
               <Sparkles className="w-3 h-3" />
-              <span>Masters (≥24/96)</span>
+              <span>24/96+</span>
             </button>
             <button
+              type="button"
               onClick={() => setFormatFilter("dr12")}
-              className={`px-2.5 py-1 rounded-lg border transition-all cursor-pointer flex items-center space-x-1 whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-full border transition-colors cursor-pointer flex items-center space-x-1 whitespace-nowrap ${
                 formatFilter === "dr12"
-                  ? "bg-emerald-500 text-black font-bold shadow-md shadow-emerald-500/20"
-                  : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:text-white"
+                  ? "bg-accent text-white border-accent font-semibold"
+                  : "bg-emerald-500/12 border-emerald-500/30 text-accent"
               }`}
             >
               <Award className="w-3 h-3" />
               <span>DR12+</span>
             </button>
 
-            {/* Sort Dropdown when results are displayed */}
             {searched && results.length > 0 && (
-              <div className="flex items-center space-x-1 ml-1 sm:ml-2 border-l border-border/70 pl-2">
-                <ArrowUpDown className="w-3 h-3 text-textSecondary" />
+              <div className="flex items-center space-x-1 ml-1 border-l border-border pl-2">
+                <ArrowUpDown className="w-3.5 h-3.5 text-textSecondary" />
                 <select
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as any)}
+                  onChange={(e) => setSortBy(e.target.value as "relevance" | "quality" | "dr" | "duration")}
                   aria-label="Sort search results by"
-                  className="bg-card border border-border rounded-lg px-2 py-1 text-xs text-textPrimary focus:outline-none focus:border-primary cursor-pointer whitespace-nowrap"
+                  className="bg-card border border-border rounded-xl px-2.5 py-1.5 text-xs text-textPrimary focus:outline-none focus:border-primary cursor-pointer"
                 >
                   <option value="relevance">Relevance</option>
                   <option value="quality">Hi-Res</option>
@@ -733,12 +719,12 @@ export default function SearchPage() {
           </div>
         </div>
 
-        {/* Floating Instant Typeahead Suggestions Dropdown */}
+        {/* Floating Liquid Glass Typeahead Suggestions Dropdown */}
         {showSuggestions && suggestions.length > 0 && (
-          <div className="absolute left-0 right-0 top-full mt-2 bg-card/95 backdrop-blur-md border border-border rounded-xl shadow-2xl z-50 overflow-hidden divide-y divide-border/40 animate-in fade-in zoom-in-95 duration-100">
-            <div className="px-3 py-2 text-[11px] font-semibold text-textSecondary/70 uppercase tracking-wider flex items-center justify-between">
-              <span>Instant Suggestions</span>
-              <span className="text-[10px] text-textSecondary/50">↑↓ to navigate • Enter to select</span>
+          <div className="absolute left-0 right-0 top-full mt-2 liquid-glass-elevated rounded-2xl z-50 overflow-hidden divide-y divide-border">
+            <div className="px-3.5 py-2 text-[11px] font-semibold text-textSecondary uppercase tracking-wider flex items-center justify-between">
+              <span>Suggestions</span>
+              <span className="text-[11px] text-textSecondary">↑↓ • Enter</span>
             </div>
             <div className="py-1 max-h-80 overflow-y-auto">
               {suggestions.map((item, idx) => {
@@ -750,10 +736,10 @@ export default function SearchPage() {
                     onClick={() => selectSuggestion(item)}
                     onMouseEnter={() => setActiveSuggestionIdx(idx)}
                     className={`w-full px-3.5 py-2.5 flex items-center space-x-3 text-left transition-colors cursor-pointer ${
-                      isActive ? "bg-primary/15 text-primary" : "hover:bg-surface text-textPrimary"
+                      isActive ? "bg-primary/14 text-primary" : "hover:bg-cardHover/60 text-textPrimary"
                     }`}
                   >
-                    <div className="w-8 h-8 rounded-lg bg-surface border border-border flex items-center justify-center flex-shrink-0 overflow-hidden">
+                    <div className="w-9 h-9 rounded-lg bg-background border border-border flex items-center justify-center flex-shrink-0 overflow-hidden">
                       {item.cover_url ? (
                         <img
                           src={item.cover_url}
@@ -776,7 +762,7 @@ export default function SearchPage() {
                       )}
                     </div>
 
-                    <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded bg-surface border border-border/70 text-textSecondary/70">
+                    <span className="text-[11px] uppercase font-semibold px-2 py-0.5 rounded-md bg-background border border-border text-textSecondary">
                       {item.type}
                     </span>
                   </button>
@@ -787,59 +773,50 @@ export default function SearchPage() {
         )}
       </div>
 
-      {/* CONDITIONAL CONTENT: Initial Skeleton OR Search Results OR Rich Zero-State Discovery */}
+      {/* CONDITIONAL CONTENT */}
       {loading && results.length === 0 ? (
         <div className="space-y-4">
           <div className="flex items-center space-x-2 text-sm text-textSecondary mb-2">
             <Loader2 className="w-4 h-4 animate-spin text-primary" />
-            <span>Searching lossless catalog and local Synology NAS FLAC storage...</span>
+            <span>Searching lossless catalog and Synology NAS...</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="h-44 bg-card/40 rounded-xl animate-pulse border border-border/50 col-span-1" />
-            <div className="h-44 bg-card/40 rounded-xl animate-pulse border border-border/50 col-span-2" />
+            <div className="h-44 bg-card rounded-2xl animate-pulse border border-border col-span-1" />
+            <div className="h-44 bg-card rounded-2xl animate-pulse border border-border col-span-2" />
           </div>
           {[...Array(5)].map((_, i) => (
-            <div
-              key={i}
-              className="h-16 bg-card/40 rounded-xl animate-pulse border border-border/50"
-            />
+            <div key={i} className="h-16 bg-card rounded-2xl animate-pulse border border-border" />
           ))}
         </div>
       ) : searched ? (
-        /* Search Results State */
         <div className="space-y-6">
-          <div className="flex items-center justify-between border-b border-border/50 pb-3">
-            <div className="flex items-center space-x-2">
-              <span className="text-sm text-textSecondary">Results for:</span>
-              <span className="text-sm font-bold text-textPrimary">"{query}"</span>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-surface border border-border text-textSecondary font-mono">
-                {sortedResults.length} tracks
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <div className="flex items-center space-x-2 min-w-0">
+              <span className="text-sm text-textSecondary">Results for</span>
+              <span className="text-sm font-bold text-textPrimary truncate">"{query}"</span>
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-card border border-border text-textSecondary font-mono flex-shrink-0">
+                {sortedResults.length}
               </span>
               {loading && (
-                <span className="inline-flex items-center space-x-1 text-[11px] text-primary font-mono ml-1">
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                  <span>Updating...</span>
-                </span>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-primary flex-shrink-0" />
               )}
             </div>
             <button
+              type="button"
               onClick={handleClear}
-              className="text-xs font-semibold text-primary hover:underline flex items-center space-x-1 cursor-pointer"
+              className="text-xs font-semibold text-primary hover:underline flex items-center space-x-1 cursor-pointer flex-shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Back to Discovery</span>
+              <span>Clear</span>
             </button>
           </div>
 
           {sortedResults.length > 0 ? (
             <div className="space-y-6">
-              {/* Featured Top Match Hero Card (Desktop Spotlight) */}
+              {/* Featured Top Match Inset Card */}
               {topMatch && (
-                <div className="bg-gradient-to-r from-card via-card/90 to-surface border border-border rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col md:flex-row items-center gap-4 sm:gap-6 relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-72 h-72 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
-                  
-                  {/* Big Artwork with Play Overlay */}
-                  <div className="relative w-28 h-28 sm:w-40 sm:h-40 rounded-xl overflow-hidden bg-surface border border-border flex-shrink-0 shadow-lg group">
+                <div className="apple-grouped-card p-4 sm:p-6 flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+                  <div className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-2xl overflow-hidden bg-background border border-border flex-shrink-0 group">
                     {topMatch.cover_url ? (
                       <img
                         src={topMatch.cover_url}
@@ -848,43 +825,46 @@ export default function SearchPage() {
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
-                        <Disc3 className="w-12 h-12 text-textSecondary/40" />
+                        <Disc3 className="w-12 h-12 text-textSecondary" />
                       </div>
                     )}
                     <button
+                      type="button"
+                      aria-label={`Play ${topMatch.title}`}
                       onClick={() => handlePlaySingle(topMatch, sortedResults)}
-                      className="absolute inset-0 bg-black/40 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
+                      className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
                     >
-                      <div className="w-12 h-12 rounded-full bg-primary text-black flex items-center justify-center shadow-2xl transform active:scale-95 transition-transform">
+                      <div className="w-12 h-12 rounded-full bg-primary text-onPrimary flex items-center justify-center shadow-lg">
                         <Play className="w-6 h-6 fill-current ml-0.5" />
                       </div>
                     </button>
                   </div>
 
-                  {/* Top Match Info */}
-                  <div className="flex-1 min-w-0 text-center md:text-left space-y-2">
-                    <div className="flex items-center justify-center md:justify-start space-x-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/30">
+                  <div className="flex-1 min-w-0 text-center sm:text-left space-y-2">
+                    <div className="flex items-center justify-center sm:justify-start space-x-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primary/12 text-primary border border-primary/30">
                         Top Match
                       </span>
                       <span className="text-xs text-textSecondary uppercase font-mono">
-                        {topMatch.source === "local" ? "Synology NAS" : topMatch.source}
+                        {topMatch.source === "local" ? "NAS" : topMatch.source}
                       </span>
                     </div>
 
-                    <h2 className="text-xl md:text-2xl font-bold text-white truncate">
+                    <h2 className="text-xl sm:text-2xl font-bold text-textPrimary truncate">
                       {topMatch.title}
                     </h2>
 
-                    <div className="flex items-center justify-center md:justify-start space-x-2 text-sm text-textSecondary">
+                    <div className="flex items-center justify-center sm:justify-start space-x-2 text-sm text-textSecondary">
                       <button
+                        type="button"
                         onClick={() => setSelectedArtist({ name: topMatch.artist, coverUrl: topMatch.cover_url })}
-                        className="hover:text-primary hover:underline transition-colors font-medium truncate"
+                        className="hover:text-primary hover:underline transition-colors font-medium truncate cursor-pointer"
                       >
                         {topMatch.artist}
                       </button>
                       <span>•</span>
                       <button
+                        type="button"
                         onClick={() =>
                           setSelectedAlbum({
                             id: topMatch.id,
@@ -893,50 +873,50 @@ export default function SearchPage() {
                             coverUrl: topMatch.cover_url,
                           })
                         }
-                        className="hover:text-white hover:underline transition-colors truncate"
+                        className="hover:text-textPrimary hover:underline transition-colors truncate cursor-pointer"
                       >
                         {topMatch.album}
                       </button>
                     </div>
 
-                    {/* Audio Specs Badges */}
-                    <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 pt-1 font-mono text-[11px]">
-                      <span className="px-2 py-0.5 rounded bg-surface border border-border text-primary font-bold">
-                        {topMatch.format || (topMatch.hires ? "FLAC 24-bit" : "FLAC 16-bit")}
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-1 font-mono text-[11px]">
+                      <span className="px-2 py-0.5 rounded-md bg-background border border-border text-primary font-semibold">
+                        {topMatch.format || (topMatch.hires ? "FLAC 24b" : "FLAC 16b")}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-surface border border-border text-amber-300">
+                      <span className="px-2 py-0.5 rounded-md bg-background border border-border text-badgeMax font-semibold">
                         {((topMatch.sample_rate || 96000) / 1000).toFixed(1)} kHz
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-500/12 border border-emerald-500/30 text-accent font-semibold">
                         DR{topMatch.dr_score || 13}
                       </span>
                     </div>
 
-                    {/* Actions */}
-                    <div className="pt-2 flex items-center justify-center md:justify-start space-x-3">
+                    <div className="pt-2 flex items-center justify-center sm:justify-start space-x-2.5">
                       <button
+                        type="button"
                         onClick={() => handlePlaySingle(topMatch, sortedResults)}
-                        className="px-5 py-2 rounded-full bg-primary text-black font-bold text-xs hover:brightness-110 active:scale-95 transition-all flex items-center space-x-2 shadow-lg cursor-pointer"
+                        className="px-5 py-2.5 rounded-full bg-primary text-onPrimary font-semibold text-xs hover:brightness-110 active:scale-95 transition-all flex items-center space-x-2 shadow-sm cursor-pointer"
                       >
                         <Play className="w-4 h-4 fill-current" />
                         <span>Play Master</span>
                       </button>
                       <button
+                        type="button"
                         onClick={() => setSelectedArtist({ name: topMatch.artist, coverUrl: topMatch.cover_url })}
-                        className="px-4 py-2 rounded-full bg-surface hover:bg-cardHover border border-border text-xs text-textSecondary hover:text-white transition-colors cursor-pointer"
+                        className="px-4 py-2.5 rounded-full bg-background hover:bg-cardHover border border-border text-xs font-semibold text-textPrimary transition-colors cursor-pointer"
                       >
-                        Explore Artist
+                        Artist
                       </button>
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* Full Results Track Rows */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between px-3 py-1 text-xs font-semibold text-textSecondary uppercase tracking-wider">
-                  <span>Track Catalog</span>
-                  <span>Audio Specs</span>
+              {/* Results Inset Card */}
+              <div className="apple-grouped-card p-2 space-y-0.5">
+                <div className="flex items-center justify-between px-3 py-2 text-[11px] font-semibold text-textSecondary uppercase tracking-wider border-b border-border mb-1">
+                  <span>Tracks</span>
+                  <span>Specs</span>
                 </div>
                 {sortedResults.map((item) => (
                   <TrackRow
@@ -963,14 +943,15 @@ export default function SearchPage() {
               </div>
             </div>
           ) : (
-            <div className="text-center py-16 bg-surface rounded-2xl border border-border">
-              <Disc3 className="w-10 h-10 text-textSecondary mx-auto mb-2 opacity-50" />
+            <div className="apple-grouped-card text-center py-16 px-4">
+              <Disc3 className="w-10 h-10 text-textSecondary mx-auto mb-2 opacity-60" />
               <p className="text-textSecondary text-sm font-medium">
                 No tracks found matching "{query}" under current filter.
               </p>
               <button
+                type="button"
                 onClick={handleClear}
-                className="mt-4 px-4 py-1.5 rounded-full bg-primary text-black font-semibold text-xs cursor-pointer"
+                className="mt-4 px-5 py-2 rounded-full bg-primary text-onPrimary font-semibold text-xs cursor-pointer"
               >
                 Reset Search
               </button>
@@ -978,34 +959,33 @@ export default function SearchPage() {
           )}
         </div>
       ) : (
-        /* Rich Zero-State Discovery (Replaces the empty void) */
-        <div className="space-y-10">
-          {/* SECTION 1: Quick Lossless Picks (1-Click Play) */}
+        /* Zero-State Discovery */
+        <div className="space-y-8">
           {trendingData && trendingData.quick_picks && trendingData.quick_picks.length > 0 && (
             <div className="space-y-3.5">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-textSecondary flex items-center space-x-1.5">
-                    <Sparkles className="w-4 h-4 text-amber-400" />
-                    <span>Quick Hi-Res Picks • Instant Play</span>
+                  <h2 className="text-base sm:text-lg font-bold text-textPrimary flex items-center space-x-2">
+                    <Sparkles className="w-4 h-4 text-badgeMax" />
+                    <span>Quick Hi-Res Picks</span>
                   </h2>
-                  <p className="text-xs text-textSecondary/70 mt-0.5">
-                    Studio masters ready for immediate bit-perfect playback
+                  <p className="text-xs text-textSecondary mt-0.5">
+                    Studio masters ready for immediate playback
                   </p>
                 </div>
-                <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  Ready to Stream
+                <span className="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/12 text-accent border border-emerald-500/30">
+                  Ready
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-6 gap-3.5">
                 {trendingData.quick_picks.map((pick) => (
                   <div
                     key={pick.id}
                     onClick={() => handlePlaySingle(pick, trendingData.quick_picks)}
-                    className="group bg-card hover:bg-cardHover border border-border hover:border-primary/50 rounded-xl p-3 transition-all duration-200 cursor-pointer flex flex-col justify-between shadow-md"
+                    className="group apple-grouped-card p-3 hover:border-primary/50 transition-all duration-200 cursor-pointer flex flex-col justify-between"
                   >
-                    <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-surface border border-border/60 mb-2.5">
+                    <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-background border border-border mb-2.5">
                       {pick.cover_url ? (
                         <img
                           src={pick.cover_url}
@@ -1014,23 +994,21 @@ export default function SearchPage() {
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <Music className="w-8 h-8 text-textSecondary/50" />
+                          <Music className="w-8 h-8 text-textSecondary" />
                         </div>
                       )}
-                      {/* Cyan Hover Play Button */}
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <div className="w-10 h-10 rounded-full bg-primary text-black flex items-center justify-center shadow-xl group-hover:scale-105 active:scale-95 transition-transform">
+                      <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-full bg-primary text-onPrimary flex items-center justify-center shadow-lg">
                           <Play className="w-4 h-4 fill-current ml-0.5" />
                         </div>
                       </div>
-                      {/* Audio Quality Badge */}
-                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[8px] font-mono font-bold bg-black/80 text-primary border border-primary/30 backdrop-blur-sm">
-                        24b / 96k
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-black/75 text-[#00D4E5] border border-white/15">
+                        24/96
                       </span>
                     </div>
 
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-textPrimary truncate group-hover:text-primary transition-colors">
+                      <div className="text-xs font-semibold text-textPrimary truncate group-hover:text-primary transition-colors">
                         {pick.title}
                       </div>
                       <div className="text-[11px] text-textSecondary truncate mt-0.5">
@@ -1043,19 +1021,16 @@ export default function SearchPage() {
             </div>
           )}
 
-          {/* SECTION 2: Trending Artists Carousel */}
           {trendingData && trendingData.top_artists && trendingData.top_artists.length > 0 && (
             <div className="space-y-3.5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-textSecondary flex items-center space-x-1.5">
-                    <User className="w-4 h-4 text-primary" />
-                    <span>Trending Artists</span>
-                  </h2>
-                  <p className="text-xs text-textSecondary/70 mt-0.5">
-                    Top streamed across lossless charts
-                  </p>
-                </div>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-textPrimary flex items-center space-x-2">
+                  <User className="w-4 h-4 text-primary" />
+                  <span>Trending Artists</span>
+                </h2>
+                <p className="text-xs text-textSecondary mt-0.5">
+                  Top streamed across lossless charts
+                </p>
               </div>
 
               <div className="grid grid-cols-4 sm:grid-cols-8 gap-3">
@@ -1067,12 +1042,12 @@ export default function SearchPage() {
                     }
                     className="group flex flex-col items-center text-center cursor-pointer"
                   >
-                    <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-card border-2 border-border/80 group-hover:border-primary transition-all duration-300 shadow-lg group-hover:shadow-primary/20 mb-2">
+                    <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-card border border-border group-hover:border-primary transition-all duration-200 mb-2">
                       {artist.cover_url ? (
                         <img
                           src={artist.cover_url}
                           alt={artist.name}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
@@ -1080,11 +1055,11 @@ export default function SearchPage() {
                         </div>
                       )}
                     </div>
-                    <span className="text-xs font-medium text-textPrimary truncate max-w-full group-hover:text-primary transition-colors">
+                    <span className="text-xs font-semibold text-textPrimary truncate max-w-full group-hover:text-primary transition-colors">
                       {artist.name}
                     </span>
-                    <span className="text-[10px] text-textSecondary font-mono">
-                      {artist.track_count} tracks
+                    <span className="text-[11px] text-textSecondary font-mono">
+                      {artist.track_count} trk
                     </span>
                   </div>
                 ))}
@@ -1092,54 +1067,51 @@ export default function SearchPage() {
             </div>
           )}
 
-          {/* SECTION 3: Audiophile Reference Benchmarks (Interactive Cards) */}
+          {/* Audiophile Reference Benchmarks */}
           <div className="space-y-3.5">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-textSecondary flex items-center space-x-1.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  <span>Audiophile Reference Benchmarks</span>
-                </h2>
-                <p className="text-xs text-textSecondary/70 mt-0.5">
-                  Engineered acoustic presets to evaluate DAC transient speed, soundstage, and dynamic headroom
-                </p>
-              </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-textPrimary flex items-center space-x-2">
+                <ShieldCheck className="w-4 h-4 text-accent" />
+                <span>Reference Benchmarks</span>
+              </h2>
+              <p className="text-xs text-textSecondary mt-0.5">
+                Evaluate DAC transient speed, soundstage, and dynamic headroom
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {AUDIOPHILE_BENCHMARKS.map((bm) => {
                 const Icon = bm.icon;
                 return (
                   <div
                     key={bm.title}
                     onClick={() => executeSearch(bm.query, source, true, true)}
-                    className={`group relative p-4 rounded-xl bg-gradient-to-br ${bm.bgGradient} border border-border ${bm.borderColor} transition-all duration-200 cursor-pointer shadow-md hover:shadow-xl hover:-translate-y-0.5 flex flex-col justify-between`}
+                    className="group apple-grouped-card p-4 hover:border-primary/50 transition-all duration-200 cursor-pointer flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center space-x-2">
-                          <div className="p-1.5 rounded-lg bg-surface/80 border border-border">
+                        <div className="flex items-center space-x-2 min-w-0">
+                          <div className="p-2 rounded-xl bg-background border border-border">
                             <Icon className={`w-4 h-4 ${bm.accent}`} />
                           </div>
-                          <span className="text-xs font-bold text-white group-hover:text-primary transition-colors">
+                          <span className="text-sm font-bold text-textPrimary group-hover:text-primary transition-colors truncate">
                             {bm.title}
                           </span>
                         </div>
-                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-black/50 text-textSecondary border border-border/50">
+                        <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-background text-textSecondary border border-border flex-shrink-0 ml-2">
                           {bm.badge}
                         </span>
                       </div>
 
-                      <p className="text-xs text-textSecondary/90 leading-relaxed mb-3">
+                      <p className="text-xs text-textSecondary leading-relaxed mb-3">
                         {bm.description}
                       </p>
                     </div>
 
-                    <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[10px] font-mono">
-                      <span className="text-textSecondary/70 truncate">{bm.telemetry}</span>
-                      <span className={`${bm.accent} font-semibold flex items-center space-x-1 group-hover:translate-x-1 transition-transform`}>
-                        <span>Test Now</span>
-                        <span>→</span>
+                    <div className="pt-2.5 border-t border-border flex items-center justify-between text-[11px] font-mono">
+                      <span className="text-textSecondary truncate">{bm.telemetry}</span>
+                      <span className={`${bm.accent} font-semibold flex-shrink-0 ml-2`}>
+                        Test →
                       </span>
                     </div>
                   </div>
@@ -1148,21 +1120,21 @@ export default function SearchPage() {
             </div>
           </div>
 
-          {/* SECTION 4: Curated Hi-Res Genres & Audio Vaults */}
           {trendingData && trendingData.genres && trendingData.genres.length > 0 && (
             <div className="space-y-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-textSecondary flex items-center space-x-1.5">
+              <h2 className="text-base sm:text-lg font-bold text-textPrimary flex items-center space-x-2">
                 <Compass className="w-4 h-4 text-primary" />
-                <span>Lossless Vaults & Genres</span>
+                <span>Vaults & Genres</span>
               </h2>
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-wrap gap-2">
                 {trendingData.genres.map((genre) => (
                   <button
                     key={genre}
+                    type="button"
                     onClick={() => executeSearch(genre, source, true, true)}
-                    className="px-3.5 py-1.5 rounded-full bg-card hover:bg-cardHover border border-border hover:border-primary/40 text-xs font-medium text-textSecondary hover:text-white transition-all cursor-pointer shadow-sm flex items-center space-x-1.5"
+                    className="px-3.5 py-2 rounded-full bg-card hover:bg-cardHover border border-border hover:border-primary/40 text-xs font-medium text-textPrimary transition-colors cursor-pointer flex items-center space-x-1.5 shadow-sm"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary/70" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                     <span>{genre}</span>
                   </button>
                 ))}
@@ -1170,19 +1142,19 @@ export default function SearchPage() {
             </div>
           )}
 
-          {/* SECTION 5: Recent Searches & Trending Topics (2-Column Grid) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-2">
-            {/* Recent Searches */}
-            <div className="space-y-3">
+          {/* Recent & Trending Searches */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-1">
+            <div className="apple-grouped-card p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-textSecondary flex items-center space-x-1.5">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-textSecondary flex items-center space-x-1.5">
                   <Clock className="w-4 h-4 text-primary" />
                   <span>Recent Searches</span>
                 </h3>
                 {recentSearches.length > 0 && (
                   <button
+                    type="button"
                     onClick={clearAllRecents}
-                    className="text-xs text-textSecondary hover:text-white transition-colors cursor-pointer"
+                    className="text-xs font-medium text-primary hover:underline cursor-pointer"
                   >
                     Clear all
                   </button>
@@ -1194,15 +1166,16 @@ export default function SearchPage() {
                   {recentSearches.map((item) => (
                     <button
                       key={item.query}
+                      type="button"
                       onClick={() => executeSearch(item.query, source, true, true)}
-                      className="group px-3 py-1.5 rounded-full bg-card hover:bg-cardHover border border-border hover:border-primary/40 text-xs text-textPrimary flex items-center space-x-2 transition-all cursor-pointer shadow-sm"
+                      className="group px-3 py-1.5 rounded-full bg-background hover:bg-cardHover border border-border text-xs text-textPrimary flex items-center space-x-2 transition-colors cursor-pointer"
                     >
-                      <Clock className="w-3 h-3 text-textSecondary/60" />
+                      <Clock className="w-3 h-3 text-textSecondary" />
                       <span>{item.query}</span>
                       <span
                         onClick={(e) => removeRecentSearch(e, item.query)}
-                        className="text-textSecondary group-hover:text-white p-0.5 rounded-full hover:bg-surface transition-colors"
-                        title="Remove term"
+                        className="text-textSecondary hover:text-textPrimary p-0.5 rounded-full"
+                        title="Remove"
                       >
                         <X className="w-3 h-3" />
                       </span>
@@ -1210,14 +1183,13 @@ export default function SearchPage() {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-textSecondary/60 italic">No recent searches yet.</p>
+                <p className="text-xs text-textSecondary">No recent searches yet.</p>
               )}
             </div>
 
-            {/* Trending Keywords */}
             {trendingData && trendingData.trending_keywords.length > 0 && (
-              <div className="space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-textSecondary flex items-center space-x-1.5">
+              <div className="apple-grouped-card p-4 space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-textSecondary flex items-center space-x-1.5">
                   <Flame className="w-4 h-4 text-primary" />
                   <span>Trending Searches</span>
                 </h3>
@@ -1225,10 +1197,11 @@ export default function SearchPage() {
                   {trendingData.trending_keywords.map((kw) => (
                     <button
                       key={kw}
+                      type="button"
                       onClick={() => executeSearch(kw, source, true, true)}
-                      className="px-3 py-1.5 rounded-full bg-surface hover:bg-card border border-border text-xs text-textSecondary hover:text-white transition-colors cursor-pointer flex items-center space-x-1.5 shadow-sm"
+                      className="px-3 py-1.5 rounded-full bg-background hover:bg-cardHover border border-border text-xs text-textPrimary transition-colors cursor-pointer flex items-center space-x-1.5"
                     >
-                      <Flame className="w-3 h-3 text-amber-400" />
+                      <Flame className="w-3 h-3 text-badgeMax" />
                       <span>{kw}</span>
                     </button>
                   ))}

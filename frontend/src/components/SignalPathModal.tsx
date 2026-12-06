@@ -263,14 +263,17 @@ export function SignalPathModal() {
   return (
     <div
       onClick={() => setIsSignalPathOpen(false)}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md p-0 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-sm p-0 sm:p-4"
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Signal Path"
         onClick={(e) => e.stopPropagation()}
-        className="bg-surface border border-border rounded-t-3xl sm:rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] sm:max-h-[90vh]"
+        className="liquid-glass-elevated rounded-t-3xl sm:rounded-3xl w-full max-w-xl overflow-hidden flex flex-col max-h-[88vh] sm:max-h-[90vh] text-textPrimary"
       >
         {/* Mobile drag handle indicator */}
-        <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mt-2.5 -mb-1 sm:hidden shrink-0" />
+        <div className="w-10 h-1 bg-borderHover rounded-full mx-auto mt-2.5 -mb-1 sm:hidden shrink-0" />
 
         {/* Modal Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-3.5 border-b border-border bg-card/70 shrink-0">
@@ -341,7 +344,7 @@ export function SignalPathModal() {
                   {isLossless ? <HardDrive className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-textSecondary">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-textSecondary">
                     1. Audio Source
                   </span>
                   <h4 className="text-xs sm:text-sm font-semibold text-textPrimary leading-none mt-0.5 truncate">
@@ -352,10 +355,10 @@ export function SignalPathModal() {
               <span
                 className={`px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-mono font-bold border shrink-0 ${
                   isHiRes
-                    ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                    ? "bg-amber-500/15 text-amber-500 border-amber-500/30"
                     : isLossless
-                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                    : "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
+                    ? "bg-emerald-500/15 text-emerald-500 border-emerald-500/30"
+                    : "bg-cyan-500/15 text-cyan-500 border-cyan-500/30"
                 }`}
               >
                 {path.source.format} {path.source.bitDepth ? `${path.source.bitDepth}-BIT` : ""}
@@ -363,27 +366,27 @@ export function SignalPathModal() {
             </div>
 
             {/* Technical Specifications Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 mt-2.5 pt-2.5 border-t border-border/40 text-xs font-mono">
-              <div className="bg-surface/50 rounded-lg p-2 border border-white/[0.04]">
-                <div className="text-[9px] sm:text-[10px] text-textSecondary uppercase tracking-wider">Encoding</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 mt-2.5 pt-2.5 border-t border-border/60 text-xs font-mono">
+              <div className="bg-background/70 rounded-lg p-2 border border-border/60">
+                <div className="text-[11px] text-textSecondary uppercase tracking-wider">Encoding</div>
                 <div className="text-textPrimary font-semibold mt-0.5 truncate text-[11px] sm:text-xs">
                   {isLossless ? `${path.source.bitDepth}-Bit PCM` : "Lossy Compressed"}
                 </div>
               </div>
 
-              <div className="bg-surface/50 rounded-lg p-2 border border-white/[0.04]">
-                <div className="text-[9px] sm:text-[10px] text-textSecondary uppercase tracking-wider">Sample Rate</div>
+              <div className="bg-background/70 rounded-lg p-2 border border-border/60">
+                <div className="text-[11px] text-textSecondary uppercase tracking-wider">Sample Rate</div>
                 <div
                   className={`font-semibold mt-0.5 text-[11px] sm:text-xs truncate ${
-                    isHiRes ? "text-amber-400" : "text-textPrimary"
+                    isHiRes ? "text-amber-500" : "text-textPrimary"
                   }`}
                 >
                   {((path.source.sampleRate || 44100) / 1000).toFixed(1)} kHz
                 </div>
               </div>
 
-              <div className="bg-surface/50 rounded-lg p-2 border border-white/[0.04]">
-                <div className="text-[9px] sm:text-[10px] text-textSecondary uppercase tracking-wider">Bitrate</div>
+              <div className="bg-background/70 rounded-lg p-2 border border-border/60">
+                <div className="text-[11px] text-textSecondary uppercase tracking-wider">Bitrate</div>
                 <div className="text-textPrimary font-semibold mt-0.5 text-[11px] sm:text-xs truncate">
                   {telemetry.instantBitrateKbps > 0
                     ? `${telemetry.instantBitrateKbps} kbps`
@@ -391,9 +394,9 @@ export function SignalPathModal() {
                 </div>
               </div>
 
-              <div className="bg-surface/50 rounded-lg p-2 border border-white/[0.04]">
-                <div className="text-[9px] sm:text-[10px] text-textSecondary uppercase tracking-wider">Dynamic Range</div>
-                <div className="text-emerald-400 font-semibold mt-0.5 truncate text-[11px] sm:text-xs">
+              <div className="bg-background/70 rounded-lg p-2 border border-border/60">
+                <div className="text-[11px] text-textSecondary uppercase tracking-wider">Dynamic Range</div>
+                <div className="text-emerald-500 font-semibold mt-0.5 truncate text-[11px] sm:text-xs">
                   DR{currentTrack.drScore || 12} ({telemetry.crestFactorDb} dB)
                 </div>
               </div>
@@ -413,7 +416,7 @@ export function SignalPathModal() {
                   <Radio className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-textSecondary">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-textSecondary">
                     2. Transport & Ring Buffer
                   </span>
                   <h4 className="text-xs sm:text-sm font-semibold text-textPrimary leading-none mt-0.5 truncate">
@@ -421,16 +424,16 @@ export function SignalPathModal() {
                   </h4>
                 </div>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-mono font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20 shrink-0">
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-mono font-medium bg-blue-500/10 text-blue-500 border border-blue-500/20 shrink-0">
                 {path.transport.jitterLatencyMs}ms Buffer
               </span>
             </div>
 
             {/* Dynamic RAM Buffer Health Bar */}
-            <div className="mt-2.5 pt-2.5 border-t border-border/40">
+            <div className="mt-2.5 pt-2.5 border-t border-border/60">
               <div className="flex items-center justify-between text-xs font-mono mb-1.5">
                 <span className="text-textSecondary flex items-center space-x-1.5 text-[11px]">
-                  <Gauge className="w-3.5 h-3.5 text-blue-400" />
+                  <Gauge className="w-3.5 h-3.5 text-blue-500" />
                   <span>Jitter-Free Pre-Cache:</span>
                 </span>
                 <span className="text-textPrimary font-semibold text-[11px]">
@@ -439,7 +442,7 @@ export function SignalPathModal() {
                 </span>
               </div>
 
-              <div className="h-1.5 w-full bg-surface rounded-full overflow-hidden border border-border/50">
+              <div className="h-1.5 w-full bg-card rounded-full overflow-hidden border border-border/60">
                 <div
                   className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full transition-all duration-300 shadow-[0_0_8px_rgba(6,182,212,0.5)]"
                   style={{ width: `${Math.max(5, Math.min(100, telemetry.bufferPercent))}%` }}
@@ -460,14 +463,14 @@ export function SignalPathModal() {
                 <div
                   className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all shrink-0 ${
                     bitPerfectMode
-                      ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400"
-                      : "bg-purple-500/10 border-purple-500/40 text-purple-400"
+                      ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-500"
+                      : "bg-purple-500/10 border-purple-500/40 text-purple-500"
                   }`}
                 >
                   {bitPerfectMode ? <CheckCircle2 className="w-4 h-4" /> : <Sliders className="w-4 h-4" />}
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-textSecondary">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-textSecondary">
                     3. DSP & AutoEQ Stage
                   </span>
                   <h4 className="text-xs sm:text-sm font-semibold text-textPrimary leading-none mt-0.5 truncate">
@@ -480,10 +483,10 @@ export function SignalPathModal() {
 
               <button
                 onClick={() => setBitPerfectMode(!bitPerfectMode)}
-                className={`px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-mono font-semibold border transition-all hover:scale-105 active:scale-95 cursor-pointer shrink-0 ${
+                className={`min-h-[36px] px-3 py-1 rounded-full text-[11px] sm:text-xs font-mono font-semibold border transition-all hover:scale-105 active:scale-95 cursor-pointer shrink-0 ${
                   bitPerfectMode
-                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
-                    : "bg-purple-500/15 text-purple-400 border-purple-500/30 hover:bg-purple-500/25"
+                    ? "bg-emerald-500/15 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/25"
+                    : "bg-purple-500/15 text-purple-500 border-purple-500/30 hover:bg-purple-500/25"
                 }`}
                 title="Toggle Bit-Perfect Direct Mode"
               >
@@ -491,26 +494,26 @@ export function SignalPathModal() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2 mt-2.5 pt-2.5 border-t border-border/40 text-xs font-mono">
-              <div className="bg-surface/50 rounded-lg p-2 border border-white/[0.04]">
-                <div className="text-[9px] sm:text-[10px] text-textSecondary uppercase tracking-wider">Calculation Precision</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2 mt-2.5 pt-2.5 border-t border-border/60 text-xs font-mono">
+              <div className="bg-background/70 rounded-lg p-2 border border-border/60">
+                <div className="text-[11px] text-textSecondary uppercase tracking-wider">Calculation Precision</div>
                 <div className="text-textPrimary font-semibold mt-0.5 text-[11px] sm:text-xs truncate">
                   {bitPerfectMode ? "Byte-for-Byte 1:1" : "64-Bit Float (IEEE 754)"}
                 </div>
               </div>
 
-              <div className="bg-surface/50 rounded-lg p-2 border border-white/[0.04]">
-                <div className="text-[9px] sm:text-[10px] text-textSecondary uppercase tracking-wider">Auto-Headroom</div>
-                <div className="text-emerald-400 font-semibold mt-0.5 text-[11px] sm:text-xs truncate">
+              <div className="bg-background/70 rounded-lg p-2 border border-border/60">
+                <div className="text-[11px] text-textSecondary uppercase tracking-wider">Auto-Headroom</div>
+                <div className="text-emerald-500 font-semibold mt-0.5 text-[11px] sm:text-xs truncate">
                   {bitPerfectMode
                     ? "0.0 dB (Direct)"
                     : `${autoPreampGain.toFixed(1)} dB (Clip Safe)`}
                 </div>
               </div>
 
-              <div className="bg-surface/50 rounded-lg p-2 border border-white/[0.04] col-span-2 sm:col-span-1">
-                <div className="text-[9px] sm:text-[10px] text-textSecondary uppercase tracking-wider">Harmonic Distortion</div>
-                <div className="text-emerald-400 font-semibold mt-0.5 text-[11px] sm:text-xs truncate">
+              <div className="bg-background/70 rounded-lg p-2 border border-border/60 col-span-2 sm:col-span-1">
+                <div className="text-[11px] text-textSecondary uppercase tracking-wider">Harmonic Distortion</div>
+                <div className="text-emerald-500 font-semibold mt-0.5 text-[11px] sm:text-xs truncate">
                   {bitPerfectMode ? "THD+N: 0.00000%" : "THD+N: < 0.00008%"}
                 </div>
               </div>
@@ -529,14 +532,14 @@ export function SignalPathModal() {
                 <div
                   className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
                     path.output.clockLock
-                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-                      : "bg-amber-500/10 border-amber-500/30 text-amber-400"
+                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-500"
+                      : "bg-amber-500/10 border-amber-500/30 text-amber-500"
                   }`}
                 >
                   <Speaker className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-textSecondary">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-textSecondary">
                     4. Hardware DAC & Master Clock
                   </span>
                   <h4 className="text-xs sm:text-sm font-semibold text-textPrimary leading-none mt-0.5 truncate">
@@ -547,8 +550,8 @@ export function SignalPathModal() {
               <span
                 className={`px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-mono font-bold border shrink-0 ${
                   path.output.clockLock
-                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                    : "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                    ? "bg-emerald-500/15 text-emerald-500 border-emerald-500/30"
+                    : "bg-amber-500/15 text-amber-500 border-amber-500/30"
                 }`}
               >
                 {((path.output.sampleRate || 48000) / 1000).toFixed(1)} kHz{" "}
@@ -557,25 +560,25 @@ export function SignalPathModal() {
             </div>
 
             {/* Real-time Output & True Peak (dBTP) Meter */}
-            <div className="mt-2.5 pt-2.5 border-t border-border/40">
+            <div className="mt-2.5 pt-2.5 border-t border-border/60">
               <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-mono mb-1.5">
                 <span className="text-textSecondary flex items-center space-x-1.5 text-[11px]">
                   <Volume2
                     className={`w-3.5 h-3.5 ${
-                      path.output.clockLock ? "text-emerald-400" : "text-amber-400"
+                      path.output.clockLock ? "text-emerald-500" : "text-amber-500"
                     }`}
                   />
                   <span>Output Telemetry:</span>
                 </span>
-                <div className="flex items-center space-x-2 text-[10px] sm:text-[11px] font-mono font-semibold">
-                  <span className="bg-surface/80 px-2 py-0.5 rounded border border-white/[0.06] text-textPrimary">
+                <div className="flex items-center space-x-2 text-[11px] font-mono font-semibold">
+                  <span className="bg-background/80 px-2 py-0.5 rounded border border-border text-textPrimary">
                     RMS {telemetry.rmsDbfs > -95 ? `${telemetry.rmsDbfs.toFixed(1)} dBFS` : "-∞ dB"}
                   </span>
                   <span
                     className={`px-2 py-0.5 rounded border ${
                       telemetry.truePeakDbfs > -0.5
-                        ? "bg-red-500/15 text-red-400 border-red-500/30 flex items-center space-x-1 font-bold"
-                        : "bg-surface/80 text-emerald-400 border-white/[0.06]"
+                        ? "bg-red-500/15 text-red-500 border-red-500/30 flex items-center space-x-1 font-bold"
+                        : "bg-background/80 text-emerald-500 border-border"
                     }`}
                   >
                     {telemetry.interSampleOverload && (
@@ -588,9 +591,9 @@ export function SignalPathModal() {
                 </div>
               </div>
 
-              <div className="bg-black/40 rounded-lg p-2 border border-border/60">
+              <div className="bg-[#0B0C10] rounded-lg p-2 border border-border">
                 <canvas ref={vuCanvasRef} width={420} height={28} className="w-full h-6 block" />
-                <div className="flex justify-between text-[8px] sm:text-[9px] font-mono text-textSecondary/60 mt-1 px-3">
+                <div className="flex justify-between text-[11px] font-mono text-white/60 mt-1 px-2">
                   <span>-60 dB</span>
                   <span>-36 dB</span>
                   <span>-24 dB</span>
@@ -603,21 +606,21 @@ export function SignalPathModal() {
 
             {/* Hardware Clock Metrics */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2.5 text-xs font-mono">
-              <div className="bg-surface/50 rounded-lg p-2.5 border border-white/[0.04] flex flex-col justify-between gap-1">
-                <span className="text-[9px] sm:text-[10px] text-textSecondary uppercase tracking-wider">
+              <div className="bg-background/70 rounded-lg p-2.5 border border-border/60 flex flex-col justify-between gap-1">
+                <span className="text-[11px] text-textSecondary uppercase tracking-wider">
                   Driver Endpoint
                 </span>
                 <span className="text-textPrimary font-semibold truncate text-[11px] sm:text-xs">
                   {path.output.hardwareMode}
                 </span>
               </div>
-              <div className="bg-surface/50 rounded-lg p-2.5 border border-white/[0.04] flex flex-col justify-between gap-1">
-                <span className="text-[9px] sm:text-[10px] text-textSecondary uppercase tracking-wider">
+              <div className="bg-background/70 rounded-lg p-2.5 border border-border/60 flex flex-col justify-between gap-1">
+                <span className="text-[11px] text-textSecondary uppercase tracking-wider">
                   Clock Synchronization
                 </span>
                 <div
                   className={`font-semibold flex items-center space-x-1.5 text-[11px] sm:text-xs truncate ${
-                    path.output.clockLock ? "text-emerald-400" : "text-amber-400"
+                    path.output.clockLock ? "text-emerald-500" : "text-amber-500"
                   }`}
                 >
                   <Clock className="w-3.5 h-3.5 shrink-0" />
@@ -631,14 +634,15 @@ export function SignalPathModal() {
         </div>
 
         {/* Modal Footer Banner */}
-        <div className="px-4 py-2 sm:px-6 sm:py-2.5 bg-card/70 border-t border-border flex items-center justify-between text-xs text-textSecondary shrink-0">
-          <div className="flex items-center space-x-1.5 text-[10px] sm:text-xs text-textSecondary truncate">
+        <div className="px-4 py-2 sm:px-6 sm:py-2.5 pb-safe bg-card/70 border-t border-border flex items-center justify-between text-xs text-textSecondary shrink-0">
+          <div className="flex items-center space-x-1.5 text-[11px] sm:text-xs text-textSecondary truncate">
             <Sparkles className="w-3.5 h-3.5 text-primary shrink-0" />
             <span className="truncate">Audiophile Reference Pipeline • Bit-Accurate Verification</span>
           </div>
           <button
+            type="button"
             onClick={() => setIsSignalPathOpen(false)}
-            className="hidden sm:inline-flex px-3.5 py-1 rounded-lg bg-surface hover:bg-border/40 border border-border text-textPrimary text-xs font-medium transition-colors cursor-pointer"
+            className="hidden sm:inline-flex min-h-[36px] items-center px-4 py-1 rounded-full bg-card hover:bg-cardHover border border-border text-textPrimary text-xs font-medium transition-colors cursor-pointer"
           >
             Close
           </button>

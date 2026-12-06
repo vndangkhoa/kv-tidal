@@ -116,7 +116,7 @@ export function ArtworkModal({ isOpen, onClose, track }: ArtworkModalProps) {
       }}
     >
       <div
-        className={`relative bg-surface/95 border border-border rounded-2xl shadow-[0_25px_70px_rgba(0,0,0,0.95)] overflow-hidden flex flex-col transition-all duration-300 ${
+        className={`relative bg-[#0E1015]/95 text-white border border-white/15 rounded-3xl shadow-[0_25px_70px_rgba(0,0,0,0.95)] overflow-hidden flex flex-col transition-all duration-300 ${
           isZoomed
             ? "w-[94vw] h-[92vh] max-w-5xl"
             : "w-full max-w-xl md:max-w-2xl max-h-[92vh]"
@@ -124,9 +124,9 @@ export function ArtworkModal({ isOpen, onClose, track }: ArtworkModalProps) {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Bar */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-card/60 flex-shrink-0">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-black/40 flex-shrink-0">
           <div className="flex items-center space-x-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/30 flex items-center justify-center text-primary">
+            <div className="w-8 h-8 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
               <Disc className="w-4 h-4 animate-spin-slow" />
             </div>
             <div className="min-w-0">
@@ -134,11 +134,11 @@ export function ArtworkModal({ isOpen, onClose, track }: ArtworkModalProps) {
                 <span className="text-xs font-bold uppercase tracking-wider text-white">
                   Album Artwork Inspector
                 </span>
-                <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-primary/10 text-primary border border-primary/30">
+                <span className="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-primary/15 text-primary border border-primary/30">
                   Ultra HD
                 </span>
               </div>
-              <p className="text-[11px] text-textSecondary truncate">
+              <p className="text-[11px] text-white/65 truncate">
                 {track.album || track.title}
               </p>
             </div>
@@ -146,16 +146,19 @@ export function ArtworkModal({ isOpen, onClose, track }: ArtworkModalProps) {
 
           <div className="flex items-center space-x-1">
             <button
+              type="button"
               onClick={() => setIsZoomed(!isZoomed)}
               title={isZoomed ? "Standard View (Z)" : "Zoom In to 100% (Z)"}
-              className="p-2 rounded-lg hover:bg-card text-textSecondary hover:text-white transition-colors cursor-pointer"
+              className="w-11 h-11 flex items-center justify-center rounded-full hover:bg-white/10 text-white/75 hover:text-white transition-colors cursor-pointer"
             >
               {isZoomed ? <ZoomOut className="w-4 h-4" /> : <ZoomIn className="w-4 h-4" />}
             </button>
             <button
+              type="button"
               onClick={onClose}
               title="Close (Esc)"
-              className="p-2 rounded-lg hover:bg-card text-textSecondary hover:text-white transition-colors cursor-pointer"
+              aria-label="Close artwork inspector"
+              className="w-11 h-11 flex items-center justify-center rounded-full hover:bg-white/10 text-white/75 hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -163,7 +166,7 @@ export function ArtworkModal({ isOpen, onClose, track }: ArtworkModalProps) {
         </div>
 
         {/* Center Artwork Canvas */}
-        <div className="flex-1 min-h-0 overflow-auto p-4 sm:p-6 flex flex-col items-center justify-center bg-gradient-to-b from-black/40 via-surface to-black/60 relative">
+        <div className="flex-1 min-h-0 overflow-auto p-4 sm:p-6 flex flex-col items-center justify-center bg-gradient-to-b from-black/50 via-[#0E1015] to-black/70 relative">
           {/* Ambient Colored Backlight Glow */}
           {hdCoverUrl && (
             <div
@@ -212,20 +215,20 @@ export function ArtworkModal({ isOpen, onClose, track }: ArtworkModalProps) {
         </div>
 
         {/* Bottom Details & Action Bar */}
-        <div className="px-5 py-4 border-t border-border bg-card/90 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 flex-shrink-0">
+        <div className="px-5 py-4 pb-safe border-t border-white/10 bg-black/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 flex-shrink-0">
           {/* Track and Codec Specs */}
           <div className="min-w-0 flex-1">
             <h3 className="text-base font-bold text-white truncate leading-tight">
               {track.title}
             </h3>
-            <p className="text-xs text-textSecondary truncate mt-0.5">
+            <p className="text-xs text-white/65 truncate mt-0.5">
               {track.artist} {track.album ? `• ${track.album}` : ""}
             </p>
-            <div className="flex items-center flex-wrap gap-1.5 mt-2 text-[10px] font-mono">
+            <div className="flex items-center flex-wrap gap-1.5 mt-2 text-[11px] font-mono">
               <span className="px-1.5 py-0.5 rounded bg-badgeMaxBg text-badgeMax border border-badgeMax/40 font-bold">
                 {formatName}
               </span>
-              <span className="px-1.5 py-0.5 rounded bg-surface border border-border text-textSecondary">
+              <span className="px-1.5 py-0.5 rounded bg-white/10 border border-white/10 text-white/75">
                 {bitDepth}b / {sampleRateKhz}kHz
               </span>
               {track.drScore && (
@@ -234,7 +237,7 @@ export function ArtworkModal({ isOpen, onClose, track }: ArtworkModalProps) {
                 </span>
               )}
               {track.bitrate && (
-                <span className="px-1.5 py-0.5 rounded bg-surface border border-border text-textSecondary">
+                <span className="px-1.5 py-0.5 rounded bg-white/10 border border-white/10 text-white/75">
                   ~{track.bitrate} kbps
                 </span>
               )}
@@ -246,23 +249,25 @@ export function ArtworkModal({ isOpen, onClose, track }: ArtworkModalProps) {
             {hdCoverUrl && (
               <>
                 <button
+                  type="button"
                   onClick={handleDownloadArtwork}
                   title="Download Full Resolution Artwork (JPG)"
-                  className="px-3 py-1.5 rounded-lg bg-surface hover:bg-cardHover border border-border text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors cursor-pointer"
+                  className="min-h-[44px] px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 text-accent" />
+                  <Download className="w-3.5 h-3.5 text-[#00D4E5]" />
                   <span>Download Cover</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleCopyLink}
                   title="Copy Direct HD Image URL"
-                  className="p-2 rounded-lg bg-surface hover:bg-cardHover border border-border text-textSecondary hover:text-white transition-colors cursor-pointer"
+                  className="w-11 h-11 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/75 hover:text-white transition-colors cursor-pointer"
                 >
                   {copied ? (
-                    <Check className="w-3.5 h-3.5 text-accent" />
+                    <Check className="w-4 h-4 text-emerald-400" />
                   ) : (
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="w-4 h-4" />
                   )}
                 </button>
 
@@ -271,33 +276,35 @@ export function ArtworkModal({ isOpen, onClose, track }: ArtworkModalProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                   title="Open Ultra-HD Image in New Tab"
-                  className="p-2 rounded-lg bg-surface hover:bg-cardHover border border-border text-textSecondary hover:text-white transition-colors cursor-pointer"
+                  className="w-11 h-11 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/75 hover:text-white transition-colors cursor-pointer"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-4 h-4" />
                 </a>
               </>
             )}
 
             <button
+              type="button"
               onClick={() => {
                 onClose();
                 setIsLyricsOpen(true);
               }}
               title="View Synced Lyrics"
-              className="p-2 rounded-lg bg-surface hover:bg-cardHover border border-border text-textSecondary hover:text-primary transition-colors cursor-pointer"
+              className="w-11 h-11 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/75 hover:text-[#00D4E5] transition-colors cursor-pointer"
             >
-              <Mic2 className="w-3.5 h-3.5" />
+              <Mic2 className="w-4 h-4" />
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 onClose();
                 setIsSignalPathOpen(true);
               }}
               title="Inspect Bit-Perfect Signal Path"
-              className="p-2 rounded-lg bg-surface hover:bg-cardHover border border-border text-textSecondary hover:text-badgeMax transition-colors cursor-pointer"
+              className="w-11 h-11 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/75 hover:text-badgeMax transition-colors cursor-pointer"
             >
-              <Activity className="w-3.5 h-3.5" />
+              <Activity className="w-4 h-4" />
             </button>
           </div>
         </div>

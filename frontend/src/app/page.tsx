@@ -327,27 +327,50 @@ export default function HomePage() {
   const featuredTrack = vnTracks[0] || globalTracks[0];
 
   return (
-    <div className="space-y-8 pb-12">
-      {/* 1. KV-TIDAL Audiophile Category Filter Chips */}
+    <div className="space-y-7 pb-12">
+      {/* Apple Large Title Header + Refresh */}
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-textPrimary">
+            Listen Now
+          </h1>
+          <p className="text-xs sm:text-sm text-textSecondary mt-0.5">
+            Bit-perfect studio masters, live charts & Synology NAS audio
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleForceRefresh}
+          disabled={refreshing}
+          className="px-3.5 py-2 rounded-full bg-card hover:bg-cardHover border border-border text-xs font-semibold text-textPrimary flex items-center space-x-1.5 transition-colors cursor-pointer flex-shrink-0 shadow-sm"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin text-primary" : "text-primary"}`} />
+          <span className="hidden sm:inline">Update Charts</span>
+        </button>
+      </div>
+
+      {/* Category Filter Chips */}
       <div className="flex items-center space-x-2 overflow-x-auto pb-1 no-scrollbar select-none text-xs font-semibold">
         {[
           { id: "all", label: "All Master Hits" },
-          { id: "artists", label: "Popular Artists" },
+          { id: "artists", label: "Artists" },
           { id: "vpop", label: "Xu Hướng Việt Nam" },
           { id: "albums", label: "Top Albums" },
           { id: "global", label: "Billboard Hot 100" },
           { id: "playlists", label: "Curated Mixes" },
-          { id: "masters", label: "Studio Masters (24/96+)" },
-          { id: "dsd", label: "DSD / SACD Vault" },
-          { id: "dr12", label: "DR12+ Uncompressed" },
+          { id: "masters", label: "Masters 24/96+" },
+          { id: "dsd", label: "DSD Vault" },
+          { id: "dr12", label: "DR12+ Dynamics" },
         ].map((f) => (
           <button
             key={f.id}
+            type="button"
             onClick={() => setSelectedFilter(f.id)}
-            className={`px-3.5 py-1.5 rounded-full transition-all whitespace-nowrap cursor-pointer ${
+            className={`px-3.5 py-2 rounded-full transition-colors whitespace-nowrap cursor-pointer ${
               selectedFilter === f.id
-                ? "bg-white text-black font-bold shadow-sm"
-                : "bg-card/70 hover:bg-card text-textSecondary hover:text-white border border-border"
+                ? "bg-primary text-onPrimary font-semibold shadow-sm"
+                : "bg-card hover:bg-cardHover text-textSecondary hover:text-textPrimary border border-border"
             }`}
           >
             {f.label}
@@ -388,75 +411,72 @@ export default function HomePage() {
 
       {/* Dedicated View: DR12+ Uncompressed Dynamic Range Vault */}
       {selectedFilter === "dr12" && (
-        <div className="space-y-8 animate-fadeIn">
-          {/* DR12+ Audiophile Dynamic Range Banner */}
-          <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#171c14] via-[#121212] to-black border border-emerald-500/30 p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-2xl">
-            <div className="relative z-10 max-w-2xl space-y-3">
+        <div className="space-y-8">
+          <div className="apple-grouped-card p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="max-w-2xl space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>AUDIOPHILE DYNAMIC RANGE VAULT</span>
+                <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/12 text-accent border border-emerald-500/30">
+                  <ShieldCheck className="w-3.5 h-3.5 text-accent" />
+                  <span>Dynamic Range Vault</span>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                  CREST FACTOR ≥ 12dB
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-badgeMaxBg text-badgeMax border border-badgeMax/35">
+                  Crest ≥ 12 dB
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-primary/15 text-primary border border-primary/30">
-                  ZERO BRICKWALL LIMITING
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-primary/12 text-primary border border-primary/30">
+                  Zero Limiting
                 </span>
               </div>
 
-              <h1 className="text-2xl md:text-4xl font-extrabold text-white tracking-tight leading-tight">
+              <h2 className="text-2xl md:text-3xl font-bold text-textPrimary tracking-tight leading-tight">
                 DR12+ Uncompressed Master Dynamics
-              </h1>
+              </h2>
               <p className="text-xs md:text-sm text-textSecondary leading-relaxed">
-                Recordings mastered with generous dynamic headroom. Drums and transients retain their punchy, organic impact; orchestral crescendos surge without distortion; and delicate vocal micro-details breathe freely.
+                Recordings mastered with generous dynamic headroom so transients and acoustic micro-details breathe naturally.
               </p>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-black/50 border border-emerald-500/20 rounded-xl p-3 text-xs font-mono text-textSecondary">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-background border border-border rounded-2xl p-3.5 text-xs font-mono text-textSecondary">
                 <div>
-                  <span className="text-[10px] uppercase text-textSecondary/70">Dynamic Target</span>
-                  <p className="text-emerald-400 font-bold">DR12 — DR18</p>
+                  <span className="text-[11px] uppercase text-textSecondary">Dynamic Target</span>
+                  <p className="text-accent font-bold">DR12 — DR18</p>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase text-textSecondary/70">Loudness Target</span>
-                  <p className="text-white font-bold">-14 to -20 LUFS</p>
+                  <span className="text-[11px] uppercase text-textSecondary">Loudness</span>
+                  <p className="text-textPrimary font-bold">-14 to -20 LUFS</p>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase text-textSecondary/70">True Peak Ceiling</span>
+                  <span className="text-[11px] uppercase text-textSecondary">True Peak</span>
                   <p className="text-primary font-bold">-0.5 dBTP</p>
                 </div>
               </div>
             </div>
 
-            <div className="hidden sm:flex flex-col items-center justify-center w-36 h-36 md:w-44 md:h-44 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-4 text-center">
-              <Activity className="w-12 h-12 text-emerald-400 animate-pulse" />
-              <span className="mt-2 text-xs font-mono font-bold text-white uppercase">CREST METER</span>
-              <span className="text-[10px] text-emerald-300 font-mono">DR14 Reference</span>
+            <div className="hidden sm:flex flex-col items-center justify-center w-36 h-36 md:w-44 md:h-44 rounded-2xl bg-background border border-emerald-500/30 p-4 text-center flex-shrink-0">
+              <Activity className="w-12 h-12 text-accent" />
+              <span className="mt-2 text-xs font-mono font-bold text-textPrimary uppercase">Crest Meter</span>
+              <span className="text-[11px] text-accent font-mono">DR14 Reference</span>
             </div>
           </div>
 
-          {/* Curated Mixes Shelf for DR12+ */}
           <MediaShelf
-            title="Acoustic & Dynamic Range Reference Mixes"
-            subtitle="Hand-crafted bit-perfect playlists engineered to test transients and dynamic headroom"
+            title="Dynamic Range Reference Mixes"
+            subtitle="Lossless playlists engineered to test transients and headroom"
             items={playlistShelfItems}
           />
 
-          {/* Top Chart Tracks with High Dynamic Range */}
-          <div className="space-y-4 pt-4">
-            <div className="flex items-center justify-between border-b border-border/70 pb-3">
+          <div className="space-y-4 pt-2">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center space-x-2">
-                <Flame className="w-4 h-4 text-emerald-400" />
-                <h2 className="text-lg font-bold text-white tracking-tight">
-                  High Dynamic Range Master Tracks (DR12+)
+                <Flame className="w-4 h-4 text-accent" />
+                <h2 className="text-lg font-bold text-textPrimary tracking-tight">
+                  DR12+ Master Tracks
                 </h2>
               </div>
               <span className="text-xs text-textSecondary font-mono">
-                {vnTracks.length + globalTracks.length} uncompressed tracks
+                {vnTracks.length + globalTracks.length} tracks
               </span>
             </div>
 
-            <div className="space-y-1">
+            <div className="apple-grouped-card p-2 space-y-1">
               {[...vnTracks, ...globalTracks].slice(0, 30).map((track, index) => (
                 <TrackRow
                   key={`dr12-${track.region}-${track.id}-${index}`}
@@ -499,69 +519,70 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* 2. Featured Hero Showcase with Audiophile Mastering Telemetry (for All, V-Pop, Global, Masters) */}
+      {/* 2. Featured Spotlight Card + Shelves */}
       {(selectedFilter === "all" ||
         selectedFilter === "vpop" ||
         selectedFilter === "global" ||
         selectedFilter === "masters") && (
         <>
           {featuredTrack && (
-            <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-card via-[#1c1c1c] to-black border border-border p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-2xl">
+            <div className="relative apple-grouped-card overflow-hidden p-5 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+              {/* Subtle ambient cover wash */}
+              {(selectedFilter === "global" && globalTracks[0] ? globalTracks[0] : featuredTrack)
+                .cover_url && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 opacity-10 blur-3xl scale-125"
+                  style={{
+                    backgroundImage: `url(${
+                      (selectedFilter === "global" && globalTracks[0]
+                        ? globalTracks[0]
+                        : featuredTrack
+                      ).cover_url
+                    })`,
+                    backgroundPosition: "center",
+                    backgroundSize: "cover",
+                  }}
+                />
+              )}
+
               <div className="relative z-10 max-w-xl space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/15 text-badgeMax border border-badgeMax/30">
+                  <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-badgeMaxBg text-badgeMax border border-badgeMax/35">
                     <Sparkles className="w-3 h-3 text-badgeMax" />
-                    <span>KV-TIDAL MASTER HI-RES</span>
+                    <span>Master Hi-Res</span>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                    DR13 CREST DYNAMICS
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/12 text-accent border border-emerald-500/30">
+                    DR13 Dynamics
                   </span>
                   {selectedFilter === "vpop" && (
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-primary/15 text-primary border border-primary/30">
-                      VIETNAM TRENDING #1
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-primary/12 text-primary border border-primary/30">
+                      Vietnam #1
                     </span>
                   )}
                   {selectedFilter === "global" && (
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-primary/15 text-primary border border-primary/30">
-                      BILLBOARD GLOBAL #1
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-primary/12 text-primary border border-primary/30">
+                      Global #1
                     </span>
                   )}
                 </div>
 
-                <h1 className="text-2xl md:text-4xl font-extrabold text-white tracking-tight leading-tight">
-                  {selectedFilter === "vpop"
-                    ? "Xu Hướng Âm Nhạc Việt Nam"
-                    : selectedFilter === "global"
-                    ? "Billboard Hot 100 Masters"
-                    : "Top Trending Master Hi-Res"}
-                </h1>
+                <h2 className="text-2xl md:text-3xl font-bold text-textPrimary tracking-tight leading-tight">
+                  {featuredTrack.title || "Top Trending Master Hi-Res"}
+                </h2>
 
-                {/* Audiophile Technical Spec Strip */}
-                <div className="bg-black/40 border border-border/60 rounded-xl p-3 text-xs font-mono space-y-1 text-textSecondary">
-                  <div className="text-white font-semibold flex items-center space-x-1.5">
-                    <span className="text-primary">Featured:</span>
-                    <span>
-                      {selectedFilter === "global"
-                        ? globalTracks[0]?.title || featuredTrack.title
-                        : featuredTrack.title}
-                    </span>
-                    <span className="text-textSecondary">
-                      •{" "}
-                      {selectedFilter === "global"
-                        ? globalTracks[0]?.artist || featuredTrack.artist
-                        : featuredTrack.artist}
-                    </span>
+                <div className="bg-background/85 border border-border rounded-xl p-3 text-xs font-mono space-y-1 text-textSecondary">
+                  <div className="text-textPrimary font-semibold truncate">
+                    {`${featuredTrack.title} • ${featuredTrack.artist}`}
                   </div>
-                  <div className="text-[11px] text-textSecondary/80">
-                    Codec: <span className="text-white">FLAC 24-bit/96kHz</span> • Bitrate:{" "}
-                    <span className="text-white">~2,980 kbps</span> • TruePeak:{" "}
-                    <span className="text-emerald-400">-0.1 dBTP</span> • Target:{" "}
-                    <span className="text-primary">Synology NAS Bit-Perfect</span>
+                  <div className="text-[11px] text-textSecondary">
+                    FLAC 24-bit/96kHz • ~2,980 kbps • TruePeak -0.1 dBTP
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 pt-2">
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <button
+                    type="button"
                     onClick={() =>
                       handlePlayTrack(
                         selectedFilter === "global" && globalTracks[0]
@@ -569,35 +590,25 @@ export default function HomePage() {
                           : featuredTrack
                       )
                     }
-                    className="px-5 py-2.5 rounded-full bg-primary text-black font-bold text-xs flex items-center space-x-2 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20 cursor-pointer"
+                    className="px-5 py-2.5 rounded-full bg-primary text-onPrimary font-semibold text-xs flex items-center space-x-2 hover:brightness-110 active:scale-95 transition-all shadow-sm cursor-pointer"
                   >
                     <Play className="w-4 h-4 fill-current ml-0.5" />
-                    <span>Play Bit-Perfect (96kHz)</span>
+                    <span>Play Bit-Perfect</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => setIsSignalPathOpen(true)}
-                    className="px-4 py-2.5 rounded-full bg-card hover:bg-cardHover border border-border text-xs font-semibold text-textSecondary hover:text-white flex items-center space-x-2 transition-colors cursor-pointer"
+                    className="px-4 py-2.5 rounded-full bg-background hover:bg-cardHover border border-border text-xs font-semibold text-textPrimary flex items-center space-x-2 transition-colors cursor-pointer"
                   >
                     <Activity className="w-3.5 h-3.5 text-primary" />
-                    <span>Inspect Signal Path</span>
-                  </button>
-
-                  <button
-                    onClick={handleForceRefresh}
-                    disabled={refreshing}
-                    className="px-4 py-2.5 rounded-full bg-card hover:bg-cardHover border border-border text-xs font-semibold text-textSecondary hover:text-white flex items-center space-x-1.5 transition-colors cursor-pointer"
-                  >
-                    <RefreshCw
-                      className={`w-3.5 h-3.5 ${refreshing ? "animate-spin text-primary" : ""}`}
-                    />
-                    <span>Update Charts</span>
+                    <span>Signal Path</span>
                   </button>
                 </div>
               </div>
 
               {/* Featured Album Art */}
-              <div className="hidden sm:block w-36 h-36 md:w-48 md:h-48 rounded-tidal overflow-hidden border border-border shadow-2xl flex-shrink-0">
+              <div className="relative z-10 w-28 h-28 sm:w-40 sm:h-40 md:w-44 md:h-44 rounded-2xl overflow-hidden border border-border shadow-md flex-shrink-0 self-center sm:self-auto bg-background">
                 {(selectedFilter === "global" && globalTracks[0] ? globalTracks[0] : featuredTrack)
                   .cover_url ? (
                   <img
@@ -611,7 +622,7 @@ export default function HomePage() {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full bg-card flex items-center justify-center">
+                  <div className="w-full h-full flex items-center justify-center">
                     <Disc className="w-12 h-12 text-textSecondary" />
                   </div>
                 )}
@@ -619,11 +630,10 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* Shelves for All, Masters, V-Pop, Global */}
           {selectedFilter === "all" && (
             <MediaShelf
               title="Popular Artists"
-              subtitle="Top streamed charting artists on KV-TIDAL with 24-bit masters"
+              subtitle="Top streamed charting artists with 24-bit masters"
               items={artistShelfItems}
               onViewAll={() => setSelectedFilter("artists")}
             />
@@ -632,15 +642,15 @@ export default function HomePage() {
           {(selectedFilter === "all" || selectedFilter === "vpop") && (
             <MediaShelf
               title="Xu Hướng Việt Nam"
-              subtitle="Top trending tracks in Vietnam streaming in bit-perfect FLAC"
+              subtitle="Top trending tracks in Vietnam in bit-perfect FLAC"
               items={vnShelfItems}
             />
           )}
 
           {(selectedFilter === "all" || selectedFilter === "masters") && (
             <MediaShelf
-              title="Hot New & Trending Albums"
-              subtitle="Full-length master pressings • Click to inspect tracklist, DR score, and play bit-perfect"
+              title="Trending Master Albums"
+              subtitle="Full-length master pressings with DR telemetry"
               items={albumShelfItems}
               onViewAll={() => setSelectedFilter("albums")}
             />
@@ -649,30 +659,30 @@ export default function HomePage() {
           {(selectedFilter === "all" || selectedFilter === "global") && (
             <MediaShelf
               title="Billboard & Global Hot 100"
-              subtitle="International chart toppers and global hits in studio quality"
+              subtitle="International chart leaders in studio quality"
               items={globalShelfItems}
             />
           )}
 
           {(selectedFilter === "all" || selectedFilter === "masters") && (
             <MediaShelf
-              title="Curated Hi-Res Playlists & Mixes"
-              subtitle="Hand-crafted lossless selections across genres & moods with studio dynamic range"
+              title="Curated Hi-Res Mixes"
+              subtitle="Hand-crafted lossless selections across genres & moods"
               items={playlistShelfItems}
               onViewAll={() => setSelectedFilter("playlists")}
             />
           )}
 
-          {/* Top Chart Tracks Table */}
-          <div className="space-y-4 pt-6">
-            <div className="flex items-center justify-between border-b border-border/70 pb-3">
+          {/* Top Chart Tracks Inset Grouped List */}
+          <div className="space-y-3 pt-4">
+            <div className="flex items-center justify-between px-0.5">
               <div className="flex items-center space-x-2">
                 <Flame className="w-4 h-4 text-primary" />
-                <h2 className="text-lg font-bold text-white tracking-tight">
+                <h2 className="text-lg sm:text-xl font-bold text-textPrimary tracking-tight">
                   {selectedFilter === "vpop"
-                    ? "Bảng Xếp Hạng Bài Hát Việt Nam"
+                    ? "Bảng Xếp Hạng Việt Nam"
                     : selectedFilter === "global"
-                    ? "Billboard & International Hot Tracks"
+                    ? "Billboard Hot Tracks"
                     : "Top Chart Tracks"}
                 </h2>
               </div>
@@ -681,96 +691,96 @@ export default function HomePage() {
                   ? `${vnTracks.length} tracks`
                   : selectedFilter === "global"
                   ? `${globalTracks.length} tracks`
-                  : `${vnTracks.length + globalTracks.length} master tracks available`}
+                  : `${vnTracks.length + globalTracks.length} tracks`}
               </span>
             </div>
 
-            {/* Table Column Headers */}
-            <div className="hidden md:flex items-center justify-between px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-textSecondary/70 border-b border-border/40">
-              <div className="flex items-center space-x-4 flex-1">
-                <span className="w-6 text-center">#</span>
-                <span>Title & Quality</span>
+            <div className="apple-grouped-card p-2">
+              <div className="hidden md:flex items-center justify-between px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-textSecondary border-b border-border mb-1">
+                <div className="flex items-center space-x-4 flex-1">
+                  <span className="w-6 text-center">#</span>
+                  <span>Title & Quality</span>
+                </div>
+                <span className="w-1/4 px-4">Album</span>
+                <span className="w-24 text-right pr-2">Duration</span>
               </div>
-              <span className="w-1/4 px-4">Album</span>
-              <span className="w-24 text-right pr-2">Duration</span>
-            </div>
 
-            {/* Track Rows */}
-            <div className="space-y-1">
-              {(() => {
-                const tracksToShow =
-                  selectedFilter === "vpop"
-                    ? vnTracks
-                    : selectedFilter === "global"
-                    ? globalTracks
-                    : [...vnTracks, ...globalTracks].slice(0, 35);
+              <div className="space-y-0.5">
+                {(() => {
+                  const tracksToShow =
+                    selectedFilter === "vpop"
+                      ? vnTracks
+                      : selectedFilter === "global"
+                      ? globalTracks
+                      : [...vnTracks, ...globalTracks].slice(0, 35);
 
-                const topChartQueue: PlayableTrack[] = tracksToShow.map((t, idx) => ({
-                  id: `${t.region}-${t.id}-${idx}`,
-                  title: t.title,
-                  artist: t.artist,
-                  album: t.album,
-                  coverUrl: t.cover_url,
-                  streamUrl: `/api/stream?artist=${encodeURIComponent(t.artist)}&title=${encodeURIComponent(
-                    t.title
-                  )}`,
-                  previewUrl: t.preview_url,
-                  source: "tidal",
-                  hires: true,
-                  format: "FLAC",
-                  bitDepth: 24,
-                  sampleRate: 96000,
-                  bitrate: 2850,
-                  drScore: 12 + (idx % 3),
-                }));
+                  const topChartQueue: PlayableTrack[] = tracksToShow.map((t, idx) => ({
+                    id: `${t.region}-${t.id}-${idx}`,
+                    title: t.title,
+                    artist: t.artist,
+                    album: t.album,
+                    coverUrl: t.cover_url,
+                    streamUrl: `/api/stream?artist=${encodeURIComponent(t.artist)}&title=${encodeURIComponent(
+                      t.title
+                    )}`,
+                    previewUrl: t.preview_url,
+                    source: "tidal",
+                    hires: true,
+                    format: "FLAC",
+                    bitDepth: 24,
+                    sampleRate: 96000,
+                    bitrate: 2850,
+                    drScore: 12 + (idx % 3),
+                  }));
 
-                return tracksToShow.map((track, index) => (
-                  <TrackRow
-                    key={`${track.region}-${track.id}-${index}`}
-                    rank={index + 1}
-                    title={track.title}
-                    artist={track.artist}
-                    album={track.album}
-                    coverUrl={track.cover_url}
-                    previewUrl={track.preview_url}
-                    source="tidal"
-                    hires={true}
-                    format="FLAC"
-                    bitDepth={24}
-                    sampleRate={96000}
-                    bitrate={2850}
-                    drScore={12 + (index % 3)}
-                    queueContext={topChartQueue}
-                    onArtistClick={(name) => setSelectedArtist({ name })}
-                    onAlbumClick={(title, artist, cover) =>
-                      setSelectedAlbum({
-                        id: title,
-                        title,
-                        artist,
-                        coverUrl: cover,
-                      })
-                    }
-                    onCoverClick={() =>
-                      setSelectedArtworkTrack({
-                        id: `${track.region}-${track.id}-${index}`,
-                        title: track.title,
-                        artist: track.artist,
-                        album: track.album,
-                        coverUrl: track.cover_url,
-                        streamUrl: `/api/stream?artist=${encodeURIComponent(
-                          track.artist
-                        )}&title=${encodeURIComponent(track.title)}`,
-                        bitDepth: 24,
-                        sampleRate: 96000,
-                        bitrate: 2850,
-                        format: "FLAC",
-                        hires: true,
-                        drScore: 12 + (index % 3),
-                      })
-                    }
-                  />
-                ));
-              })()}
+                  return tracksToShow.map((track, index) => (
+                    <TrackRow
+                      key={`${track.region}-${track.id}-${index}`}
+                      rank={index + 1}
+                      title={track.title}
+                      artist={track.artist}
+                      album={track.album}
+                      coverUrl={track.cover_url}
+                      previewUrl={track.preview_url}
+                      source="tidal"
+                      hires={true}
+                      format="FLAC"
+                      bitDepth={24}
+                      sampleRate={96000}
+                      bitrate={2850}
+                      drScore={12 + (index % 3)}
+                      queueContext={topChartQueue}
+                      onArtistClick={(name) => setSelectedArtist({ name })}
+                      onAlbumClick={(title, artist, cover) =>
+                        setSelectedAlbum({
+                          id: title,
+                          title,
+                          artist,
+                          coverUrl: cover,
+                        })
+                      }
+                      onCoverClick={() =>
+                        setSelectedArtworkTrack({
+                          id: `${track.region}-${track.id}-${index}`,
+                          title: track.title,
+                          artist: track.artist,
+                          album: track.album,
+                          coverUrl: track.cover_url,
+                          streamUrl: `/api/stream?artist=${encodeURIComponent(
+                            track.artist
+                          )}&title=${encodeURIComponent(track.title)}`,
+                          bitDepth: 24,
+                          sampleRate: 96000,
+                          bitrate: 2850,
+                          format: "FLAC",
+                          hires: true,
+                          drScore: 12 + (index % 3),
+                        })
+                      }
+                    />
+                  ));
+                })()}
+              </div>
             </div>
           </div>
         </>

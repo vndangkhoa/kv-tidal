@@ -1232,7 +1232,7 @@ export default function FilesPage() {
   if (!isUnlocked) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-sm bg-surface border border-border rounded-2xl p-6 sm:p-7 shadow-2xl space-y-5">
+        <div className="w-full max-w-sm apple-grouped-card p-6 sm:p-7 shadow-2xl space-y-5">
           <div className="flex flex-col items-center text-center space-y-2">
             <div className="w-12 h-12 rounded-2xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
               <Lock className="w-6 h-6" />
@@ -1245,7 +1245,7 @@ export default function FilesPage() {
 
           <form onSubmit={handleUnlockSubmit} className="space-y-3.5">
             <div className="relative">
-              <KeyRound className="w-4 h-4 text-textSecondary absolute left-3.5 top-3" />
+              <KeyRound className="w-4 h-4 text-textSecondary absolute left-3.5 top-3.5" />
               <input
                 type={showPasscode ? "text" : "password"}
                 value={passcodeInput}
@@ -1255,12 +1255,13 @@ export default function FilesPage() {
                 }}
                 autoFocus
                 placeholder="Enter passcode..."
-                className="w-full bg-card border border-border rounded-xl pl-10 pr-10 py-2.5 text-sm text-textPrimary font-mono tracking-widest placeholder:tracking-normal placeholder-textSecondary/60 focus:outline-none focus:border-primary"
+                className="w-full min-h-[44px] bg-background border border-border rounded-xl pl-10 pr-11 py-2.5 text-sm text-textPrimary font-mono tracking-widest placeholder:tracking-normal placeholder-textSecondary/60 focus:outline-none focus:border-primary"
               />
               <button
                 type="button"
                 onClick={() => setShowPasscode((prev) => !prev)}
-                className="absolute right-3 top-2.5 text-textSecondary hover:text-white p-0.5 cursor-pointer"
+                aria-label={showPasscode ? "Hide passcode" : "Show passcode"}
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-textSecondary hover:text-textPrimary cursor-pointer"
                 title={showPasscode ? "Hide passcode" : "Show passcode"}
               >
                 {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -1268,7 +1269,7 @@ export default function FilesPage() {
             </div>
 
             {passcodeError && (
-              <div className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2 text-center font-medium">
+              <div className="text-xs text-rose-500 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2 text-center font-medium">
                 {passcodeError}
               </div>
             )}
@@ -1283,7 +1284,7 @@ export default function FilesPage() {
                     setPasscodeInput((prev) => prev + digit);
                     if (passcodeError) setPasscodeError(null);
                   }}
-                  className="py-2 rounded-xl bg-card hover:bg-cardHover border border-border text-sm font-mono font-bold text-textPrimary transition-colors active:scale-95 cursor-pointer"
+                  className="min-h-[44px] py-2 rounded-xl bg-background hover:bg-cardHover border border-border text-sm font-mono font-bold text-textPrimary transition-colors active:scale-95 cursor-pointer"
                 >
                   {digit}
                 </button>
@@ -1294,7 +1295,7 @@ export default function FilesPage() {
                   setPasscodeInput("");
                   setPasscodeError(null);
                 }}
-                className="py-2 rounded-xl bg-card hover:bg-cardHover border border-border text-xs font-semibold text-textSecondary hover:text-white transition-colors cursor-pointer"
+                className="min-h-[44px] py-2 rounded-xl bg-background hover:bg-cardHover border border-border text-xs font-semibold text-textSecondary hover:text-textPrimary transition-colors cursor-pointer"
               >
                 Clear
               </button>
@@ -1304,7 +1305,7 @@ export default function FilesPage() {
                   setPasscodeInput((prev) => prev + "0");
                   if (passcodeError) setPasscodeError(null);
                 }}
-                className="py-2 rounded-xl bg-card hover:bg-cardHover border border-border text-sm font-mono font-bold text-textPrimary transition-colors active:scale-95 cursor-pointer"
+                className="min-h-[44px] py-2 rounded-xl bg-background hover:bg-cardHover border border-border text-sm font-mono font-bold text-textPrimary transition-colors active:scale-95 cursor-pointer"
               >
                 0
               </button>
@@ -1314,7 +1315,7 @@ export default function FilesPage() {
                   setPasscodeInput((prev) => prev.slice(0, -1));
                   if (passcodeError) setPasscodeError(null);
                 }}
-                className="py-2 rounded-xl bg-card hover:bg-cardHover border border-border flex items-center justify-center text-textSecondary hover:text-white transition-colors cursor-pointer"
+                className="min-h-[44px] py-2 rounded-xl bg-background hover:bg-cardHover border border-border flex items-center justify-center text-textSecondary hover:text-textPrimary transition-colors cursor-pointer"
                 title="Backspace"
               >
                 <BackspaceIcon className="w-4 h-4" />
@@ -1324,7 +1325,7 @@ export default function FilesPage() {
             <button
               type="submit"
               disabled={verifyingPasscode || !passcodeInput.trim()}
-              className="w-full py-2.5 rounded-xl bg-primary text-black font-bold text-xs uppercase tracking-wider hover:brightness-110 disabled:opacity-50 transition-all shadow-lg flex items-center justify-center space-x-2 cursor-pointer"
+              className="w-full min-h-[46px] py-2.5 rounded-full bg-primary text-onPrimary font-semibold text-xs uppercase tracking-wider hover:opacity-90 disabled:opacity-50 transition-all shadow-lg flex items-center justify-center space-x-2 cursor-pointer"
             >
               {verifyingPasscode ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -1345,7 +1346,7 @@ export default function FilesPage() {
 
   return (
     <div
-      className="space-y-6 pb-44 md:pb-24 relative min-h-screen"
+      className="space-y-5 sm:space-y-6 pb-44 md:pb-24 relative min-h-screen"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragOver(true);
@@ -1367,39 +1368,41 @@ export default function FilesPage() {
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm border-4 border-dashed border-primary flex flex-col items-center justify-center pointer-events-none animate-in fade-in duration-150">
           <UploadCloud className="w-16 h-16 text-primary animate-bounce mb-4" />
           <h2 className="text-xl font-bold text-white">Drop Audio Files or Folders Here</h2>
-          <p className="text-sm text-textSecondary mt-2">
+          <p className="text-sm text-white/75 mt-2">
             Files will be uploaded directly to <span className="font-mono text-primary">{currentPath}</span>
           </p>
         </div>
       )}
 
       {/* Header & Storage Status */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="text-2xl font-bold text-textPrimary">Synology NAS File System & DAC Router</h1>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[32px] sm:text-[36px] font-bold text-textPrimary tracking-tight leading-tight">
+              Files
+            </h1>
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
               RAW POSIX ACCESS
             </span>
           </div>
-          <p className="text-sm text-textSecondary mt-1">
-            Directly inspect technical Vorbis/FLAC headers, organize audio directories, and route bit-perfect audio directly to hardware DACs.
+          <p className="text-sm text-textSecondary">
+            Inspect Vorbis/FLAC headers, organize audio directories, and route bit-perfect streams directly to hardware DACs.
           </p>
         </div>
 
         {/* NAS Storage Gauge & Lock Button */}
         <div className="flex flex-wrap items-center gap-3">
           {diskSpace && (
-            <div className="bg-surface border border-border px-4 py-2.5 rounded-xl text-xs font-mono flex items-center space-x-3 shadow-md">
+            <div className="apple-grouped-card px-4 py-2.5 text-xs font-mono flex items-center space-x-3">
               <HardDrive className="w-5 h-5 text-primary flex-shrink-0" />
               <div className="space-y-1">
                 <div className="flex justify-between text-[11px] gap-4">
                   <span className="text-textSecondary">NAS Volume:</span>
-                  <span className="text-white font-semibold">
+                  <span className="text-textPrimary font-semibold">
                     {formatSize(diskSpace.free_bytes)} free of {formatSize(diskSpace.total_bytes)}
                   </span>
                 </div>
-                <div className="w-44 bg-card rounded-full h-1.5 overflow-hidden">
+                <div className="w-44 bg-border rounded-full h-1.5 overflow-hidden">
                   <div
                     className="bg-gradient-to-r from-primary to-emerald-400 h-1.5 rounded-full transition-all duration-300"
                     style={{ width: `${Math.min(100, diskSpace.used_percent)}%` }}
@@ -1413,7 +1416,7 @@ export default function FilesPage() {
             <button
               type="button"
               onClick={handleLockNas}
-              className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-surface hover:bg-card border border-border hover:border-amber-500/40 text-xs font-semibold text-textSecondary hover:text-amber-300 transition-colors shadow-md cursor-pointer"
+              className="min-h-[44px] flex items-center space-x-1.5 px-4 py-2 rounded-full apple-grouped-card hover:border-amber-500/40 text-xs font-semibold text-textSecondary hover:text-amber-500 transition-colors cursor-pointer"
               title="Lock NAS Folder view"
             >
               <Lock className="w-3.5 h-3.5" />
@@ -1430,20 +1433,21 @@ export default function FilesPage() {
             <Check className="w-4 h-4 text-primary" />
             <span>{notification}</span>
           </div>
-          <button onClick={() => setNotification(null)} className="hover:text-white">
+          <button type="button" onClick={() => setNotification(null)} className="w-8 h-8 flex items-center justify-center hover:text-textPrimary cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* Main Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface border border-border p-3 rounded-xl shadow-lg">
+      {/* Main Action Bar — Finder-style Liquid Glass Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 liquid-glass rounded-2xl p-3">
         {/* Left: Quick Actions */}
         <div className="flex flex-wrap items-center gap-2">
           {/* New Folder */}
           <button
+            type="button"
             onClick={() => setNewFolderOpen(true)}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-card hover:bg-cardHover text-textPrimary text-xs font-medium border border-border transition-colors cursor-pointer"
+            className="min-h-[40px] flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-card hover:bg-cardHover text-textPrimary text-xs font-medium border border-border transition-colors cursor-pointer"
             title="Create new folder"
           >
             <FolderPlus className="w-4 h-4 text-primary" />
@@ -1452,15 +1456,16 @@ export default function FilesPage() {
 
           {/* Upload Files */}
           <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-card hover:bg-cardHover text-textPrimary text-xs font-medium border border-border transition-colors cursor-pointer disabled:opacity-50"
+            className="min-h-[40px] flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-card hover:bg-cardHover text-textPrimary text-xs font-medium border border-border transition-colors cursor-pointer disabled:opacity-50"
             title="Upload audio files to NAS"
           >
             {isUploading ? (
               <Loader2 className="w-4 h-4 text-primary animate-spin" />
             ) : (
-              <UploadCloud className="w-4 h-4 text-emerald-400" />
+              <UploadCloud className="w-4 h-4 text-emerald-500" />
             )}
             <span>{isUploading ? "Uploading..." : "Upload"}</span>
           </button>
@@ -1482,8 +1487,9 @@ export default function FilesPage() {
 
           {/* Play Folder */}
           <button
+            type="button"
             onClick={handlePlayFolder}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 text-xs font-semibold transition-colors cursor-pointer"
+            className="min-h-[40px] flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 text-xs font-semibold transition-colors cursor-pointer"
             title="Play all tracks in current folder"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
@@ -1492,8 +1498,9 @@ export default function FilesPage() {
 
           {/* Queue Folder */}
           <button
+            type="button"
             onClick={handleQueueFolder}
-            className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-card hover:bg-cardHover text-textPrimary border border-border text-xs font-medium transition-colors cursor-pointer"
+            className="hidden sm:flex min-h-[40px] items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-card hover:bg-cardHover text-textPrimary border border-border text-xs font-medium transition-colors cursor-pointer"
             title="Add all tracks in folder to active playback queue"
           >
             <ListPlus className="w-4 h-4 text-textSecondary" />
@@ -1502,13 +1509,14 @@ export default function FilesPage() {
 
           {/* Scan to Library */}
           <button
+            type="button"
             onClick={() => handleScanFolder()}
             disabled={isScanning}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-card hover:bg-cardHover text-textSecondary hover:text-emerald-400 border border-border text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+            className="min-h-[40px] flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-card hover:bg-cardHover text-textSecondary hover:text-emerald-500 border border-border text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
             title="Scan this folder directly into KV-TIDAL music library"
           >
             {isScanning ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-500" />
             ) : (
               <FolderSync className="w-3.5 h-3.5" />
             )}
@@ -1517,8 +1525,9 @@ export default function FilesPage() {
 
           {/* Auto-Organize Files (Desktop only) */}
           <button
+            type="button"
             onClick={() => setOrganizeModalOpen(true)}
-            className="hidden md:flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-card hover:bg-cardHover text-purple-300 hover:text-purple-200 border border-purple-500/30 text-xs font-medium transition-colors cursor-pointer"
+            className="hidden md:flex min-h-[40px] items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-card hover:bg-cardHover text-purple-500 border border-purple-500/30 text-xs font-medium transition-colors cursor-pointer"
             title="Auto-organize files by metadata tags"
           >
             <FolderTree className="w-3.5 h-3.5" />
@@ -1528,17 +1537,18 @@ export default function FilesPage() {
 
         {/* Center/Right: View Switcher + Search Filter & Refresh */}
         <div className="flex items-center space-x-2 w-full sm:w-auto">
-          {/* View Mode Switcher (Columns vs List) - Desktop only */}
-          <div className="hidden md:flex items-center bg-card border border-border rounded-lg p-0.5 text-xs">
+          {/* View Mode Switcher (Columns vs List vs Split) - Tablet/Desktop */}
+          <div className="hidden md:flex items-center bg-card border border-border rounded-full p-0.5 text-xs">
             <button
+              type="button"
               onClick={() => {
                 setViewMode("columns");
                 localStorage.setItem("kvtidal_files_view_mode", "columns");
               }}
-              className={`flex items-center space-x-1 px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
+              className={`min-h-[34px] flex items-center space-x-1 px-3 py-1 rounded-full font-medium transition-colors cursor-pointer ${
                 viewMode === "columns"
-                  ? "bg-primary text-black font-bold shadow-sm"
-                  : "text-textSecondary hover:text-white"
+                  ? "bg-primary text-onPrimary font-semibold shadow-sm"
+                  : "text-textSecondary hover:text-textPrimary"
               }`}
               title="macOS Finder Column View (Miller Columns)"
             >
@@ -1546,14 +1556,15 @@ export default function FilesPage() {
               <span className="hidden sm:inline">Columns</span>
             </button>
             <button
+              type="button"
               onClick={() => {
                 setViewMode("list");
                 localStorage.setItem("kvtidal_files_view_mode", "list");
               }}
-              className={`flex items-center space-x-1 px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
+              className={`min-h-[34px] flex items-center space-x-1 px-3 py-1 rounded-full font-medium transition-colors cursor-pointer ${
                 viewMode === "list"
-                  ? "bg-primary text-black font-bold shadow-sm"
-                  : "text-textSecondary hover:text-white"
+                  ? "bg-primary text-onPrimary font-semibold shadow-sm"
+                  : "text-textSecondary hover:text-textPrimary"
               }`}
               title="Classic Table List View"
             >
@@ -1561,6 +1572,7 @@ export default function FilesPage() {
               <span className="hidden sm:inline">List</span>
             </button>
             <button
+              type="button"
               onClick={() => {
                 setViewMode("split");
                 localStorage.setItem("kvtidal_files_view_mode", "split");
@@ -1568,10 +1580,10 @@ export default function FilesPage() {
                   loadPaneBDirectory(currentPath);
                 }
               }}
-              className={`flex items-center space-x-1 px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
+              className={`min-h-[34px] flex items-center space-x-1 px-3 py-1 rounded-full font-medium transition-colors cursor-pointer ${
                 viewMode === "split"
-                  ? "bg-primary text-black font-bold shadow-sm"
-                  : "text-textSecondary hover:text-white"
+                  ? "bg-primary text-onPrimary font-semibold shadow-sm"
+                  : "text-textSecondary hover:text-textPrimary"
               }`}
               title="Dual-Pane Split View (Total Commander / ForkLift style)"
             >
@@ -1580,27 +1592,29 @@ export default function FilesPage() {
             </button>
           </div>
           <div className="relative flex-1 sm:w-56">
-            <Search className="w-3.5 h-3.5 text-textSecondary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-textSecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter current folder..."
-              className="w-full bg-card border border-border rounded-lg pl-8 pr-7 py-1.5 text-xs text-textPrimary placeholder:text-textSecondary/60 focus:outline-none focus:border-primary font-mono"
+              className="w-full min-h-[40px] bg-background border border-border rounded-full pl-8 pr-8 py-1.5 text-xs text-textPrimary placeholder:text-textSecondary/60 focus:outline-none focus:border-primary font-mono"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-textSecondary hover:text-white"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-textSecondary hover:text-textPrimary cursor-pointer"
               >
-                <X className="w-3 h-3" />
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
           <button
+            type="button"
             onClick={() => loadDirectory(currentPath)}
-            className="p-2 rounded-lg bg-card hover:bg-cardHover text-textSecondary hover:text-primary transition-colors cursor-pointer"
+            className="w-10 h-10 flex items-center justify-center rounded-full bg-card hover:bg-cardHover text-textSecondary hover:text-primary border border-border transition-colors cursor-pointer"
             title="Reload directory"
           >
             <RotateCw className="w-3.5 h-3.5" />
@@ -1609,7 +1623,7 @@ export default function FilesPage() {
       </div>
 
       {/* Interactive Path Breadcrumb Bar */}
-      <div className="flex items-center space-x-1.5 bg-surface border border-border p-2.5 rounded-xl overflow-x-auto text-xs font-mono scrollbar-none">
+      <div className="flex items-center space-x-1.5 apple-grouped-card p-2.5 overflow-x-auto text-xs font-mono scrollbar-none">
         {parentPath && (
           <button
             onClick={() => loadDirectory(parentPath)}
@@ -1633,9 +1647,9 @@ export default function FilesPage() {
             <span className="text-textSecondary/40">/</span>
             <button
               onClick={() => loadDirectory(crumb.path)}
-              className={`px-1.5 py-0.5 rounded hover:bg-card transition-colors cursor-pointer truncate max-w-[200px] ${
+              className={`px-2 py-0.5 rounded-md hover:bg-card transition-colors cursor-pointer truncate max-w-[200px] ${
                 idx === breadcrumbs.length - 1
-                  ? "text-white font-bold bg-card/60"
+                  ? "text-textPrimary font-bold bg-card"
                   : "text-textSecondary hover:text-textPrimary"
               }`}
             >
@@ -1649,22 +1663,22 @@ export default function FilesPage() {
         /* macOS Finder / Path Finder Miller Columns Browser */
         <div
           ref={columnsContainerRef}
-          className="flex-1 min-h-[620px] flex overflow-x-auto border border-border rounded-xl bg-surface shadow-2xl scrollbar-thin divide-x divide-border/70 select-none"
+          className="flex-1 min-h-[620px] flex overflow-x-auto apple-grouped-card scrollbar-thin divide-x divide-border select-none"
         >
           {columnHistory.map((col, colIdx) => (
             <div
               key={col.path + colIdx}
-              className="w-72 flex-shrink-0 flex flex-col h-[650px] bg-card/10 overflow-hidden"
+              className="w-72 flex-shrink-0 flex flex-col h-[650px] bg-card/30 overflow-hidden"
             >
               {/* Column Header */}
-              <div className="p-2.5 border-b border-border/70 bg-card/50 flex items-center justify-between text-xs font-mono">
+              <div className="p-2.5 border-b border-border bg-card flex items-center justify-between text-xs font-mono">
                 <div className="flex items-center space-x-1.5 truncate max-w-[190px]">
-                  <Folder className="w-3.5 h-3.5 text-sky-400 flex-shrink-0" />
+                  <Folder className="w-3.5 h-3.5 text-sky-500 flex-shrink-0" />
                   <span className="font-bold text-textPrimary truncate" title={col.title}>
                     {col.title}
                   </span>
                 </div>
-                <span className="text-[10px] text-textSecondary px-1.5 py-0.5 rounded bg-card border border-border">
+                <span className="text-[11px] text-textSecondary px-1.5 py-0.5 rounded bg-background border border-border">
                   {col.entries.length}
                 </span>
               </div>
@@ -1710,21 +1724,21 @@ export default function FilesPage() {
                               : ""
                           } ${
                             isSelected
-                              ? "bg-primary text-black font-semibold shadow-sm"
-                              : "text-textPrimary hover:bg-card hover:text-white"
+                              ? "bg-primary text-onPrimary font-semibold shadow-sm"
+                              : "text-textPrimary hover:bg-cardHover"
                           }`}
                         >
                           <div className="flex items-center space-x-2 truncate min-w-0">
                             {item.is_dir ? (
                               <Folder
                                 className={`w-4 h-4 flex-shrink-0 ${
-                                  isSelected ? "text-black fill-current" : "text-sky-400"
+                                  isSelected ? "text-onPrimary fill-current" : "text-sky-500"
                                 }`}
                               />
                             ) : isAudio ? (
                               <FileAudio
                                 className={`w-4 h-4 flex-shrink-0 ${
-                                  isSelected ? "text-black fill-current" : "text-emerald-400"
+                                  isSelected ? "text-onPrimary fill-current" : "text-emerald-500"
                                 }`}
                               />
                             ) : item.name.toLowerCase().endsWith(".jpg") ||
@@ -1732,7 +1746,7 @@ export default function FilesPage() {
                               item.name.toLowerCase().endsWith(".png") ? (
                               <ImageIcon
                                 className={`w-4 h-4 flex-shrink-0 ${
-                                  isSelected ? "text-black fill-current" : "text-amber-400"
+                                  isSelected ? "text-onPrimary fill-current" : "text-amber-500"
                                 }`}
                               />
                             ) : (
@@ -1744,8 +1758,8 @@ export default function FilesPage() {
                               </div>
                               {isAudio && (
                                 <div
-                                  className={`text-[10px] truncate ${
-                                    isSelected ? "text-black/80 font-normal" : "text-textSecondary"
+                                  className={`text-[11px] truncate ${
+                                    isSelected ? "text-onPrimary/80 font-normal" : "text-textSecondary"
                                   }`}
                                 >
                                   {item.artist ? `${item.artist} • ` : ""}
@@ -1759,15 +1773,15 @@ export default function FilesPage() {
                             {item.is_dir ? (
                               <ChevronRight
                                 className={`w-3.5 h-3.5 ${
-                                  isSelected ? "text-black" : "text-textSecondary group-hover:text-white"
+                                  isSelected ? "text-onPrimary" : "text-textSecondary group-hover:text-textPrimary"
                                 }`}
                               />
                             ) : isAudio && item.dr_score ? (
                               <span
-                                className={`text-[9px] font-mono px-1 py-0.2 rounded font-bold ${
+                                className={`text-[11px] font-mono px-1.5 py-0.5 rounded font-bold ${
                                   isSelected
-                                    ? "bg-black text-emerald-400"
-                                    : "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
+                                    ? "bg-black/25 text-onPrimary"
+                                    : "bg-emerald-500/15 text-emerald-500 border border-emerald-500/35"
                                 }`}
                               >
                                 DR{item.dr_score}
@@ -1784,8 +1798,8 @@ export default function FilesPage() {
 
           {/* QuickLook Audio Inspector Pane */}
           {quickLookFile && (
-            <div className="w-80 flex-shrink-0 flex flex-col h-[650px] bg-card/60 border-l border-primary/20 p-5 overflow-y-auto space-y-4 animate-in fade-in duration-200 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-border/60 pb-3">
+            <div className="w-80 flex-shrink-0 flex flex-col h-[650px] bg-card border-l border-border p-5 overflow-y-auto space-y-4 animate-in fade-in duration-200">
+              <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center space-x-2">
                   <Disc className="w-4 h-4 text-primary animate-spin" />
                   <span className="text-xs font-bold uppercase tracking-wider text-textSecondary">
@@ -1793,18 +1807,19 @@ export default function FilesPage() {
                   </span>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setQuickLookFile(null)}
-                  className="p-1 rounded-md hover:bg-card text-textSecondary hover:text-white cursor-pointer"
+                  className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-cardHover text-textSecondary hover:text-textPrimary cursor-pointer"
                   title="Close Inspector"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               {/* Large Vinyl Artwork Preview with Real Cover & Lightbox */}
               <div
                 onClick={() => setZoomCoverUrl(`/api/fs/cover?path=${encodeURIComponent(quickLookFile.path)}`)}
-                className="relative w-full aspect-square rounded-2xl bg-black border border-primary/30 overflow-hidden group shadow-xl cursor-zoom-in flex items-center justify-center"
+                className="relative w-full aspect-square rounded-2xl bg-[#0B0C10] border border-border overflow-hidden group shadow-xl cursor-zoom-in flex items-center justify-center"
                 title="Click to view full resolution cover"
               >
                 {/* Real album cover from disk / embedded tags */}
@@ -1832,21 +1847,21 @@ export default function FilesPage() {
 
                 {/* Overlaid Badges */}
                 <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <span className="flex items-center space-x-1 px-2 py-1 rounded-lg bg-black/80 backdrop-blur-md border border-white/20 text-[10px] text-white font-mono shadow-md">
+                  <span className="flex items-center space-x-1 px-2 py-1 rounded-lg bg-black/80 backdrop-blur-md border border-white/20 text-[11px] text-white font-mono shadow-md">
                     <ZoomIn className="w-3 h-3 text-primary" />
                     <span>Zoom</span>
                   </span>
                 </div>
 
                 <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-                  <span className="px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur-md border border-primary/30 text-[10px] font-mono font-bold text-emerald-400">
+                  <span className="px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur-md border border-white/15 text-[11px] font-mono font-bold text-emerald-400">
                     {quickLookFile.format || "FLAC"} • {quickLookFile.bit_depth || 16}b/
                     {(quickLookFile.sample_rate || 44100) >= 1000000
                       ? `${((quickLookFile.sample_rate || 2822400) / 1000000).toFixed(2)}MHz`
                       : `${((quickLookFile.sample_rate || 44100) / 1000).toFixed(1)}kHz`}
                   </span>
                   {quickLookFile.hires && (
-                    <span className="px-2 py-0.5 rounded-md bg-amber-500/30 border border-amber-500/40 text-[9px] font-bold text-amber-300">
+                    <span className="px-2 py-0.5 rounded-md bg-amber-500/80 border border-amber-400/50 text-[11px] font-bold text-black">
                       HI-RES
                     </span>
                   )}
@@ -1856,7 +1871,7 @@ export default function FilesPage() {
               {/* Track Info */}
               <div className="space-y-1">
                 <h3
-                  className="text-base font-bold text-white leading-tight truncate"
+                  className="text-base font-bold text-textPrimary leading-tight truncate"
                   title={quickLookFile.title || quickLookFile.name}
                 >
                   {quickLookFile.title || quickLookFile.name.replace(/\.[^/.]+$/, "")}
@@ -1870,29 +1885,29 @@ export default function FilesPage() {
               </div>
 
               {/* Audiophile Dynamic Range Rating */}
-              <div className="p-3 rounded-xl bg-card border border-border space-y-1.5">
+              <div className="p-3 rounded-xl bg-background border border-border space-y-1.5">
                 <div className="flex justify-between items-center text-xs">
                   <span className="text-textSecondary font-mono">Dynamic Range (DR):</span>
                   <span
                     className={`font-bold font-mono px-2 py-0.5 rounded text-[11px] ${
                       (quickLookFile.dr_score || 12) >= 12
-                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
+                        ? "bg-emerald-500/15 text-emerald-500 border border-emerald-500/35"
                         : (quickLookFile.dr_score || 12) >= 9
-                        ? "bg-amber-500/20 text-amber-400 border border-amber-500/40"
-                        : "bg-red-500/20 text-red-400 border border-red-500/40"
+                        ? "bg-amber-500/15 text-amber-500 border border-amber-500/35"
+                        : "bg-red-500/15 text-red-500 border border-red-500/35"
                     }`}
                   >
                     DR{quickLookFile.dr_score || 12}
                   </span>
                 </div>
-                <div className="w-full bg-black/40 rounded-full h-1.5 overflow-hidden">
+                <div className="w-full bg-border rounded-full h-1.5 overflow-hidden">
                   <div
                     className={`h-full rounded-full ${
                       (quickLookFile.dr_score || 12) >= 12
-                        ? "bg-emerald-400"
+                        ? "bg-emerald-500"
                         : (quickLookFile.dr_score || 12) >= 9
-                        ? "bg-amber-400"
-                        : "bg-red-400"
+                        ? "bg-amber-500"
+                        : "bg-red-500"
                     }`}
                     style={{ width: `${Math.min(100, ((quickLookFile.dr_score || 12) / 20) * 100)}%` }}
                   />
@@ -1901,54 +1916,55 @@ export default function FilesPage() {
 
               {/* Technical Specs Grid (6 Audiophile Dimensions) */}
               <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
-                <div className="p-2 rounded-lg bg-card/60 border border-border">
-                  <div className="text-textSecondary text-[10px]">Format & Codec</div>
-                  <div className="text-white font-semibold">{quickLookFile.format || "WAV"} ({quickLookFile.bit_depth || 16}-Bit)</div>
+                <div className="p-2 rounded-lg bg-background border border-border">
+                  <div className="text-textSecondary text-[11px]">Format &amp; Codec</div>
+                  <div className="text-textPrimary font-semibold">{quickLookFile.format || "WAV"} ({quickLookFile.bit_depth || 16}-Bit)</div>
                 </div>
-                <div className="p-2 rounded-lg bg-card/60 border border-border">
-                  <div className="text-textSecondary text-[10px]">Sample Rate</div>
-                  <div className="text-white font-semibold">
+                <div className="p-2 rounded-lg bg-background border border-border">
+                  <div className="text-textSecondary text-[11px]">Sample Rate</div>
+                  <div className="text-textPrimary font-semibold">
                     {(quickLookFile.sample_rate || 44100) >= 1000000
                       ? `${((quickLookFile.sample_rate || 2822400) / 1000000).toFixed(2)} MHz`
                       : `${((quickLookFile.sample_rate || 44100) / 1000).toFixed(1)} kHz`}
                   </div>
                 </div>
-                <div className="p-2 rounded-lg bg-card/60 border border-border">
-                  <div className="text-textSecondary text-[10px]">Duration</div>
-                  <div className="text-white font-semibold">{formatDuration(quickLookFile.duration)}</div>
+                <div className="p-2 rounded-lg bg-background border border-border">
+                  <div className="text-textSecondary text-[11px]">Duration</div>
+                  <div className="text-textPrimary font-semibold">{formatDuration(quickLookFile.duration)}</div>
                 </div>
-                <div className="p-2 rounded-lg bg-card/60 border border-border">
-                  <div className="text-textSecondary text-[10px]">File Size</div>
-                  <div className="text-white font-semibold">{formatSize(quickLookFile.size_bytes)}</div>
+                <div className="p-2 rounded-lg bg-background border border-border">
+                  <div className="text-textSecondary text-[11px]">File Size</div>
+                  <div className="text-textPrimary font-semibold">{formatSize(quickLookFile.size_bytes)}</div>
                 </div>
-                <div className="p-2 rounded-lg bg-card/60 border border-border">
-                  <div className="text-textSecondary text-[10px]">Channels</div>
-                  <div className="text-white font-semibold">{quickLookFile.channels || 2} ch (Stereo)</div>
+                <div className="p-2 rounded-lg bg-background border border-border">
+                  <div className="text-textSecondary text-[11px]">Channels</div>
+                  <div className="text-textPrimary font-semibold">{quickLookFile.channels || 2} ch (Stereo)</div>
                 </div>
-                <div className="p-2 rounded-lg bg-card/60 border border-border">
-                  <div className="text-textSecondary text-[10px]">Track #</div>
-                  <div className="text-white font-semibold">#{quickLookFile.track_number || 1}</div>
+                <div className="p-2 rounded-lg bg-background border border-border">
+                  <div className="text-textSecondary text-[11px]">Track #</div>
+                  <div className="text-textPrimary font-semibold">#{quickLookFile.track_number || 1}</div>
                 </div>
               </div>
 
               {/* Physical File Path with 1-Click Copy */}
-              <div className="p-2.5 rounded-xl bg-card border border-border/80 space-y-1">
+              <div className="p-2.5 rounded-xl bg-background border border-border space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase font-mono text-textSecondary tracking-wider">Physical Path</span>
+                  <span className="text-[11px] uppercase font-mono text-textSecondary tracking-wider">Physical Path</span>
                   <button
+                    type="button"
                     onClick={() => {
                       navigator.clipboard.writeText(quickLookFile.path);
                       setPathCopied(true);
                       setTimeout(() => setPathCopied(false), 2000);
                       showNotification("Path copied to clipboard");
                     }}
-                    className="text-[10px] font-mono text-primary hover:underline flex items-center space-x-1 cursor-pointer"
+                    className="text-[11px] font-mono text-primary hover:underline flex items-center space-x-1 cursor-pointer"
                   >
                     <Copy className="w-3 h-3" />
                     <span>{pathCopied ? "Copied!" : "Copy"}</span>
                   </button>
                 </div>
-                <div className="text-[11px] font-mono text-textSecondary break-all select-all leading-tight bg-black/40 p-2 rounded-lg border border-border/40">
+                <div className="text-[11px] font-mono text-textSecondary break-all select-all leading-tight bg-card p-2 rounded-lg border border-border/60">
                   {quickLookFile.path}
                 </div>
               </div>
@@ -1956,8 +1972,9 @@ export default function FilesPage() {
               {/* Quick Action Buttons */}
               <div className="space-y-2 pt-2">
                 <button
+                  type="button"
                   onClick={() => handlePlayDirect(quickLookFile)}
-                  className="w-full flex items-center justify-center space-x-2 py-2.5 rounded-xl bg-primary text-black font-bold text-xs shadow-lg hover:bg-primary/90 transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] flex items-center justify-center space-x-2 py-2.5 rounded-full bg-primary text-onPrimary font-semibold text-xs shadow-lg hover:opacity-90 transition-opacity cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   <span>Play Bit-Perfect</span>
@@ -2021,13 +2038,14 @@ export default function FilesPage() {
       ) : viewMode === "list" ? (
         /* Entries List Table */
         <div
-          className="bg-surface border border-border rounded-xl overflow-hidden shadow-lg"
+          className="apple-grouped-card overflow-hidden"
           onContextMenu={(e) => handleContextMenu(e, "background", undefined, "left")}
         >
         {/* Table Header */}
-        <div className="p-3 border-b border-border bg-card/40 text-xs font-semibold text-textSecondary uppercase tracking-wider flex items-center justify-between">
+        <div className="p-3.5 border-b border-border bg-card text-xs font-semibold text-textSecondary uppercase tracking-wider flex items-center justify-between">
           <div className="flex items-center space-x-3 flex-1 min-w-0">
             <button
+              type="button"
               onClick={toggleSelectAll}
               className="text-textSecondary hover:text-primary transition-colors cursor-pointer"
               title="Select / Deselect all"
@@ -2039,6 +2057,7 @@ export default function FilesPage() {
               )}
             </button>
             <button
+              type="button"
               onClick={() => {
                 if (sortField === "name") setSortAsc(!sortAsc);
                 else {
@@ -2046,7 +2065,7 @@ export default function FilesPage() {
                   setSortAsc(true);
                 }
               }}
-              className="hover:text-white transition-colors cursor-pointer flex items-center space-x-1"
+              className="hover:text-textPrimary transition-colors cursor-pointer flex items-center space-x-1"
             >
               <span>File / Folder Name</span>
               {sortField === "name" && <span>{sortAsc ? "▲" : "▼"}</span>}
@@ -2055,6 +2074,7 @@ export default function FilesPage() {
 
           <div className="flex items-center space-x-6 text-right">
             <button
+              type="button"
               onClick={() => {
                 if (sortField === "date") setSortAsc(!sortAsc);
                 else {
@@ -2062,13 +2082,14 @@ export default function FilesPage() {
                   setSortAsc(false);
                 }
               }}
-              className="hidden md:inline hover:text-white transition-colors cursor-pointer"
+              className="hidden md:inline hover:text-textPrimary transition-colors cursor-pointer"
             >
               <span>Modified</span>
               {sortField === "date" && <span>{sortAsc ? "▲" : "▼"}</span>}
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 if (sortField === "size") setSortAsc(!sortAsc);
                 else {
@@ -2076,7 +2097,7 @@ export default function FilesPage() {
                   setSortAsc(false);
                 }
               }}
-              className="hover:text-white transition-colors cursor-pointer"
+              className="hover:text-textPrimary transition-colors cursor-pointer"
             >
               <span>Size / Actions</span>
               {sortField === "size" && <span>{sortAsc ? "▲" : "▼"}</span>}
@@ -2245,8 +2266,9 @@ export default function FilesPage() {
                       {/* Vorbis/FLAC Header Inspector */}
                       {entry.format && (
                         <button
+                          type="button"
                           onClick={() => setInspectEntry(entry)}
-                          className="p-1.5 rounded hover:bg-card text-textSecondary hover:text-white transition-colors cursor-pointer"
+                          className="p-1.5 rounded hover:bg-card text-textSecondary hover:text-textPrimary transition-colors cursor-pointer"
                           title="Inspect Vorbis & Technical Audio Headers"
                         >
                           <Info className="w-3.5 h-3.5" />
@@ -2267,11 +2289,12 @@ export default function FilesPage() {
 
                       {/* Rename */}
                       <button
+                        type="button"
                         onClick={() => {
                           setRenameEntry(entry);
                           setRenameNewName(entry.name);
                         }}
-                        className="p-1.5 rounded hover:bg-card text-textSecondary hover:text-amber-400 transition-colors cursor-pointer"
+                        className="p-1.5 rounded hover:bg-card text-textSecondary hover:text-amber-500 transition-colors cursor-pointer"
                         title="Rename"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -2279,6 +2302,7 @@ export default function FilesPage() {
 
                       {/* Move / Transfer */}
                       <button
+                        type="button"
                         onClick={() => {
                           setSelectedFile(entry);
                           setTargetDest(`${currentPath}/${entry.name}`);
@@ -2291,8 +2315,9 @@ export default function FilesPage() {
 
                       {/* Delete */}
                       <button
+                        type="button"
                         onClick={() => setDeleteConfirmPaths([entry.path])}
-                        className="p-1.5 rounded hover:bg-card text-textSecondary hover:text-red-400 transition-colors cursor-pointer"
+                        className="p-1.5 rounded hover:bg-card text-textSecondary hover:text-red-500 transition-colors cursor-pointer"
                         title="Delete"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -2301,12 +2326,14 @@ export default function FilesPage() {
 
                     {/* Mobile More Options Button */}
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         setMobileActionEntry(entry);
                         setMobileActionMenuOpen(true);
                       }}
-                      className="md:hidden p-1.5 -mr-1 rounded-lg text-textSecondary hover:text-white active:bg-cardHover transition-colors cursor-pointer"
+                      aria-label="File actions"
+                      className="md:hidden w-10 h-10 flex items-center justify-center -mr-1 rounded-full text-textSecondary hover:text-textPrimary active:bg-cardHover transition-colors cursor-pointer"
                       title="File actions"
                     >
                       <MoreVertical className="w-4 h-4" />
@@ -2322,7 +2349,7 @@ export default function FilesPage() {
       /* Dual-Pane Split View (Total Commander / ForkLift Style) */
       <div className="space-y-4">
         {/* Split Mode Central Action Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-surface border border-border/80 p-3 rounded-xl shadow-lg text-xs font-mono">
+        <div className="flex flex-wrap items-center justify-between gap-3 apple-grouped-card p-3 text-xs font-mono">
           <div className="flex items-center space-x-2">
             <span className="text-textSecondary">Active Focus:</span>
             <button
@@ -2380,6 +2407,7 @@ export default function FilesPage() {
             <div className="h-4 w-[1px] bg-border mx-1 hidden sm:block" />
 
             <button
+              type="button"
               onClick={() => {
                 if (activePane === "left") {
                   loadPaneBDirectory(currentPath);
@@ -2388,7 +2416,7 @@ export default function FilesPage() {
                 }
                 showNotification("Synchronized both panes to the same folder");
               }}
-              className="px-2.5 py-1.5 rounded-lg bg-card hover:bg-cardHover text-textSecondary hover:text-white border border-border transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-full bg-background hover:bg-cardHover text-textSecondary hover:text-textPrimary border border-border transition-colors cursor-pointer"
               title="Sync both panes to the active folder"
             >
               Sync Panes
@@ -2401,10 +2429,10 @@ export default function FilesPage() {
           {/* ======================= PANE A (LEFT) ======================= */}
           <div
             onClick={() => setActivePane("left")}
-            className={`flex flex-col bg-surface border rounded-xl overflow-hidden shadow-xl transition-all min-h-[580px] ${
+            className={`flex flex-col apple-grouped-card overflow-hidden transition-all min-h-[580px] ${
               activePane === "left"
                 ? "border-primary ring-1 ring-primary/40 shadow-primary/5"
-                : "border-border opacity-90 hover:opacity-100"
+                : "border-border opacity-95 hover:opacity-100"
             }`}
             onContextMenu={(e) => handleContextMenu(e, "background", undefined, "left")}
             onDragOver={(e) => {
@@ -2440,37 +2468,39 @@ export default function FilesPage() {
             }}
           >
             {/* Left Pane Header */}
-            <div className="p-3 border-b border-border bg-card/60 flex flex-wrap items-center justify-between gap-2">
+            <div className="p-3 border-b border-border bg-card flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center space-x-2">
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/20 text-primary border border-primary/30">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/15 text-primary border border-primary/30">
                   PANE A
                 </span>
                 <span className="text-xs font-bold text-textPrimary truncate max-w-[140px]" title={currentPath}>
                   {currentPath.split("/").filter(Boolean).pop() || "Root"}
                 </span>
-                <span className="text-[10px] font-mono text-textSecondary">({filteredEntries.length})</span>
+                <span className="text-[11px] font-mono text-textSecondary">({filteredEntries.length})</span>
               </div>
 
               {/* Path Breadcrumbs for Left Pane */}
               <div className="flex items-center space-x-1 text-[11px] font-mono overflow-x-auto max-w-[280px] scrollbar-none">
                 {parentPath && (
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       loadDirectory(parentPath);
                     }}
-                    className="p-1 rounded bg-card hover:text-primary transition-colors cursor-pointer"
+                    className="p-1 rounded bg-background hover:text-primary transition-colors cursor-pointer"
                     title="Parent folder"
                   >
                     <ArrowLeft className="w-3 h-3" />
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     loadDirectory();
                   }}
-                  className="px-1.5 py-0.5 rounded bg-card hover:bg-cardHover text-primary transition-colors cursor-pointer"
+                  className="px-1.5 py-0.5 rounded bg-background hover:bg-cardHover text-primary transition-colors cursor-pointer"
                 >
                   Root
                 </button>
@@ -2478,11 +2508,12 @@ export default function FilesPage() {
                   <React.Fragment key={crumb.path}>
                     <span className="text-textSecondary/40">/</span>
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         loadDirectory(crumb.path);
                       }}
-                      className="px-1 py-0.5 rounded hover:bg-card text-textSecondary hover:text-white truncate max-w-[90px]"
+                      className="px-1 py-0.5 rounded hover:bg-background text-textSecondary hover:text-textPrimary truncate max-w-[90px]"
                     >
                       {crumb.label}
                     </button>
@@ -2492,11 +2523,12 @@ export default function FilesPage() {
 
               {/* Reload button */}
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   loadDirectory(currentPath);
                 }}
-                className="p-1.5 rounded hover:bg-card text-textSecondary hover:text-white transition-colors cursor-pointer"
+                className="p-1.5 rounded hover:bg-background text-textSecondary hover:text-textPrimary transition-colors cursor-pointer"
                 title="Reload Pane A"
               >
                 <RotateCw className="w-3.5 h-3.5" />
@@ -2504,7 +2536,7 @@ export default function FilesPage() {
             </div>
 
             {/* Left Pane Search Bar */}
-            <div className="p-2 border-b border-border/60 bg-card/20 flex items-center space-x-2">
+            <div className="p-2 border-b border-border/60 bg-background/50 flex items-center space-x-2">
               <div className="relative flex-1">
                 <Search className="w-3 h-3 text-textSecondary absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -2512,12 +2544,13 @@ export default function FilesPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter Left Pane..."
-                  className="w-full bg-card border border-border/80 rounded-md pl-7 pr-6 py-1 text-xs text-textPrimary placeholder:text-textSecondary/50 font-mono focus:outline-none focus:border-primary"
+                  className="w-full bg-background border border-border rounded-md pl-7 pr-6 py-1 text-xs text-textPrimary placeholder:text-textSecondary/60 font-mono focus:outline-none focus:border-primary"
                 />
                 {searchQuery && (
                   <button
+                    type="button"
                     onClick={() => setSearchQuery("")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-textSecondary hover:text-white"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-textSecondary hover:text-textPrimary"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -2584,8 +2617,8 @@ export default function FilesPage() {
                           : ""
                       } ${
                         isSelected
-                          ? "bg-primary/15 text-white font-medium"
-                          : "text-textPrimary hover:bg-card/60"
+                          ? "bg-primary/15 text-textPrimary font-semibold"
+                          : "text-textPrimary hover:bg-cardHover"
                       }`}
                     >
                       <div className="flex items-center space-x-2.5 truncate min-w-0 flex-1 pr-2">
@@ -2601,9 +2634,9 @@ export default function FilesPage() {
                         </button>
 
                         {entry.is_dir ? (
-                          <Folder className="w-4 h-4 text-sky-400 flex-shrink-0" />
+                          <Folder className="w-4 h-4 text-sky-500 flex-shrink-0" />
                         ) : entry.format ? (
-                          <FileAudio className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                          <FileAudio className="w-4 h-4 text-emerald-500 flex-shrink-0" />
                         ) : (
                           <File className="w-4 h-4 text-textSecondary flex-shrink-0" />
                         )}
@@ -2617,7 +2650,7 @@ export default function FilesPage() {
 
                       <div className="flex items-center space-x-2 flex-shrink-0 font-mono text-[11px] text-textSecondary">
                         {entry.dr_score ? (
-                          <span className="px-1 py-0.2 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                          <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
                             DR{entry.dr_score}
                           </span>
                         ) : null}
@@ -2633,10 +2666,10 @@ export default function FilesPage() {
           {/* ======================= PANE B (RIGHT) ======================= */}
           <div
             onClick={() => setActivePane("right")}
-            className={`flex flex-col bg-surface border rounded-xl overflow-hidden shadow-xl transition-all min-h-[580px] ${
+            className={`flex flex-col apple-grouped-card overflow-hidden transition-all min-h-[580px] ${
               activePane === "right"
                 ? "border-primary ring-1 ring-primary/40 shadow-primary/5"
-                : "border-border opacity-90 hover:opacity-100"
+                : "border-border opacity-95 hover:opacity-100"
             }`}
             onContextMenu={(e) => handleContextMenu(e, "background", undefined, "right")}
             onDragOver={(e) => {
@@ -2672,37 +2705,39 @@ export default function FilesPage() {
             }}
           >
             {/* Right Pane Header */}
-            <div className="p-3 border-b border-border bg-card/60 flex flex-wrap items-center justify-between gap-2">
+            <div className="p-3 border-b border-border bg-card flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center space-x-2">
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-500/20 text-sky-400 border border-sky-500/30">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-500 border border-sky-500/30">
                   PANE B
                 </span>
                 <span className="text-xs font-bold text-textPrimary truncate max-w-[140px]" title={paneBPath}>
                   {paneBPath.split("/").filter(Boolean).pop() || "Root"}
                 </span>
-                <span className="text-[10px] font-mono text-textSecondary">({paneBFilteredEntries.length})</span>
+                <span className="text-[11px] font-mono text-textSecondary">({paneBFilteredEntries.length})</span>
               </div>
 
               {/* Path Breadcrumbs for Right Pane */}
               <div className="flex items-center space-x-1 text-[11px] font-mono overflow-x-auto max-w-[280px] scrollbar-none">
                 {paneBParentPath && (
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       loadPaneBDirectory(paneBParentPath);
                     }}
-                    className="p-1 rounded bg-card hover:text-primary transition-colors cursor-pointer"
+                    className="p-1 rounded bg-background hover:text-primary transition-colors cursor-pointer"
                     title="Parent folder"
                   >
                     <ArrowLeft className="w-3 h-3" />
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     loadPaneBDirectory();
                   }}
-                  className="px-1.5 py-0.5 rounded bg-card hover:bg-cardHover text-primary transition-colors cursor-pointer"
+                  className="px-1.5 py-0.5 rounded bg-background hover:bg-cardHover text-primary transition-colors cursor-pointer"
                 >
                   Root
                 </button>
@@ -2710,11 +2745,12 @@ export default function FilesPage() {
                   <React.Fragment key={crumb.path}>
                     <span className="text-textSecondary/40">/</span>
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         loadPaneBDirectory(crumb.path);
                       }}
-                      className="px-1 py-0.5 rounded hover:bg-card text-textSecondary hover:text-white truncate max-w-[90px]"
+                      className="px-1 py-0.5 rounded hover:bg-background text-textSecondary hover:text-textPrimary truncate max-w-[90px]"
                     >
                       {crumb.label}
                     </button>
@@ -2724,11 +2760,12 @@ export default function FilesPage() {
 
               {/* Reload button */}
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   loadPaneBDirectory(paneBPath);
                 }}
-                className="p-1.5 rounded hover:bg-card text-textSecondary hover:text-white transition-colors cursor-pointer"
+                className="p-1.5 rounded hover:bg-background text-textSecondary hover:text-textPrimary transition-colors cursor-pointer"
                 title="Reload Pane B"
               >
                 <RotateCw className="w-3.5 h-3.5" />
@@ -2816,8 +2853,8 @@ export default function FilesPage() {
                           : ""
                       } ${
                         isSelected
-                          ? "bg-primary/15 text-white font-medium"
-                          : "text-textPrimary hover:bg-card/60"
+                          ? "bg-primary/15 text-textPrimary font-semibold"
+                          : "text-textPrimary hover:bg-cardHover"
                       }`}
                     >
                       <div className="flex items-center space-x-2.5 truncate min-w-0 flex-1 pr-2">
@@ -2833,9 +2870,9 @@ export default function FilesPage() {
                         </button>
 
                         {entry.is_dir ? (
-                          <Folder className="w-4 h-4 text-sky-400 flex-shrink-0" />
+                          <Folder className="w-4 h-4 text-sky-500 flex-shrink-0" />
                         ) : entry.format ? (
-                          <FileAudio className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                          <FileAudio className="w-4 h-4 text-emerald-500 flex-shrink-0" />
                         ) : (
                           <File className="w-4 h-4 text-textSecondary flex-shrink-0" />
                         )}
@@ -2849,7 +2886,7 @@ export default function FilesPage() {
 
                       <div className="flex items-center space-x-2 flex-shrink-0 font-mono text-[11px] text-textSecondary">
                         {entry.dr_score ? (
-                          <span className="px-1 py-0.2 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                          <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
                             DR{entry.dr_score}
                           </span>
                         ) : null}
@@ -2868,7 +2905,7 @@ export default function FilesPage() {
       {/* Floating Multi-Select Action Bar */}
       {selectedPaths.size > 0 && (
         <div
-          className={`fixed left-1/2 -translate-x-1/2 z-50 bg-surface/95 backdrop-blur-md border border-primary/40 rounded-2xl shadow-2xl px-3.5 py-2 md:px-5 md:py-3 flex items-center space-x-2 md:space-x-4 max-w-[calc(100vw-1.5rem)] overflow-x-auto no-scrollbar animate-in slide-in-from-bottom-5 transition-all duration-200 ${
+          className={`fixed left-1/2 -translate-x-1/2 z-50 liquid-glass-elevated border border-primary/40 rounded-full shadow-2xl px-4 py-2 md:px-5 md:py-2.5 flex items-center space-x-2 md:space-x-3 max-w-[calc(100vw-1.5rem)] overflow-x-auto no-scrollbar animate-in slide-in-from-bottom-5 transition-all duration-200 ${
             Boolean(currentTrack)
               ? clipboard
                 ? "bottom-[180px] md:bottom-[152px]"
@@ -2887,6 +2924,7 @@ export default function FilesPage() {
 
           {/* Play Selected */}
           <button
+            type="button"
             onClick={() => {
               const tracks = getAudioTracks(selectedEntries);
               if (tracks.length === 0) {
@@ -2896,7 +2934,7 @@ export default function FilesPage() {
               playTrack(tracks[0], tracks);
               showNotification(`Playing ${tracks.length} selected tracks`);
             }}
-            className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-primary text-black text-xs font-bold transition-transform hover:scale-105 cursor-pointer flex-shrink-0"
+            className="min-h-[36px] flex items-center space-x-1 px-3.5 py-1.5 rounded-full bg-primary text-onPrimary text-xs font-semibold transition-transform hover:scale-105 cursor-pointer flex-shrink-0"
           >
             <Play className="w-3 h-3 fill-current" />
             <span>Play</span>
@@ -2904,6 +2942,7 @@ export default function FilesPage() {
 
           {/* Queue Selected */}
           <button
+            type="button"
             onClick={() => {
               const tracks = getAudioTracks(selectedEntries);
               if (tracks.length === 0) {
@@ -2913,7 +2952,7 @@ export default function FilesPage() {
               addAllToQueue(tracks);
               showNotification(`Added ${tracks.length} tracks to queue`);
             }}
-            className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-card hover:bg-cardHover text-textPrimary text-xs font-medium border border-border cursor-pointer flex-shrink-0"
+            className="min-h-[36px] flex items-center space-x-1 px-3.5 py-1.5 rounded-full bg-card hover:bg-cardHover text-textPrimary text-xs font-medium border border-border cursor-pointer flex-shrink-0"
           >
             <ListPlus className="w-3.5 h-3.5" />
             <span>Queue</span>
@@ -2921,54 +2960,58 @@ export default function FilesPage() {
 
           {/* Cut Selected */}
           <button
+            type="button"
             onClick={() =>
               handleCut(activePane === "left" ? selectedEntries : paneBSelectedEntries)
             }
-            className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-card hover:bg-cardHover text-amber-300 border border-amber-500/30 text-xs font-medium cursor-pointer flex-shrink-0"
+            className="min-h-[36px] flex items-center space-x-1 px-3.5 py-1.5 rounded-full bg-card hover:bg-cardHover text-amber-500 border border-amber-500/30 text-xs font-medium cursor-pointer flex-shrink-0"
             title="Cut selected items (Ctrl+X)"
           >
-            <Scissors className="w-3.5 h-3.5 text-amber-400" />
+            <Scissors className="w-3.5 h-3.5 text-amber-500" />
             <span>Cut</span>
           </button>
 
           {/* Copy Selected */}
           <button
+            type="button"
             onClick={() =>
               handleCopy(activePane === "left" ? selectedEntries : paneBSelectedEntries)
             }
-            className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-card hover:bg-cardHover text-sky-300 border border-sky-500/30 text-xs font-medium cursor-pointer flex-shrink-0"
+            className="min-h-[36px] flex items-center space-x-1 px-3.5 py-1.5 rounded-full bg-card hover:bg-cardHover text-sky-500 border border-sky-500/30 text-xs font-medium cursor-pointer flex-shrink-0"
             title="Copy selected items (Ctrl+C)"
           >
-            <Copy className="w-3.5 h-3.5 text-sky-400" />
+            <Copy className="w-3.5 h-3.5 text-sky-500" />
             <span>Copy</span>
           </button>
 
           {viewMode === "split" && (
             <>
               <button
+                type="button"
                 onClick={() =>
                   handleCrossPaneTransfer(
                     "copy",
                     activePane === "left" ? "toRight" : "toLeft"
                   )
                 }
-                className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-card hover:bg-cardHover text-sky-300 border border-sky-500/30 text-xs font-medium cursor-pointer flex-shrink-0"
+                className="min-h-[36px] flex items-center space-x-1 px-3.5 py-1.5 rounded-full bg-card hover:bg-cardHover text-sky-500 border border-sky-500/30 text-xs font-medium cursor-pointer flex-shrink-0"
                 title={`Copy to ${activePane === "left" ? "Right" : "Left"} Pane`}
               >
-                <ArrowRightLeft className="w-3.5 h-3.5 text-sky-400" />
+                <ArrowRightLeft className="w-3.5 h-3.5 text-sky-500" />
                 <span>To {activePane === "left" ? "Right" : "Left"}</span>
               </button>
               <button
+                type="button"
                 onClick={() =>
                   handleCrossPaneTransfer(
                     "cut",
                     activePane === "left" ? "toRight" : "toLeft"
                   )
                 }
-                className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-card hover:bg-cardHover text-amber-300 border border-amber-500/30 text-xs font-medium cursor-pointer flex-shrink-0"
+                className="min-h-[36px] flex items-center space-x-1 px-3.5 py-1.5 rounded-full bg-card hover:bg-cardHover text-amber-500 border border-amber-500/30 text-xs font-medium cursor-pointer flex-shrink-0"
                 title={`Move to ${activePane === "left" ? "Right" : "Left"} Pane`}
               >
-                <ArrowRightLeft className="w-3.5 h-3.5 text-amber-400" />
+                <ArrowRightLeft className="w-3.5 h-3.5 text-amber-500" />
                 <span>Move</span>
               </button>
             </>
@@ -2976,8 +3019,9 @@ export default function FilesPage() {
 
           {/* Batch Delete */}
           <button
+            type="button"
             onClick={() => setDeleteConfirmPaths(Array.from(selectedPaths))}
-            className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30 text-xs font-semibold cursor-pointer flex-shrink-0"
+            className="min-h-[36px] flex items-center space-x-1 px-3.5 py-1.5 rounded-full bg-red-500/15 hover:bg-red-500/25 text-red-500 border border-red-500/30 text-xs font-semibold cursor-pointer flex-shrink-0"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Delete</span>
@@ -2985,11 +3029,12 @@ export default function FilesPage() {
 
           {/* Deselect All */}
           <button
+            type="button"
             onClick={() => {
               if (activePane === "left") setSelectedPaths(new Set());
               else setPaneBSelectedPaths(new Set());
             }}
-            className="p-1 rounded-lg hover:bg-card text-textSecondary hover:text-white flex-shrink-0"
+            className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-card text-textSecondary hover:text-textPrimary flex-shrink-0 cursor-pointer"
             title="Clear selection"
           >
             <X className="w-4 h-4" />
@@ -3000,7 +3045,7 @@ export default function FilesPage() {
       {/* Floating Clipboard Dock */}
       {clipboard && (
         <div
-          className={`fixed left-1/2 -translate-x-1/2 z-50 bg-surface/95 backdrop-blur-xl border border-primary/50 px-4 py-2 rounded-2xl shadow-2xl flex items-center space-x-3 text-xs font-mono max-w-[calc(100vw-1.5rem)] overflow-x-auto no-scrollbar animate-in slide-in-from-bottom-3 transition-all duration-200 ${
+          className={`fixed left-1/2 -translate-x-1/2 z-50 liquid-glass-elevated border border-primary/50 px-4 py-2 rounded-full shadow-2xl flex items-center space-x-3 text-xs font-mono max-w-[calc(100vw-1.5rem)] overflow-x-auto no-scrollbar animate-in slide-in-from-bottom-3 transition-all duration-200 ${
             Boolean(currentTrack)
               ? "bottom-[128px] md:bottom-[92px]"
               : "bottom-20 md:bottom-6"
@@ -3008,13 +3053,13 @@ export default function FilesPage() {
         >
           <div className="flex items-center space-x-2">
             {clipboard.action === "cut" ? (
-              <Scissors className="w-4 h-4 text-amber-400 animate-pulse" />
+              <Scissors className="w-4 h-4 text-amber-500 animate-pulse" />
             ) : (
-              <Copy className="w-4 h-4 text-sky-400 animate-pulse" />
+              <Copy className="w-4 h-4 text-sky-500 animate-pulse" />
             )}
             <span>
               <span className="font-bold text-primary capitalize">{clipboard.action}</span>:{" "}
-              <span className="text-white font-semibold">
+              <span className="text-textPrimary font-semibold">
                 {clipboard.paths.length} item{clipboard.paths.length > 1 ? "s" : ""}
               </span>
             </span>
@@ -3023,8 +3068,9 @@ export default function FilesPage() {
           <div className="h-4 w-[1px] bg-border" />
 
           <button
+            type="button"
             onClick={() => handlePaste()}
-            className="flex items-center space-x-1.5 px-3 py-1 rounded-lg bg-primary hover:bg-primary/90 text-black font-bold transition-all cursor-pointer shadow-md"
+            className="min-h-[36px] flex items-center space-x-1.5 px-3.5 py-1 rounded-full bg-primary hover:opacity-90 text-onPrimary font-semibold transition-all cursor-pointer shadow-md"
             title="Paste items into currently active folder (Ctrl+V)"
           >
             <ClipboardPaste className="w-3.5 h-3.5" />
@@ -3032,8 +3078,9 @@ export default function FilesPage() {
           </button>
 
           <button
+            type="button"
             onClick={() => setClipboard(null)}
-            className="p-1 rounded-lg hover:bg-card text-textSecondary hover:text-white transition-colors cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-card text-textSecondary hover:text-textPrimary transition-colors cursor-pointer"
             title="Clear clipboard (Esc)"
           >
             <X className="w-3.5 h-3.5" />
@@ -3043,19 +3090,20 @@ export default function FilesPage() {
 
       {/* New Folder Modal */}
       {newFolderOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-150">
-          <div className="bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-in fade-in duration-150">
+          <div className="liquid-glass-elevated border border-border rounded-3xl w-full max-w-md shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center space-x-2">
                 <FolderPlus className="w-5 h-5 text-primary" />
                 <h3 className="text-base font-bold text-textPrimary">Create New Folder</h3>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setNewFolderOpen(false);
                   setNewFolderName("");
                 }}
-                className="p-1.5 rounded-lg hover:bg-card text-textSecondary hover:text-white"
+                className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-cardHover text-textSecondary hover:text-textPrimary cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3072,27 +3120,29 @@ export default function FilesPage() {
                 }}
                 autoFocus
                 placeholder="e.g. Pink Floyd - The Dark Side of the Moon [FLAC 24-96]"
-                className="w-full bg-card border border-border rounded-xl p-2.5 text-xs text-textPrimary font-mono focus:outline-none focus:border-primary"
+                className="w-full min-h-[44px] bg-background border border-border rounded-xl p-3 text-xs text-textPrimary font-mono focus:outline-none focus:border-primary"
               />
-              <p className="text-[11px] text-textSecondary/70 font-mono">
+              <p className="text-[11px] text-textSecondary/80 font-mono">
                 Location: <span className="text-textSecondary">{currentPath}</span>
               </p>
             </div>
 
             <div className="flex items-center justify-end space-x-2 pt-2">
               <button
+                type="button"
                 onClick={() => {
                   setNewFolderOpen(false);
                   setNewFolderName("");
                 }}
-                className="px-4 py-2 rounded-xl text-xs text-textSecondary hover:text-white"
+                className="min-h-[44px] px-4 py-2 rounded-full text-xs text-textSecondary hover:text-textPrimary cursor-pointer"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleCreateFolder}
                 disabled={!newFolderName.trim()}
-                className="px-4 py-2 rounded-xl bg-primary text-black font-bold text-xs shadow-md disabled:opacity-50 cursor-pointer"
+                className="min-h-[44px] px-5 py-2 rounded-full bg-primary text-onPrimary font-semibold text-xs shadow-md disabled:opacity-50 cursor-pointer"
               >
                 Create Folder
               </button>
@@ -3103,18 +3153,19 @@ export default function FilesPage() {
 
       {/* Rename Modal */}
       {renameEntry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-150">
-          <div className="bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-in fade-in duration-150">
+          <div className="liquid-glass-elevated border border-border rounded-3xl w-full max-w-md shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center space-x-2">
-                <Pencil className="w-5 h-5 text-amber-400" />
+                <Pencil className="w-5 h-5 text-amber-500" />
                 <h3 className="text-base font-bold text-textPrimary">
                   Rename {renameEntry.is_dir ? "Folder" : "File"}
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setRenameEntry(null)}
-                className="p-1.5 rounded-lg hover:bg-card text-textSecondary hover:text-white"
+                className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-cardHover text-textSecondary hover:text-textPrimary cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3130,21 +3181,23 @@ export default function FilesPage() {
                   if (e.key === "Enter") handleRename();
                 }}
                 autoFocus
-                className="w-full bg-card border border-border rounded-xl p-2.5 text-xs text-textPrimary font-mono focus:outline-none focus:border-primary"
+                className="w-full min-h-[44px] bg-background border border-border rounded-xl p-3 text-xs text-textPrimary font-mono focus:outline-none focus:border-primary"
               />
             </div>
 
             <div className="flex items-center justify-end space-x-2 pt-2">
               <button
+                type="button"
                 onClick={() => setRenameEntry(null)}
-                className="px-4 py-2 rounded-xl text-xs text-textSecondary hover:text-white"
+                className="min-h-[44px] px-4 py-2 rounded-full text-xs text-textSecondary hover:text-textPrimary cursor-pointer"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleRename}
                 disabled={!renameNewName.trim() || renameNewName === renameEntry.name}
-                className="px-4 py-2 rounded-xl bg-primary text-black font-bold text-xs shadow-md disabled:opacity-50 cursor-pointer"
+                className="min-h-[44px] px-5 py-2 rounded-full bg-primary text-onPrimary font-semibold text-xs shadow-md disabled:opacity-50 cursor-pointer"
               >
                 Save Changes
               </button>
@@ -3155,21 +3208,21 @@ export default function FilesPage() {
 
       {/* Confirm Delete Modal */}
       {deleteConfirmPaths && deleteConfirmPaths.length > 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-150">
-          <div className="bg-surface border border-red-500/40 rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-in fade-in duration-150">
+          <div className="liquid-glass-elevated border border-red-500/40 rounded-3xl w-full max-w-md shadow-2xl p-6 space-y-4">
             <div className="flex items-center space-x-2 border-b border-border pb-3">
-              <Trash2 className="w-5 h-5 text-red-400" />
+              <Trash2 className="w-5 h-5 text-red-500" />
               <h3 className="text-base font-bold text-textPrimary">Confirm Deletion</h3>
             </div>
 
             <p className="text-xs text-textSecondary">
               Are you sure you want to permanently delete the following{" "}
-              <span className="text-white font-bold">{deleteConfirmPaths.length}</span> item(s) from your Synology NAS?
+              <span className="text-textPrimary font-bold">{deleteConfirmPaths.length}</span> item(s) from your Synology NAS?
             </p>
 
-            <div className="max-h-40 overflow-y-auto space-y-1 bg-card/60 p-2.5 rounded-xl border border-border text-xs font-mono">
+            <div className="max-h-40 overflow-y-auto space-y-1 bg-background/80 p-2.5 rounded-xl border border-border text-xs font-mono">
               {deleteConfirmPaths.map((p) => (
-                <div key={p} className="truncate text-red-300">
+                <div key={p} className="truncate text-red-500">
                   {p.split("/").pop()}
                 </div>
               ))}
@@ -3177,14 +3230,16 @@ export default function FilesPage() {
 
             <div className="flex items-center justify-end space-x-2 pt-2">
               <button
+                type="button"
                 onClick={() => setDeleteConfirmPaths(null)}
-                className="px-4 py-2 rounded-xl text-xs text-textSecondary hover:text-white cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-full text-xs text-textSecondary hover:text-textPrimary cursor-pointer"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleDelete}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md cursor-pointer transition-colors"
+                className="min-h-[44px] px-5 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white font-semibold text-xs shadow-md cursor-pointer transition-colors"
               >
                 Delete Permanently
               </button>
@@ -3195,73 +3250,74 @@ export default function FilesPage() {
 
       {/* Technical Metadata Inspector Modal */}
       {inspectEntry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-150">
-          <div className="bg-surface border border-border rounded-2xl w-full max-w-lg shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-in fade-in duration-150">
+          <div className="liquid-glass-elevated border border-border rounded-3xl w-full max-w-lg shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center space-x-2">
                 <ShieldCheck className="w-5 h-5 text-primary" />
-                <h3 className="text-base font-bold text-textPrimary">Audio Header & Tag Inspector</h3>
+                <h3 className="text-base font-bold text-textPrimary">Audio Header &amp; Tag Inspector</h3>
               </div>
               <button
+                type="button"
                 onClick={() => setInspectEntry(null)}
-                className="p-1.5 rounded-lg hover:bg-card text-textSecondary hover:text-white"
+                className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-cardHover text-textSecondary hover:text-textPrimary cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-2 text-xs font-mono">
-              <div className="flex justify-between p-2 rounded bg-card/60">
+              <div className="flex justify-between p-2.5 rounded-lg bg-background/80 border border-border/50">
                 <span className="text-textSecondary">File Name:</span>
-                <span className="text-white font-semibold truncate max-w-[280px]">{inspectEntry.name}</span>
+                <span className="text-textPrimary font-semibold truncate max-w-[280px]">{inspectEntry.name}</span>
               </div>
               {inspectEntry.title && (
-                <div className="flex justify-between p-2 rounded bg-card/60">
+                <div className="flex justify-between p-2.5 rounded-lg bg-background/80 border border-border/50">
                   <span className="text-textSecondary">Track Title:</span>
-                  <span className="text-white font-semibold truncate max-w-[280px]">{inspectEntry.title}</span>
+                  <span className="text-textPrimary font-semibold truncate max-w-[280px]">{inspectEntry.title}</span>
                 </div>
               )}
               {inspectEntry.artist && (
-                <div className="flex justify-between p-2 rounded bg-card/60">
+                <div className="flex justify-between p-2.5 rounded-lg bg-background/80 border border-border/50">
                   <span className="text-textSecondary">Artist:</span>
                   <span className="text-primary font-semibold truncate max-w-[280px]">{inspectEntry.artist}</span>
                 </div>
               )}
               {inspectEntry.album && (
-                <div className="flex justify-between p-2 rounded bg-card/60">
+                <div className="flex justify-between p-2.5 rounded-lg bg-background/80 border border-border/50">
                   <span className="text-textSecondary">Album:</span>
-                  <span className="text-white truncate max-w-[280px]">{inspectEntry.album}</span>
+                  <span className="text-textPrimary truncate max-w-[280px]">{inspectEntry.album}</span>
                 </div>
               )}
-              <div className="flex justify-between p-2 rounded bg-card/60">
+              <div className="flex justify-between p-2.5 rounded-lg bg-background/80 border border-border/50">
                 <span className="text-textSecondary">Audio Codec:</span>
                 <span className="text-primary font-bold">{inspectEntry.format || "FLAC"}</span>
               </div>
-              <div className="flex justify-between p-2 rounded bg-card/60">
-                <span className="text-textSecondary">Bit Depth & Sample Rate:</span>
-                <span className="text-emerald-400 font-bold">
+              <div className="flex justify-between p-2.5 rounded-lg bg-background/80 border border-border/50">
+                <span className="text-textSecondary">Bit Depth &amp; Sample Rate:</span>
+                <span className="text-emerald-500 font-bold">
                   {inspectEntry.bit_depth || 24}-bit / {inspectEntry.sample_rate || 96000} Hz
                 </span>
               </div>
-              <div className="flex justify-between p-2 rounded bg-card/60">
+              <div className="flex justify-between p-2.5 rounded-lg bg-background/80 border border-border/50">
                 <span className="text-textSecondary">Channels:</span>
-                <span className="text-white font-semibold">{inspectEntry.channels || 2} (Stereo)</span>
+                <span className="text-textPrimary font-semibold">{inspectEntry.channels || 2} (Stereo)</span>
               </div>
-              <div className="flex justify-between p-2 rounded bg-card/60">
+              <div className="flex justify-between p-2.5 rounded-lg bg-background/80 border border-border/50">
                 <span className="text-textSecondary">Dynamic Range:</span>
-                <span className="text-amber-400 font-bold">DR{inspectEntry.dr_score || 13} (High Fidelity)</span>
+                <span className="text-amber-500 font-bold">DR{inspectEntry.dr_score || 13} (High Fidelity)</span>
               </div>
               {inspectEntry.duration && (
-                <div className="flex justify-between p-2 rounded bg-card/60">
+                <div className="flex justify-between p-2.5 rounded-lg bg-background/80 border border-border/50">
                   <span className="text-textSecondary">Duration:</span>
-                  <span className="text-white font-semibold">{formatDuration(inspectEntry.duration)}</span>
+                  <span className="text-textPrimary font-semibold">{formatDuration(inspectEntry.duration)}</span>
                 </div>
               )}
-              <div className="flex justify-between p-2 rounded bg-card/60">
+              <div className="flex justify-between p-2.5 rounded-lg bg-background/80 border border-border/50">
                 <span className="text-textSecondary">File Size:</span>
-                <span className="text-white font-semibold">{formatSize(inspectEntry.size_bytes)}</span>
+                <span className="text-textPrimary font-semibold">{formatSize(inspectEntry.size_bytes)}</span>
               </div>
-              <div className="flex justify-between p-2 rounded bg-card/60">
+              <div className="flex justify-between p-2.5 rounded-lg bg-background/80 border border-border/50">
                 <span className="text-textSecondary">Full NAS Path:</span>
                 <span className="text-textPrimary truncate max-w-[280px] text-[11px]">{inspectEntry.path}</span>
               </div>
@@ -3269,8 +3325,9 @@ export default function FilesPage() {
 
             <div className="pt-2 flex justify-end">
               <button
+                type="button"
                 onClick={() => setInspectEntry(null)}
-                className="px-4 py-2 bg-primary text-black font-bold text-xs rounded-xl cursor-pointer"
+                className="min-h-[44px] px-5 py-2 bg-primary text-onPrimary font-semibold text-xs rounded-full cursor-pointer"
               >
                 Close Inspector
               </button>
@@ -3281,8 +3338,8 @@ export default function FilesPage() {
 
       {/* Transfer Dialog Modal */}
       {selectedFile && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-150">
-          <div className="bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-in fade-in duration-150">
+          <div className="liquid-glass-elevated border border-border rounded-3xl w-full max-w-md shadow-2xl p-6 space-y-4">
             <h3 className="text-base font-bold text-textPrimary">Transfer File on Synology NAS</h3>
             <p className="text-xs text-textSecondary">
               Moving: <span className="text-primary font-mono">{selectedFile.name}</span>
@@ -3291,19 +3348,21 @@ export default function FilesPage() {
               type="text"
               value={targetDest}
               onChange={(e) => setTargetDest(e.target.value)}
-              className="w-full bg-card border border-border rounded-xl p-2.5 text-xs text-textPrimary font-mono focus:outline-none focus:border-primary"
+              className="w-full min-h-[44px] bg-background border border-border rounded-xl p-3 text-xs text-textPrimary font-mono focus:outline-none focus:border-primary"
               placeholder="Destination path"
             />
             <div className="flex items-center justify-end space-x-2 pt-2">
               <button
+                type="button"
                 onClick={() => setSelectedFile(null)}
-                className="px-4 py-2 rounded-xl text-xs text-textSecondary hover:text-white"
+                className="min-h-[44px] px-4 py-2 rounded-full text-xs text-textSecondary hover:text-textPrimary cursor-pointer"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleTransfer}
-                className="px-4 py-2 rounded-xl bg-primary text-black font-bold text-xs shadow-md cursor-pointer"
+                className="min-h-[44px] px-5 py-2 rounded-full bg-primary text-onPrimary font-semibold text-xs shadow-md cursor-pointer"
               >
                 Execute Transfer
               </button>
@@ -3314,16 +3373,17 @@ export default function FilesPage() {
 
       {/* Audio Metadata Tag Editor Modal */}
       {tagEditFile && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-150">
-          <div className="bg-surface border border-primary/40 rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-in fade-in duration-150">
+          <div className="liquid-glass-elevated border border-primary/40 rounded-3xl w-full max-w-md shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center space-x-2">
                 <Pencil className="w-4 h-4 text-primary" />
                 <h3 className="text-base font-bold text-textPrimary">Edit Audio Metadata Tags</h3>
               </div>
               <button
+                type="button"
                 onClick={() => setTagEditFile(null)}
-                className="p-1 rounded text-textSecondary hover:text-white cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-full text-textSecondary hover:text-textPrimary hover:bg-cardHover cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3336,7 +3396,7 @@ export default function FilesPage() {
                   type="text"
                   value={tagForm.title}
                   onChange={(e) => setTagForm({ ...tagForm, title: e.target.value })}
-                  className="w-full bg-card border border-border rounded-xl p-2.5 text-textPrimary font-mono focus:outline-none focus:border-primary"
+                  className="w-full min-h-[42px] bg-background border border-border rounded-xl p-2.5 text-textPrimary font-mono focus:outline-none focus:border-primary"
                 />
               </div>
               <div>
@@ -3345,7 +3405,7 @@ export default function FilesPage() {
                   type="text"
                   value={tagForm.artist}
                   onChange={(e) => setTagForm({ ...tagForm, artist: e.target.value })}
-                  className="w-full bg-card border border-border rounded-xl p-2.5 text-textPrimary font-mono focus:outline-none focus:border-primary"
+                  className="w-full min-h-[42px] bg-background border border-border rounded-xl p-2.5 text-textPrimary font-mono focus:outline-none focus:border-primary"
                 />
               </div>
               <div>
@@ -3354,7 +3414,7 @@ export default function FilesPage() {
                   type="text"
                   value={tagForm.album}
                   onChange={(e) => setTagForm({ ...tagForm, album: e.target.value })}
-                  className="w-full bg-card border border-border rounded-xl p-2.5 text-textPrimary font-mono focus:outline-none focus:border-primary"
+                  className="w-full min-h-[42px] bg-background border border-border rounded-xl p-2.5 text-textPrimary font-mono focus:outline-none focus:border-primary"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -3365,7 +3425,7 @@ export default function FilesPage() {
                     placeholder="e.g. 2024"
                     value={tagForm.year}
                     onChange={(e) => setTagForm({ ...tagForm, year: e.target.value })}
-                    className="w-full bg-card border border-border rounded-xl p-2.5 text-textPrimary font-mono focus:outline-none focus:border-primary"
+                    className="w-full min-h-[42px] bg-background border border-border rounded-xl p-2.5 text-textPrimary font-mono focus:outline-none focus:border-primary"
                   />
                 </div>
                 <div>
@@ -3375,7 +3435,7 @@ export default function FilesPage() {
                     placeholder="e.g. 1"
                     value={tagForm.track_number}
                     onChange={(e) => setTagForm({ ...tagForm, track_number: e.target.value })}
-                    className="w-full bg-card border border-border rounded-xl p-2.5 text-textPrimary font-mono focus:outline-none focus:border-primary"
+                    className="w-full min-h-[42px] bg-background border border-border rounded-xl p-2.5 text-textPrimary font-mono focus:outline-none focus:border-primary"
                   />
                 </div>
               </div>
@@ -3383,15 +3443,17 @@ export default function FilesPage() {
 
             <div className="flex items-center justify-end space-x-2 pt-2 border-t border-border">
               <button
+                type="button"
                 onClick={() => setTagEditFile(null)}
-                className="px-4 py-2 rounded-xl text-xs text-textSecondary hover:text-white cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-full text-xs text-textSecondary hover:text-textPrimary cursor-pointer"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleSaveTags}
                 disabled={isSavingTags}
-                className="px-4 py-2 rounded-xl bg-primary text-black font-bold text-xs shadow-md disabled:opacity-50 cursor-pointer flex items-center space-x-1.5"
+                className="min-h-[44px] px-5 py-2 rounded-full bg-primary text-onPrimary font-semibold text-xs shadow-md disabled:opacity-50 cursor-pointer flex items-center space-x-1.5"
               >
                 {isSavingTags && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>{isSavingTags ? "Writing to Disk..." : "Save Tags"}</span>
@@ -3403,19 +3465,20 @@ export default function FilesPage() {
 
       {/* Smart Audiophile Auto-Organize Modal */}
       {organizeModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-150">
-          <div className="bg-surface border border-purple-500/40 rounded-2xl w-full max-w-2xl shadow-2xl p-6 space-y-4 max-h-[90vh] flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-in fade-in duration-150">
+          <div className="liquid-glass-elevated border border-purple-500/40 rounded-3xl w-full max-w-2xl shadow-2xl p-6 space-y-4 max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-border pb-3 flex-shrink-0">
               <div className="flex items-center space-x-2">
-                <FolderTree className="w-5 h-5 text-purple-400" />
+                <FolderTree className="w-5 h-5 text-purple-500" />
                 <h3 className="text-base font-bold text-textPrimary">Smart Audiophile Library Organizer</h3>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setOrganizeModalOpen(false);
                   setOrganizeDryRunResults(null);
                 }}
-                className="p-1 rounded text-textSecondary hover:text-white cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center rounded-full text-textSecondary hover:text-textPrimary hover:bg-cardHover cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3432,27 +3495,27 @@ export default function FilesPage() {
                   type="text"
                   value={organizePattern}
                   onChange={(e) => setOrganizePattern(e.target.value)}
-                  className="w-full bg-card border border-border rounded-xl p-2.5 text-textPrimary font-mono focus:outline-none focus:border-purple-400"
+                  className="w-full min-h-[42px] bg-background border border-border rounded-xl p-2.5 text-textPrimary font-mono focus:outline-none focus:border-purple-500"
                 />
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   <button
                     type="button"
                     onClick={() => setOrganizePattern("{artist}/{album}/{track:02d} - {title}.{ext}")}
-                    className="px-2 py-1 rounded bg-card hover:bg-cardHover border border-border text-[11px] font-mono text-purple-300 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-background hover:bg-cardHover border border-border text-[11px] font-mono text-purple-500 cursor-pointer"
                   >
                     Artist / Album / Track - Title
                   </button>
                   <button
                     type="button"
                     onClick={() => setOrganizePattern("{artist}/{album} ({year})/{track:02d} - {title}.{ext}")}
-                    className="px-2 py-1 rounded bg-card hover:bg-cardHover border border-border text-[11px] font-mono text-purple-300 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-background hover:bg-cardHover border border-border text-[11px] font-mono text-purple-500 cursor-pointer"
                   >
                     Artist / Album (Year) / Track - Title
                   </button>
                   <button
                     type="button"
                     onClick={() => setOrganizePattern("{artist} - {album}/{track:02d}. {title}.{ext}")}
-                    className="px-2 py-1 rounded bg-card hover:bg-cardHover border border-border text-[11px] font-mono text-purple-300 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-background hover:bg-cardHover border border-border text-[11px] font-mono text-purple-500 cursor-pointer"
                   >
                     Artist - Album / Track. Title
                   </button>
@@ -3463,21 +3526,21 @@ export default function FilesPage() {
               {organizeDryRunResults && (
                 <div className="space-y-2 pt-2">
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-white">
+                    <span className="font-bold text-textPrimary">
                       Proposed Moves: {organizeDryRunResults.proposed_moves_count} of{" "}
                       {organizeDryRunResults.total_candidates} files
                     </span>
                   </div>
                   {organizeDryRunResults.proposed_moves_count === 0 ? (
-                    <div className="p-4 text-center rounded-xl bg-black/40 border border-border text-emerald-400 font-mono">
+                    <div className="p-4 text-center rounded-xl bg-background/80 border border-border text-emerald-500 font-mono">
                       All files are already organized according to this pattern!
                     </div>
                   ) : (
-                    <div className="max-h-60 overflow-y-auto space-y-1.5 bg-black/40 p-3 rounded-xl border border-border font-mono text-[11px]">
+                    <div className="max-h-60 overflow-y-auto space-y-1.5 bg-background/80 p-3 rounded-xl border border-border font-mono text-[11px]">
                       {organizeDryRunResults.proposed_moves.map((m: any, idx: number) => (
-                        <div key={idx} className="p-2 rounded bg-card/60 border border-border/40 space-y-1">
+                        <div key={idx} className="p-2 rounded bg-card border border-border/60 space-y-1">
                           <div className="text-textSecondary truncate">From: {m.source_path}</div>
-                          <div className="text-emerald-400 font-semibold truncate">To: {m.destination_path}</div>
+                          <div className="text-emerald-500 font-semibold truncate">To: {m.destination_path}</div>
                         </div>
                       ))}
                     </div>
@@ -3486,11 +3549,12 @@ export default function FilesPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-border flex-shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border flex-shrink-0">
               <button
+                type="button"
                 onClick={handlePreviewOrganize}
                 disabled={isOrganizing}
-                className="px-4 py-2 rounded-xl bg-card hover:bg-cardHover text-purple-300 border border-purple-500/30 font-semibold text-xs cursor-pointer flex items-center space-x-1.5"
+                className="min-h-[44px] px-4 py-2 rounded-full bg-background hover:bg-cardHover text-purple-500 border border-purple-500/30 font-semibold text-xs cursor-pointer flex items-center space-x-1.5"
               >
                 {isOrganizing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>Preview Moves (Dry Run)</span>
@@ -3498,25 +3562,27 @@ export default function FilesPage() {
 
               <div className="flex items-center space-x-2">
                 <button
+                  type="button"
                   onClick={() => {
                     setOrganizeModalOpen(false);
                     setOrganizeDryRunResults(null);
                   }}
-                  className="px-4 py-2 rounded-xl text-xs text-textSecondary hover:text-white cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 rounded-full text-xs text-textSecondary hover:text-textPrimary cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
+                  type="button"
                   onClick={handleApplyOrganize}
                   disabled={
                     isOrganizing ||
                     !organizeDryRunResults ||
                     organizeDryRunResults.proposed_moves_count === 0
                   }
-                  className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md disabled:opacity-40 cursor-pointer flex items-center space-x-1.5"
+                  className="min-h-[44px] px-5 py-2 rounded-full bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs shadow-md disabled:opacity-40 cursor-pointer flex items-center space-x-1.5"
                 >
                   {isOrganizing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Apply & Move Files</span>
+                  <span>Apply &amp; Move Files</span>
                 </button>
               </div>
             </div>
@@ -3657,14 +3723,14 @@ export default function FilesPage() {
             setMobileActionMenuOpen(false);
             setMobileActionEntry(null);
           }}
-          className="md:hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col justify-end animate-in fade-in duration-200"
+          className="md:hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex flex-col justify-end animate-in fade-in duration-200"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-surface border-t border-border rounded-t-2xl p-5 pb-safe space-y-4 max-w-lg mx-auto w-full shadow-2xl animate-in slide-in-from-bottom-4 duration-200 max-h-[85vh] overflow-y-auto"
+            className="liquid-glass-elevated border-t border-border rounded-t-3xl p-5 pb-safe space-y-4 max-w-lg mx-auto w-full shadow-2xl animate-in slide-in-from-bottom-4 duration-200 max-h-[85vh] overflow-y-auto"
           >
             {/* Drag Handle */}
-            <div className="w-10 h-1 bg-white/20 rounded-full mx-auto -mt-1 mb-2" />
+            <div className="w-10 h-1 bg-borderStrong rounded-full mx-auto -mt-1 mb-2" />
 
             {/* Header: Icon + Name + Details */}
             <div className="flex items-start justify-between border-b border-border/60 pb-3">
@@ -3679,12 +3745,12 @@ export default function FilesPage() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-bold text-white break-words" title={mobileActionEntry.name}>
+                  <h3 className="text-sm font-bold text-textPrimary break-words" title={mobileActionEntry.name}>
                     {mobileActionEntry.name}
                   </h3>
                   <div className="text-xs text-textSecondary mt-0.5 space-y-0.5">
                     {mobileActionEntry.artist && (
-                      <p className="truncate text-white/90">
+                      <p className="truncate text-textPrimary">
                         {mobileActionEntry.artist} {mobileActionEntry.album ? `• ${mobileActionEntry.album}` : ""}
                       </p>
                     )}
@@ -3693,13 +3759,13 @@ export default function FilesPage() {
                     </p>
                     {mobileActionEntry.format && (
                       <div className="flex items-center space-x-1.5 pt-1">
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-primary/15 text-primary border border-primary/30">
+                        <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-primary/15 text-primary border border-primary/30">
                           {mobileActionEntry.bit_depth ? `${mobileActionEntry.bit_depth}B/` : ""}
                           {mobileActionEntry.sample_rate ? `${(mobileActionEntry.sample_rate / 1000).toFixed(1)}k ` : ""}
                           {mobileActionEntry.format}
                         </span>
                         {mobileActionEntry.hires && (
-                          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40">
+                          <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-500/15 text-amber-500 border border-amber-500/40">
                             HI-RES MASTER
                           </span>
                         )}
@@ -3709,27 +3775,30 @@ export default function FilesPage() {
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setMobileActionMenuOpen(false);
                   setMobileActionEntry(null);
                 }}
-                className="p-2 text-textSecondary hover:text-white rounded-full cursor-pointer ml-2"
+                aria-label="Close actions"
+                className="w-10 h-10 flex items-center justify-center text-textSecondary hover:text-textPrimary rounded-full cursor-pointer ml-2"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Actions List with 48px touch targets */}
+            {/* Actions List with >= 48px touch targets */}
             <div className="divide-y divide-border/50 text-sm font-medium">
               {/* If Audio File */}
               {mobileActionEntry.format && (
                 <>
                   <button
+                    type="button"
                     onClick={() => {
                       handlePlayDirect(mobileActionEntry, false);
                       setMobileActionMenuOpen(false);
                     }}
-                    className="w-full py-3 flex items-center space-x-3 text-white hover:text-primary transition-colors cursor-pointer text-left"
+                    className="w-full min-h-[48px] py-3 flex items-center space-x-3 text-textPrimary hover:text-primary transition-colors cursor-pointer text-left"
                   >
                     <Play className="w-5 h-5 text-primary fill-current" />
                     <span>Play Bit-Perfect (Browser)</span>
@@ -3737,18 +3806,20 @@ export default function FilesPage() {
 
                   {activeDeviceId !== "browser" && (
                     <button
+                      type="button"
                       onClick={() => {
                         handlePlayDirect(mobileActionEntry, true);
                         setMobileActionMenuOpen(false);
                       }}
-                      className="w-full py-3 flex items-center space-x-3 text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer text-left"
+                      className="w-full min-h-[48px] py-3 flex items-center space-x-3 text-emerald-500 transition-colors cursor-pointer text-left"
                     >
-                      <Speaker className="w-5 h-5 text-emerald-400" />
+                      <Speaker className="w-5 h-5 text-emerald-500" />
                       <span>Stream to Host USB DAC</span>
                     </button>
                   )}
 
                   <button
+                    type="button"
                     onClick={() => {
                       const track = getAudioTracks([mobileActionEntry]);
                       if (track.length > 0) {
@@ -3757,21 +3828,22 @@ export default function FilesPage() {
                       }
                       setMobileActionMenuOpen(false);
                     }}
-                    className="w-full py-3 flex items-center space-x-3 text-textSecondary hover:text-white transition-colors cursor-pointer text-left"
+                    className="w-full min-h-[48px] py-3 flex items-center space-x-3 text-textSecondary hover:text-textPrimary transition-colors cursor-pointer text-left"
                   >
                     <ListPlus className="w-5 h-5 text-primary" />
                     <span>Add to Queue</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => {
                       setInspectEntry(mobileActionEntry);
                       setMobileActionMenuOpen(false);
                     }}
-                    className="w-full py-3 flex items-center space-x-3 text-textSecondary hover:text-white transition-colors cursor-pointer text-left"
+                    className="w-full min-h-[48px] py-3 flex items-center space-x-3 text-textSecondary hover:text-textPrimary transition-colors cursor-pointer text-left"
                   >
                     <Info className="w-5 h-5 text-primary" />
-                    <span>Inspect Vorbis & Technical Headers</span>
+                    <span>Inspect Vorbis &amp; Technical Headers</span>
                   </button>
                 </>
               )}
@@ -3780,35 +3852,38 @@ export default function FilesPage() {
               {mobileActionEntry.is_dir && (
                 <>
                   <button
+                    type="button"
                     onClick={() => {
                       loadDirectory(mobileActionEntry.path);
                       setMobileActionMenuOpen(false);
                     }}
-                    className="w-full py-3 flex items-center space-x-3 text-white hover:text-primary transition-colors cursor-pointer text-left"
+                    className="w-full min-h-[48px] py-3 flex items-center space-x-3 text-textPrimary hover:text-primary transition-colors cursor-pointer text-left"
                   >
                     <FolderOpen className="w-5 h-5 text-primary" />
                     <span>Open Folder</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => {
                       handlePlayFolder();
                       setMobileActionMenuOpen(false);
                     }}
-                    className="w-full py-3 flex items-center space-x-3 text-textSecondary hover:text-white transition-colors cursor-pointer text-left"
+                    className="w-full min-h-[48px] py-3 flex items-center space-x-3 text-textSecondary hover:text-textPrimary transition-colors cursor-pointer text-left"
                   >
                     <Play className="w-5 h-5 text-primary fill-current" />
                     <span>Play All Tracks in Folder</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => {
                       handleScanFolder(mobileActionEntry.path);
                       setMobileActionMenuOpen(false);
                     }}
-                    className="w-full py-3 flex items-center space-x-3 text-textSecondary hover:text-white transition-colors cursor-pointer text-left"
+                    className="w-full min-h-[48px] py-3 flex items-center space-x-3 text-textSecondary hover:text-textPrimary transition-colors cursor-pointer text-left"
                   >
-                    <FolderSync className="w-5 h-5 text-emerald-400" />
+                    <FolderSync className="w-5 h-5 text-emerald-500" />
                     <span>Scan Folder to Music Library</span>
                   </button>
                 </>
@@ -3820,7 +3895,7 @@ export default function FilesPage() {
                   href={`/api/fs/download?path=${encodeURIComponent(mobileActionEntry.path)}`}
                   download
                   onClick={() => setMobileActionMenuOpen(false)}
-                  className="w-full py-3 flex items-center space-x-3 text-textSecondary hover:text-white transition-colors cursor-pointer text-left block"
+                  className="w-full min-h-[48px] py-3 flex items-center space-x-3 text-textSecondary hover:text-textPrimary transition-colors cursor-pointer text-left"
                 >
                   <Download className="w-5 h-5 text-primary" />
                   <span>Download Raw File</span>
@@ -3829,24 +3904,26 @@ export default function FilesPage() {
 
               {/* Rename */}
               <button
+                type="button"
                 onClick={() => {
                   setRenameEntry(mobileActionEntry);
                   setRenameNewName(mobileActionEntry.name);
                   setMobileActionMenuOpen(false);
                 }}
-                className="w-full py-3 flex items-center space-x-3 text-textSecondary hover:text-white transition-colors cursor-pointer text-left"
+                className="w-full min-h-[48px] py-3 flex items-center space-x-3 text-textSecondary hover:text-textPrimary transition-colors cursor-pointer text-left"
               >
-                <Pencil className="w-5 h-5 text-amber-400" />
+                <Pencil className="w-5 h-5 text-amber-500" />
                 <span>Rename</span>
               </button>
 
               {/* Cut / Move */}
               <button
+                type="button"
                 onClick={() => {
                   handleCut([mobileActionEntry]);
                   setMobileActionMenuOpen(false);
                 }}
-                className="w-full py-3 flex items-center space-x-3 text-textSecondary hover:text-white transition-colors cursor-pointer text-left"
+                className="w-full min-h-[48px] py-3 flex items-center space-x-3 text-textSecondary hover:text-textPrimary transition-colors cursor-pointer text-left"
               >
                 <Scissors className="w-5 h-5 text-accent" />
                 <span>Cut (Move to another folder)</span>
@@ -3854,25 +3931,27 @@ export default function FilesPage() {
 
               {/* Copy */}
               <button
+                type="button"
                 onClick={() => {
                   handleCopy([mobileActionEntry]);
                   setMobileActionMenuOpen(false);
                 }}
-                className="w-full py-3 flex items-center space-x-3 text-textSecondary hover:text-white transition-colors cursor-pointer text-left"
+                className="w-full min-h-[48px] py-3 flex items-center space-x-3 text-textSecondary hover:text-textPrimary transition-colors cursor-pointer text-left"
               >
-                <Copy className="w-5 h-5 text-sky-400" />
+                <Copy className="w-5 h-5 text-sky-500" />
                 <span>Copy</span>
               </button>
 
               {/* Delete */}
               <button
+                type="button"
                 onClick={() => {
                   setDeleteConfirmPaths([mobileActionEntry.path]);
                   setMobileActionMenuOpen(false);
                 }}
-                className="w-full py-3 flex items-center space-x-3 text-rose-400 hover:text-rose-300 transition-colors cursor-pointer text-left"
+                className="w-full min-h-[48px] py-3 flex items-center space-x-3 text-rose-500 transition-colors cursor-pointer text-left"
               >
-                <Trash2 className="w-5 h-5 text-rose-400" />
+                <Trash2 className="w-5 h-5 text-rose-500" />
                 <span>Delete</span>
               </button>
             </div>
