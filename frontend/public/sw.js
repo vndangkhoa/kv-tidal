@@ -1,12 +1,18 @@
 /**
- * KV-Tidal PWA Service Worker (v2)
- * - Handles App Shell Caching & Offline Resilience
+ * KV-Tidal PWA Service Worker (v3)
+ * - Cache-First for hashed /_next/static/* chunks, icons & manifest
+ * - Stale-While-Revalidate for safe JSON catalog APIs (/api/home, /api/trending, /api/search/trending, /api/library)
+ * - Bounded Cache-First for cover art thumbnails
  * - Network-First HTML Navigations so updated UI deployments appear immediately
- * - Never intercepts audio streams or backend/Subsonic API endpoints
+ * - Strict passthrough for audio streams, downloads, filesystem & settings endpoints
  * - Renders Rich Media Push Notification Cards & Deep-Linking
  */
 
-const CACHE_NAME = "kv-tidal-v2";
+const SHELL_CACHE = "kv-tidal-shell-v3";
+const API_CACHE = "kv-tidal-api-v3";
+const MEDIA_CACHE = "kv-tidal-media-v3";
+const ACTIVE_CACHES = [SHELL_CACHE, API_CACHE, MEDIA_CACHE];
+
 const STATIC_ASSETS = [
   "/manifest.json",
   "/favicon.ico",
@@ -16,10 +22,42 @@ const STATIC_ASSETS = [
   "/apple-touch-icon.png",
 ];
 
+const SWR_API_PATHS = new Set([
+  "/api/home",
+  "/api/home/",
+  "/api/trending",
+  "/api/trending/",
+  "/api/search/trending",
+  "/api/search/trending/",
+  "/api/library",
+  "/api/library/",
+]);
+
+const MEDIA_HOSTS = new Set([
+  "is1-ssl.mzstatic.com",
+  "images.unsplash.com",
+  "resources.tidal.com",
+]);
+
+async function trimCache(cacheName, maxEntries) {
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    if (keys.length > maxEntries) {
+      const excess = keys.length - maxEntries;
+      for (let i = 0; i < excess; i++) {
+        await cache.delete(keys[i]);
+      }
+    }
+  } catch {
+    // Ignore cache trim errors
+  }
+}
+
 // Install Event: Cache Core Static Shell
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
+    caches.open(SHELL_CACHE).then((cache) => {
       return cache.addAll(STATIC_ASSETS).catch((err) => {
         console.debug("Non-critical cache addAll issue during SW install:", err);
       });
@@ -35,26 +73,91 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+          keys
+            .filter((key) => !ACTIVE_CACHES.includes(key))
+            .map((key) => caches.delete(key))
         )
       )
       .then(() => self.clients.claim())
   );
 });
 
-// Fetch Event: Network-First for navigations, Cache-First for static icons/manifest
+// Fetch Event
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
-  // Never intercept or cache audio streams or dynamic backend APIs
+  // Strict passthrough for audio streams, downloads, FS browsing, settings, and live search
   if (
-    url.pathname.startsWith("/api/") ||
-    url.pathname.startsWith("/rest/") ||
-    url.pathname.includes("/stream") ||
-    event.request.method !== "GET"
+    url.pathname.startsWith("/api/stream") ||
+    url.pathname.startsWith("/api/download") ||
+    url.pathname.startsWith("/api/fs") ||
+    url.pathname.startsWith("/api/settings") ||
+    url.pathname.startsWith("/api/devices") ||
+    url.pathname.startsWith("/rest/stream") ||
+    url.pathname.includes("/stream")
   ) {
     return;
   }
+
+  // Stale-While-Revalidate for warm catalog JSON APIs
+  if (url.origin === self.location.origin && SWR_API_PATHS.has(url.pathname)) {
+    event.respondWith(
+      caches.open(API_CACHE).then(async (cache) => {
+        const cached = await cache.match(event.request);
+        const networkPromise = fetch(event.request)
+          .then((networkRes) => {
+            if (networkRes && networkRes.status === 200) {
+              cache.put(event.request, networkRes.clone());
+            }
+            return networkRes;
+          })
+          .catch(() => null);
+
+        if (cached) {
+          event.waitUntil(networkPromise);
+          return cached;
+        }
+        const networkRes = await networkPromise;
+        return networkRes || new Response("{}", { status: 503, headers: { "Content-Type": "application/json" } });
+      })
+    );
+    return;
+  }
+
+  // Never cache other /api/ or /rest/ endpoints except local cover art
+  const isCoverArt =
+    url.origin === self.location.origin && url.pathname === "/rest/getCoverArt.view";
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith("/api/") || (url.pathname.startsWith("/rest/") && !isCoverArt))
+  ) {
+    return;
+  }
+
+  // Bounded Cache-First for cover art thumbnails (local & CDN)
+  if (isCoverArt || MEDIA_HOSTS.has(url.hostname)) {
+    event.respondWith(
+      caches.open(MEDIA_CACHE).then(async (cache) => {
+        const cached = await cache.match(event.request);
+        if (cached) return cached;
+        try {
+          const networkRes = await fetch(event.request);
+          if (networkRes && (networkRes.status === 200 || networkRes.type === "opaque")) {
+            cache.put(event.request, networkRes.clone());
+            event.waitUntil(trimCache(MEDIA_CACHE, 150));
+          }
+          return networkRes;
+        } catch (err) {
+          throw err;
+        }
+      })
+    );
+    return;
+  }
+
+  // Only handle same-origin assets below
+  if (url.origin !== self.location.origin) return;
 
   // Network-first for HTML document navigations so fresh builds load immediately
   if (event.request.mode === "navigate") {
@@ -63,7 +166,7 @@ self.addEventListener("fetch", (event) => {
         .then((networkRes) => {
           if (networkRes && networkRes.status === 200) {
             const clone = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            caches.open(SHELL_CACHE).then((cache) => cache.put(event.request, clone));
           }
           return networkRes;
         })
@@ -72,8 +175,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first strategy for static icon/manifest assets
+  // Cache-first for hashed Next.js static chunks & core icons/manifest
   if (
+    url.pathname.startsWith("/_next/static/") ||
     url.pathname.endsWith(".png") ||
     url.pathname.endsWith(".svg") ||
     url.pathname.endsWith(".ico") ||
@@ -85,7 +189,7 @@ self.addEventListener("fetch", (event) => {
         return fetch(event.request).then((networkRes) => {
           if (networkRes && networkRes.status === 200) {
             const clone = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            caches.open(SHELL_CACHE).then((cache) => cache.put(event.request, clone));
           }
           return networkRes;
         });
@@ -149,7 +253,7 @@ self.addEventListener("notificationclick", (event) => {
             client.postMessage({
               type: "NOTIFICATION_ACTION",
               action,
-              data: event.notification.data,
+              trackId: event.notification.data?.trackId,
             });
           }
           return;

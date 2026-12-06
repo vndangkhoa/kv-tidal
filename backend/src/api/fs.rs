@@ -853,7 +853,7 @@ async fn scan_path(
         for ar in artists {
             store.artists.insert(ar.id.clone(), ar);
         }
-        store.cached_tracks_json = None;
+        store.invalidate_caches();
     }
 
     tracing::info!(

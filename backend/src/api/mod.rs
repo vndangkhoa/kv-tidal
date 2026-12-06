@@ -2,6 +2,7 @@ pub mod artists;
 pub mod devices;
 pub mod download;
 pub mod fs;
+pub mod home;
 pub mod library;
 pub mod lyrics;
 pub mod recommendations;
@@ -17,6 +18,7 @@ use axum::Router;
 pub fn router(state: AppState) -> Router<AppState> {
     Router::new()
         .nest("/artists", artists::router())
+        .nest("/home", home::router())
         .nest("/trending", trending::router())
         .nest("/search", search::router())
         .nest("/download", download::router())

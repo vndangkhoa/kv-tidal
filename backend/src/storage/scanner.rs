@@ -78,6 +78,15 @@ pub struct LibraryStore {
     pub is_scanning: bool,
     #[serde(skip)]
     pub cached_tracks_json: Option<Arc<String>>,
+    #[serde(skip)]
+    pub cached_summary_json: Option<Arc<String>>,
+}
+
+impl LibraryStore {
+    pub fn invalidate_caches(&mut self) {
+        self.cached_tracks_json = None;
+        self.cached_summary_json = None;
+    }
 }
 
 pub type SharedLibrary = Arc<RwLock<LibraryStore>>;

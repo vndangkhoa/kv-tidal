@@ -39,27 +39,63 @@ pub struct RemoveLibraryRequest {
     pub path: String,
 }
 
-async fn get_library_summary(State(state): State<AppState>) -> Json<serde_json::Value> {
-    let lib = state.library.read().await;
-    let cfg = state.config.read().await;
+async fn get_library_summary(State(state): State<AppState>) -> Response {
+    {
+        let lib = state.library.read().await;
+        if !lib.is_scanning {
+            if let Some(ref cached) = lib.cached_summary_json {
+                return (
+                    [(header::CONTENT_TYPE, "application/json")],
+                    cached.as_ref().clone(),
+                )
+                    .into_response();
+            }
+        }
+    }
 
-    let artists: Vec<_> = lib.artists.values().cloned().collect();
-    let albums: Vec<_> = lib.albums.values().cloned().collect();
-    let tracks_count = lib.tracks.len();
-    let hires_count = lib.tracks.values().filter(|t| t.hires).count();
+    let (json_str, is_scanning) = {
+        let mut lib = state.library.write().await;
+        if !lib.is_scanning {
+            if let Some(ref cached) = lib.cached_summary_json {
+                return (
+                    [(header::CONTENT_TYPE, "application/json")],
+                    cached.as_ref().clone(),
+                )
+                    .into_response();
+            }
+        }
 
-    Json(serde_json::json!({
-        "mapped_folders": cfg.libraries,
-        "total_tracks": tracks_count,
-        "total_hires": hires_count,
-        "total_albums": albums.len(),
-        "total_artists": artists.len(),
-        "artists": artists,
-        "albums": albums,
-        "port": cfg.port,
-        "subsonic_user": cfg.subsonic_user,
-        "download_dir": cfg.download_dir,
-    }))
+        let cfg = state.config.read().await;
+        let artists: Vec<_> = lib.artists.values().cloned().collect();
+        let albums: Vec<_> = lib.albums.values().cloned().collect();
+        let tracks_count = lib.tracks.len();
+        let hires_count = lib.tracks.values().filter(|t| t.hires).count();
+        let is_scanning = lib.is_scanning;
+
+        let json_str = serde_json::to_string(&serde_json::json!({
+            "mapped_folders": cfg.libraries,
+            "total_tracks": tracks_count,
+            "total_hires": hires_count,
+            "total_albums": albums.len(),
+            "total_artists": artists.len(),
+            "artists": artists,
+            "albums": albums,
+            "is_scanning": is_scanning,
+            "port": cfg.port,
+            "subsonic_user": cfg.subsonic_user,
+            "download_dir": cfg.download_dir,
+        }))
+        .unwrap_or_else(|_| "{}".to_string());
+        drop(cfg);
+
+        if !is_scanning {
+            lib.cached_summary_json = Some(Arc::new(json_str.clone()));
+        }
+        (json_str, is_scanning)
+    };
+
+    let _ = is_scanning;
+    ([(header::CONTENT_TYPE, "application/json")], json_str).into_response()
 }
 
 async fn get_library_tracks(State(state): State<AppState>) -> Response {
@@ -68,12 +104,10 @@ async fn get_library_tracks(State(state): State<AppState>) -> Response {
         let lib = state.library.read().await;
         if let Some(ref cached) = lib.cached_tracks_json {
             return (
-                [
-                    (header::CONTENT_TYPE, "application/json"),
-                    (header::CACHE_CONTROL, "public, max-age=60"),
-                ],
+                [(header::CONTENT_TYPE, "application/json")],
                 cached.to_string(),
-            ).into_response();
+            )
+                .into_response();
         }
     }
 
@@ -81,12 +115,10 @@ async fn get_library_tracks(State(state): State<AppState>) -> Response {
     let mut lib = state.library.write().await;
     if let Some(ref cached) = lib.cached_tracks_json {
         return (
-            [
-                (header::CONTENT_TYPE, "application/json"),
-                (header::CACHE_CONTROL, "public, max-age=60"),
-            ],
+            [(header::CONTENT_TYPE, "application/json")],
             cached.to_string(),
-        ).into_response();
+        )
+            .into_response();
     }
 
     let mut tracks: Vec<_> = lib.tracks.values().cloned().collect();
@@ -97,12 +129,10 @@ async fn get_library_tracks(State(state): State<AppState>) -> Response {
     lib.cached_tracks_json = Some(arc_json.clone());
 
     (
-        [
-            (header::CONTENT_TYPE, "application/json"),
-            (header::CACHE_CONTROL, "public, max-age=60"),
-        ],
+        [(header::CONTENT_TYPE, "application/json")],
         arc_json.to_string(),
-    ).into_response()
+    )
+        .into_response()
 }
 
 #[derive(Debug, Deserialize)]
@@ -189,14 +219,20 @@ async fn add_library_path(
         let _ = cfg.save(&config_path);
     }
 
+    // Invalidate summary & track caches immediately since cfg.libraries changed
+    {
+        let mut store = state.library.write().await;
+        store.invalidate_caches();
+        store.is_scanning = true;
+    }
+
     // Trigger immediate scan of this new library path in background blocking pool
     let lib_store = state.library.clone();
     tokio::spawn(async move {
         let p_scan = p.clone();
-        if let Ok((tracks, albums, artists)) =
-            tokio::task::spawn_blocking(move || scan_directory(&p_scan)).await
-        {
-            let mut store = lib_store.write().await;
+        let res = tokio::task::spawn_blocking(move || scan_directory(&p_scan)).await;
+        let mut store = lib_store.write().await;
+        if let Ok((tracks, albums, artists)) = res {
             for t in tracks {
                 store.tracks.insert(t.id.clone(), t);
             }
@@ -206,8 +242,9 @@ async fn add_library_path(
             for ar in artists {
                 store.artists.insert(ar.id.clone(), ar);
             }
-            store.cached_tracks_json = None;
         }
+        store.is_scanning = false;
+        store.invalidate_caches();
     });
 
     Ok(Json(serde_json::json!({ "status": "ok", "message": "Library path added and scan initiated" })))
@@ -218,9 +255,15 @@ async fn trigger_rescan(State(state): State<AppState>) -> Json<serde_json::Value
     let libraries = cfg.libraries.clone();
     drop(cfg);
 
+    {
+        let mut store = state.library.write().await;
+        store.invalidate_caches();
+        store.is_scanning = true;
+    }
+
     let lib_store = state.library.clone();
     tokio::spawn(async move {
-        if let Ok((all_tracks, all_albums, all_artists)) = tokio::task::spawn_blocking(move || {
+        let res = tokio::task::spawn_blocking(move || {
             let mut all_tracks = Vec::new();
             let mut all_albums = Vec::new();
             let mut all_artists = Vec::new();
@@ -234,13 +277,13 @@ async fn trigger_rescan(State(state): State<AppState>) -> Json<serde_json::Value
             }
             (all_tracks, all_albums, all_artists)
         })
-        .await
-        {
-            let mut store = lib_store.write().await;
+        .await;
+
+        let mut store = lib_store.write().await;
+        if let Ok((all_tracks, all_albums, all_artists)) = res {
             store.tracks.clear();
             store.albums.clear();
             store.artists.clear();
-            store.cached_tracks_json = None;
             for t in all_tracks {
                 store.tracks.insert(t.id.clone(), t);
             }
@@ -251,6 +294,8 @@ async fn trigger_rescan(State(state): State<AppState>) -> Json<serde_json::Value
                 store.artists.insert(ar.id.clone(), ar);
             }
         }
+        store.is_scanning = false;
+        store.invalidate_caches();
     });
 
     Json(serde_json::json!({ "status": "ok", "message": "Rescan initiated across all libraries" }))

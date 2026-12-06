@@ -76,6 +76,8 @@ export function MediaShelf({ title, subtitle, items, onViewAll }: MediaShelfProp
                   <img
                     src={item.coverUrl}
                     alt={item.title}
+                    loading="lazy"
+                    decoding="async"
                     onError={(e) => {
                       e.currentTarget.style.display = "none";
                       const fallback = e.currentTarget.parentElement?.querySelector(".shelf-fallback");

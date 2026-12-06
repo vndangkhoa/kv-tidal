@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import dynamic from "next/dynamic";
 import {
   SearchResultItem,
   SearchSuggestion,
@@ -9,9 +10,20 @@ import {
   PlayableTrack,
 } from "@/types";
 import { TrackRow } from "@/components/TrackRow";
-import { ArtistModal } from "@/components/ArtistModal";
-import { AlbumModal } from "@/components/AlbumModal";
 import { usePlayer } from "@/context/PlayerContext";
+import {
+  readSearchTrendingCache,
+  writeSearchTrendingCache,
+} from "@/lib/homeCache";
+
+const ArtistModal = dynamic(
+  () => import("@/components/ArtistModal").then((m) => m.ArtistModal),
+  { ssr: false }
+);
+const AlbumModal = dynamic(
+  () => import("@/components/AlbumModal").then((m) => m.AlbumModal),
+  { ssr: false }
+);
 import {
   Search,
   Loader2,
@@ -175,15 +187,22 @@ export default function SearchPage() {
     }
   }, []);
 
-  // 2. Fetch Zero-State Trending & Discovery Data on mount
+  // 2. Fetch Zero-State Trending & Discovery Data on mount (instant SWR from cache)
   useEffect(() => {
+    const cached = readSearchTrendingCache();
+    if (cached) {
+      setTrendingData(cached);
+      setLoadingTrending(false);
+    }
+
     const fetchTrending = async () => {
       try {
-        setLoadingTrending(true);
+        if (!cached) setLoadingTrending(true);
         const resp = await fetch("/api/search/trending");
         if (resp.ok) {
           const data: PreSearchTrendingData = await resp.json();
           setTrendingData(data);
+          writeSearchTrendingCache(data);
         }
       } catch (err) {
         console.error("Failed to fetch pre-search trending:", err);

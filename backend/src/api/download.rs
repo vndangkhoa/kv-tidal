@@ -712,7 +712,7 @@ async fn run_download_pipeline(
         });
         artist_entry.track_count += 1;
         artist_entry.album_count = artist_album_count;
-        lib.cached_tracks_json = None;
+        lib.invalidate_caches();
     }
 
     // Stage 5: Completed

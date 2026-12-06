@@ -1,9 +1,11 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::RwLock;
-use tracing::{error, info};
+use tracing::{error, info, warn};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TrendingTrack {
@@ -29,6 +31,23 @@ pub struct TrendingAlbum {
     pub region: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TrendingArtistItem {
+    pub name: String,
+    pub track_count: usize,
+    pub cover_url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HomeSnapshot {
+    pub vietnam: Vec<TrendingTrack>,
+    pub global: Vec<TrendingTrack>,
+    pub vietnam_albums: Vec<TrendingAlbum>,
+    pub global_albums: Vec<TrendingAlbum>,
+    pub top_artists: Vec<TrendingArtistItem>,
+    pub last_updated: Option<DateTime<Utc>>,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct TrendingStore {
     pub vietnam: Vec<TrendingTrack>,
@@ -36,23 +55,137 @@ pub struct TrendingStore {
     pub vietnam_albums: Vec<TrendingAlbum>,
     pub global_albums: Vec<TrendingAlbum>,
     pub last_updated: Option<DateTime<Utc>>,
+    #[serde(skip)]
+    pub cached_home_json: Option<Arc<String>>,
 }
 
 pub type SharedTrending = Arc<RwLock<TrendingStore>>;
 
+pub fn compute_top_artists(vietnam: &[TrendingTrack], global: &[TrendingTrack]) -> Vec<TrendingArtistItem> {
+    let mut artist_counts: HashMap<String, (usize, String)> = HashMap::new();
+    for track in vietnam.iter().chain(global.iter()) {
+        let entry = artist_counts
+            .entry(track.artist.clone())
+            .or_insert_with(|| (0, track.cover_url.clone()));
+        entry.0 += 1;
+        if entry.1.is_empty() && !track.cover_url.is_empty() {
+            entry.1 = track.cover_url.clone();
+        }
+    }
+
+    let mut top_artists: Vec<TrendingArtistItem> = artist_counts
+        .into_iter()
+        .map(|(name, (track_count, cover_url))| TrendingArtistItem {
+            name,
+            track_count,
+            cover_url,
+        })
+        .collect();
+    top_artists.sort_by(|a, b| b.track_count.cmp(&a.track_count));
+    top_artists.truncate(8);
+    top_artists
+}
+
+impl TrendingStore {
+    pub fn build_home_snapshot(&self) -> HomeSnapshot {
+        HomeSnapshot {
+            vietnam: self.vietnam.clone(),
+            global: self.global.clone(),
+            vietnam_albums: self.vietnam_albums.clone(),
+            global_albums: self.global_albums.clone(),
+            top_artists: compute_top_artists(&self.vietnam, &self.global),
+            last_updated: self.last_updated,
+        }
+    }
+
+    pub fn get_or_build_home_json(&mut self) -> Arc<String> {
+        if let Some(ref cached) = self.cached_home_json {
+            return cached.clone();
+        }
+        let snapshot = self.build_home_snapshot();
+        let json_str = serde_json::to_string(&snapshot).unwrap_or_else(|_| {
+            "{\"vietnam\":[],\"global\":[],\"vietnam_albums\":[],\"global_albums\":[],\"top_artists\":[],\"last_updated\":null}".to_string()
+        });
+        let arc_json = Arc::new(json_str);
+        self.cached_home_json = Some(arc_json.clone());
+        arc_json
+    }
+}
+
+fn get_home_snapshot_path() -> PathBuf {
+    if let Ok(dir) = std::env::var("DATA_DIR") {
+        return PathBuf::from(dir).join("home_snapshot.json");
+    }
+    if let Ok(cfg_path) = std::env::var("CONFIG_PATH") {
+        let p = PathBuf::from(cfg_path);
+        if let Some(parent) = p.parent() {
+            if let Some(grandparent) = parent.parent() {
+                let var_dir = grandparent.join("var");
+                if var_dir.exists() {
+                    return var_dir.join("home_snapshot.json");
+                }
+            }
+            return parent.join("home_snapshot.json");
+        }
+    }
+    PathBuf::from("./data/home_snapshot.json")
+}
+
+pub fn load_trending_snapshot() -> Option<TrendingStore> {
+    let path = get_home_snapshot_path();
+    let content = std::fs::read_to_string(&path).ok()?;
+    let mut store = serde_json::from_str::<TrendingStore>(&content).ok()?;
+    if !store.vietnam.is_empty()
+        || !store.global.is_empty()
+        || !store.vietnam_albums.is_empty()
+        || !store.global_albums.is_empty()
+    {
+        store.get_or_build_home_json();
+        info!(
+            "Loaded warm trending snapshot from {} ({} VN, {} Global tracks)",
+            path.display(),
+            store.vietnam.len(),
+            store.global.len()
+        );
+        Some(store)
+    } else {
+        None
+    }
+}
+
+pub fn save_trending_snapshot(store: &TrendingStore) {
+    let path = get_home_snapshot_path();
+    if let Some(parent) = path.parent() {
+        if let Err(e) = std::fs::create_dir_all(parent) {
+            warn!("Failed to create home snapshot directory {}: {}", parent.display(), e);
+            return;
+        }
+    }
+    if let Ok(json_str) = serde_json::to_string(store) {
+        let tmp_path = path.with_extension("json.tmp");
+        if std::fs::write(&tmp_path, json_str).is_ok() {
+            if let Err(e) = std::fs::rename(&tmp_path, &path) {
+                warn!("Failed to persist warm home snapshot to {}: {}", path.display(), e);
+            }
+        }
+    }
+}
+
 pub fn new_trending_store() -> SharedTrending {
-    Arc::new(RwLock::new(TrendingStore::default()))
+    let initial = load_trending_snapshot().unwrap_or_default();
+    Arc::new(RwLock::new(initial))
 }
 
 pub async fn start_trending_updater(store: SharedTrending) {
-    // Initial fetch
-    if let Err(e) = refresh_all_trending(&store).await {
-        error!("Initial trending fetch failed: {}", e);
-    }
-
-    // Background loop every 2 hours
+    // Run initial fetch + periodic 2-hour refresh cleanly in background so boot is instant
     tokio::spawn(async move {
+        if let Err(e) = refresh_all_trending(&store).await {
+            error!("Initial background trending fetch failed: {}", e);
+        }
+
         let mut interval = tokio::time::interval(Duration::from_secs(7200));
+        // Consume the immediate first tick since we just refreshed
+        interval.tick().await;
         loop {
             interval.tick().await;
             info!("Refreshing trending charts...");
@@ -76,40 +209,64 @@ pub async fn refresh_all_trending(store: &SharedTrending) -> Result<(), Box<dyn 
         fetch_trending_albums(&client, "global", "https://itunes.apple.com/us/rss/topalbums/limit=25/json")
     );
 
-    let mut w = store.write().await;
-    match vn_res {
-        Ok(tracks) => {
-            info!("Updated Vietnam Trending ({} tracks)", tracks.len());
-            w.vietnam = tracks;
+    let snapshot_to_persist = {
+        let mut w = store.write().await;
+        let mut changed = false;
+
+        match vn_res {
+            Ok(tracks) if !tracks.is_empty() => {
+                info!("Updated Vietnam Trending ({} tracks)", tracks.len());
+                w.vietnam = tracks;
+                changed = true;
+            }
+            Ok(_) => warn!("Vietnam trending fetch returned empty list; preserving existing snapshot"),
+            Err(e) => error!("Failed to fetch Vietnam trending: {}", e),
         }
-        Err(e) => error!("Failed to fetch Vietnam trending: {}", e),
+
+        match global_res {
+            Ok(tracks) if !tracks.is_empty() => {
+                info!("Updated Global Trending ({} tracks)", tracks.len());
+                w.global = tracks;
+                changed = true;
+            }
+            Ok(_) => warn!("Global trending fetch returned empty list; preserving existing snapshot"),
+            Err(e) => error!("Failed to fetch Global trending: {}", e),
+        }
+
+        match vn_alb_res {
+            Ok(albums) if !albums.is_empty() => {
+                info!("Updated Vietnam Top Albums ({} albums)", albums.len());
+                w.vietnam_albums = albums;
+                changed = true;
+            }
+            Ok(_) => warn!("Vietnam top albums fetch returned empty list; preserving existing snapshot"),
+            Err(e) => error!("Failed to fetch Vietnam top albums: {}", e),
+        }
+
+        match global_alb_res {
+            Ok(albums) if !albums.is_empty() => {
+                info!("Updated Global Top Albums ({} albums)", albums.len());
+                w.global_albums = albums;
+                changed = true;
+            }
+            Ok(_) => warn!("Global top albums fetch returned empty list; preserving existing snapshot"),
+            Err(e) => error!("Failed to fetch Global top albums: {}", e),
+        }
+
+        if changed {
+            w.last_updated = Some(Utc::now());
+            w.cached_home_json = None;
+            w.get_or_build_home_json();
+            Some(w.clone())
+        } else {
+            None
+        }
+    };
+
+    if let Some(snap) = snapshot_to_persist {
+        tokio::task::spawn_blocking(move || save_trending_snapshot(&snap));
     }
 
-    match global_res {
-        Ok(tracks) => {
-            info!("Updated Global Trending ({} tracks)", tracks.len());
-            w.global = tracks;
-        }
-        Err(e) => error!("Failed to fetch Global trending: {}", e),
-    }
-
-    match vn_alb_res {
-        Ok(albums) => {
-            info!("Updated Vietnam Top Albums ({} albums)", albums.len());
-            w.vietnam_albums = albums;
-        }
-        Err(e) => error!("Failed to fetch Vietnam top albums: {}", e),
-    }
-
-    match global_alb_res {
-        Ok(albums) => {
-            info!("Updated Global Top Albums ({} albums)", albums.len());
-            w.global_albums = albums;
-        }
-        Err(e) => error!("Failed to fetch Global top albums: {}", e),
-    }
-
-    w.last_updated = Some(Utc::now());
     Ok(())
 }
 

@@ -1,19 +1,50 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { TrendingTrack, TrendingAlbum, TrendingArtist, PlayableTrack, SearchResultItem } from "@/types";
 import { TrackRow } from "@/components/TrackRow";
 import { MediaShelf, MediaShelfItem } from "@/components/MediaShelf";
-import { AlbumModal } from "@/components/AlbumModal";
-import { ArtistModal } from "@/components/ArtistModal";
-import { PlaylistModal } from "@/components/PlaylistModal";
-import { ArtworkModal } from "@/components/ArtworkModal";
-import { DsdVaultView } from "@/components/DsdVaultView";
-import { CuratedMixesView } from "@/components/CuratedMixesView";
-import { PopularArtistsView } from "@/components/PopularArtistsView";
-import { AlbumsGridView } from "@/components/AlbumsGridView";
 import { usePlayer } from "@/context/PlayerContext";
+import {
+  readHomeSnapshotCache,
+  hasHomeContent,
+  fetchHomeSnapshotWithFallback,
+} from "@/lib/homeCache";
+
+const AlbumModal = dynamic(
+  () => import("@/components/AlbumModal").then((m) => m.AlbumModal),
+  { ssr: false }
+);
+const ArtistModal = dynamic(
+  () => import("@/components/ArtistModal").then((m) => m.ArtistModal),
+  { ssr: false }
+);
+const PlaylistModal = dynamic(
+  () => import("@/components/PlaylistModal").then((m) => m.PlaylistModal),
+  { ssr: false }
+);
+const ArtworkModal = dynamic(
+  () => import("@/components/ArtworkModal").then((m) => m.ArtworkModal),
+  { ssr: false }
+);
+const DsdVaultView = dynamic(
+  () => import("@/components/DsdVaultView").then((m) => m.DsdVaultView),
+  { ssr: false }
+);
+const CuratedMixesView = dynamic(
+  () => import("@/components/CuratedMixesView").then((m) => m.CuratedMixesView),
+  { ssr: false }
+);
+const PopularArtistsView = dynamic(
+  () => import("@/components/PopularArtistsView").then((m) => m.PopularArtistsView),
+  { ssr: false }
+);
+const AlbumsGridView = dynamic(
+  () => import("@/components/AlbumsGridView").then((m) => m.AlbumsGridView),
+  { ssr: false }
+);
 import {
   Sparkles,
   RefreshCw,
@@ -110,21 +141,25 @@ export default function HomePage() {
   // Selected Artwork Track for Lightbox
   const [selectedArtworkTrack, setSelectedArtworkTrack] = useState<PlayableTrack | null>(null);
 
-  const fetchTrendingData = async () => {
-    try {
-      const resp = await fetch("/api/trending");
-      if (resp.ok) {
-        const data = await resp.json();
-        setVnTracks(data.vietnam || []);
-        setGlobalTracks(data.global || []);
-        setVnAlbums(data.vietnam_albums || []);
-        setGlobalAlbums(data.global_albums || []);
-      }
+  const applySnapshot = (data: {
+    vietnam?: TrendingTrack[];
+    global?: TrendingTrack[];
+    vietnam_albums?: TrendingAlbum[];
+    global_albums?: TrendingAlbum[];
+    top_artists?: TrendingArtist[];
+  }) => {
+    setVnTracks(data.vietnam || []);
+    setGlobalTracks(data.global || []);
+    setVnAlbums(data.vietnam_albums || []);
+    setGlobalAlbums(data.global_albums || []);
+    setTopArtists(data.top_artists || []);
+  };
 
-      const artResp = await fetch("/api/search/trending");
-      if (artResp.ok) {
-        const artData = await artResp.json();
-        setTopArtists(artData.top_artists || []);
+  const fetchTrendingData = async (forceFresh = false) => {
+    try {
+      const snap = await fetchHomeSnapshotWithFallback(forceFresh);
+      if (snap && hasHomeContent(snap)) {
+        applySnapshot(snap);
       }
     } catch (e) {
       console.error("Failed fetching discovery data:", e);
@@ -134,14 +169,19 @@ export default function HomePage() {
   };
 
   useEffect(() => {
-    fetchTrendingData();
+    const cached = readHomeSnapshotCache();
+    if (cached && hasHomeContent(cached)) {
+      applySnapshot(cached);
+      setLoading(false);
+    }
+    fetchTrendingData(false);
   }, []);
 
   const handleForceRefresh = async () => {
     setRefreshing(true);
     try {
       await fetch("/api/trending/refresh", { method: "POST" });
-      await fetchTrendingData();
+      await fetchTrendingData(true);
     } finally {
       setRefreshing(false);
     }
@@ -619,6 +659,8 @@ export default function HomePage() {
                       ).cover_url
                     }
                     alt={featuredTrack.title}
+                    fetchPriority="high"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 ) : (
@@ -787,34 +829,42 @@ export default function HomePage() {
       )}
 
       {/* Artist Profile Modal */}
-      <ArtistModal
-        isOpen={selectedArtist !== null}
-        onClose={() => setSelectedArtist(null)}
-        artistName={selectedArtist?.name || null}
-        artistAvatar={selectedArtist?.avatar}
-        onAlbumClick={(alb) => setSelectedAlbum(alb)}
-      />
+      {selectedArtist && (
+        <ArtistModal
+          isOpen={selectedArtist !== null}
+          onClose={() => setSelectedArtist(null)}
+          artistName={selectedArtist.name}
+          artistAvatar={selectedArtist.avatar}
+          onAlbumClick={(alb) => setSelectedAlbum(alb)}
+        />
+      )}
 
       {/* Curated Playlist Inspector Modal */}
-      <PlaylistModal
-        isOpen={selectedPlaylist !== null}
-        onClose={() => setSelectedPlaylist(null)}
-        playlist={selectedPlaylist}
-      />
+      {selectedPlaylist && (
+        <PlaylistModal
+          isOpen={selectedPlaylist !== null}
+          onClose={() => setSelectedPlaylist(null)}
+          playlist={selectedPlaylist}
+        />
+      )}
 
       {/* Album Tracklist Inspector Modal */}
-      <AlbumModal
-        isOpen={selectedAlbum !== null}
-        onClose={() => setSelectedAlbum(null)}
-        album={selectedAlbum}
-      />
+      {selectedAlbum && (
+        <AlbumModal
+          isOpen={selectedAlbum !== null}
+          onClose={() => setSelectedAlbum(null)}
+          album={selectedAlbum}
+        />
+      )}
 
       {/* Artwork Inspector Lightbox Modal */}
-      <ArtworkModal
-        isOpen={selectedArtworkTrack !== null}
-        onClose={() => setSelectedArtworkTrack(null)}
-        track={selectedArtworkTrack}
-      />
+      {selectedArtworkTrack && (
+        <ArtworkModal
+          isOpen={selectedArtworkTrack !== null}
+          onClose={() => setSelectedArtworkTrack(null)}
+          track={selectedArtworkTrack}
+        />
+      )}
     </div>
   );
 }

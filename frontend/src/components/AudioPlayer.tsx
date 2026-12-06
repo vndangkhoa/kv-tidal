@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { usePlayer, usePlayerProgress } from "@/context/PlayerContext";
 import {
   Play,
@@ -26,14 +27,36 @@ import {
   X,
 } from "lucide-react";
 import { useDownloads } from "@/context/DownloadContext";
-import { SignalPathModal } from "./SignalPathModal";
-import { EqualizerModal } from "./EqualizerModal";
-import { AudioVisualizer } from "./AudioVisualizer";
-import { LyricsModal } from "./LyricsModal";
-import { QueueDrawer } from "./QueueDrawer";
-import { VuMeterModal } from "./VuMeterModal";
-import { ArtworkModal } from "./ArtworkModal";
 import { DevicePickerPopover } from "./DevicePickerPopover";
+
+const SignalPathModal = dynamic(
+  () => import("./SignalPathModal").then((m) => m.SignalPathModal),
+  { ssr: false }
+);
+const EqualizerModal = dynamic(
+  () => import("./EqualizerModal").then((m) => m.EqualizerModal),
+  { ssr: false }
+);
+const AudioVisualizer = dynamic(
+  () => import("./AudioVisualizer").then((m) => m.AudioVisualizer),
+  { ssr: false }
+);
+const LyricsModal = dynamic(
+  () => import("./LyricsModal").then((m) => m.LyricsModal),
+  { ssr: false }
+);
+const QueueDrawer = dynamic(
+  () => import("./QueueDrawer").then((m) => m.QueueDrawer),
+  { ssr: false }
+);
+const VuMeterModal = dynamic(
+  () => import("./VuMeterModal").then((m) => m.VuMeterModal),
+  { ssr: false }
+);
+const ArtworkModal = dynamic(
+  () => import("./ArtworkModal").then((m) => m.ArtworkModal),
+  { ssr: false }
+);
 
 function formatTime(seconds: number) {
   if (isNaN(seconds) || seconds < 0) return "0:00";
@@ -124,13 +147,17 @@ export function AudioPlayer() {
     togglePlay,
     playNext,
     playPrevious,
+    isSignalPathOpen,
     setIsSignalPathOpen,
+    isEqOpen,
     setIsEqOpen,
+    isVisualizerOpen,
     setIsVisualizerOpen,
     isLyricsOpen,
     setIsLyricsOpen,
     isQueueOpen,
     setIsQueueOpen,
+    isVuMeterOpen,
     setIsVuMeterOpen,
     isFullscreenPlayerOpen,
     setIsFullscreenPlayerOpen,
@@ -213,17 +240,19 @@ export function AudioPlayer() {
 
   const modals = (
     <>
-      <ArtworkModal
-        isOpen={isArtworkModalOpen}
-        onClose={() => setIsArtworkModalOpen(false)}
-        track={currentTrack}
-      />
-      <SignalPathModal />
-      <EqualizerModal />
-      <VuMeterModal />
-      <AudioVisualizer />
-      <LyricsModal />
-      <QueueDrawer />
+      {isArtworkModalOpen && (
+        <ArtworkModal
+          isOpen={isArtworkModalOpen}
+          onClose={() => setIsArtworkModalOpen(false)}
+          track={currentTrack}
+        />
+      )}
+      {isSignalPathOpen && <SignalPathModal />}
+      {isEqOpen && <EqualizerModal />}
+      {isVuMeterOpen && <VuMeterModal />}
+      {isVisualizerOpen && <AudioVisualizer />}
+      {isLyricsOpen && <LyricsModal />}
+      {isQueueOpen && <QueueDrawer />}
     </>
   );
 

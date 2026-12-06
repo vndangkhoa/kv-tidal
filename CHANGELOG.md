@@ -4,6 +4,15 @@ All notable changes to KV-Tidal will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0-35] - 2026-12-06
+
+### Performance & Instant-On Loading
+- **Brotli + Gzip HTTP Compression & Cache Headers**: Enabled `compression-br` and `compression-gzip` in `tower-http` for JSON, JavaScript, CSS, and text assets (preserving uncompressed `206 Partial Content` and `Content-Range` audio streams), alongside `Cache-Control` policies (`immutable` for `/_next/static/*`, `stale-while-revalidate` for catalog APIs and cover art).
+- **Warm Persistent `/api/home` Snapshot**: Consolidated Home discovery data (`vietnam`, `global`, `vietnam_albums`, `global_albums`, `top_artists`) into `GET /api/home`, seeded synchronously from `home_snapshot.json` on startup with non-blocking background updates and non-empty section preservation.
+- **Pre-Serialized Library Summary & Non-Blocking `/library` Load**: Cached serialized `/api/library` summary JSON (`cached_summary_json`) on the backend and decoupled `/api/library` from the multi-megabyte `/api/library/tracks` payload so `/library/` Albums & Artists render immediately while the full track index loads asynchronously.
+- **Zero-Flash `<head>` Boot Prefetch & SWR Hydration**: Added artwork CDN preconnects, critical Light/Dark background CSS, inline `/api/home` and `/api/library` boot prefetch promises, and `localStorage` + in-memory Stale-While-Revalidate hydration across Home, Library, and Search.
+- **Route & Modal Code-Splitting + Service Worker v3**: Deferred heavy Audio Player modals (`VuMeterModal`, `EqualizerModal`, `SignalPathModal`, `AudioVisualizer`, `QueueDrawer`, `LyricsModal`, `ArtworkModal`) and secondary Home tab views via `next/dynamic`, and upgraded `sw.js` to `kv-tidal-shell-v3` / `kv-tidal-api-v3` / `kv-tidal-media-v3` with SWR caching for read catalog endpoints.
+
 ## [1.0.0-34] - 2026-12-06
 
 ### Redesigned & Improved

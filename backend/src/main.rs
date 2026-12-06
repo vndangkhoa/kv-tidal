@@ -6,7 +6,10 @@ pub mod storage;
 pub mod subsonic;
 pub mod trending;
 
-use axum::http::Method;
+use axum::extract::Request;
+use axum::http::{header, HeaderValue, Method, StatusCode};
+use axum::middleware::{self, Next};
+use axum::response::Response;
 use axum::Router;
 use config::AppConfig;
 use state::AppState;
@@ -14,10 +17,96 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::RwLock;
+use tower_http::compression::{CompressionLayer, Predicate};
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::services::ServeDir;
 use tracing::info;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+
+#[derive(Clone, Copy, Default)]
+struct SafeCompressionPredicate;
+
+impl Predicate for SafeCompressionPredicate {
+    fn should_compress<B>(&self, response: &axum::http::Response<B>) -> bool {
+        if response.status() == StatusCode::PARTIAL_CONTENT {
+            return false;
+        }
+        let headers = response.headers();
+        if headers.contains_key(header::CONTENT_RANGE) || headers.contains_key(header::CONTENT_ENCODING) {
+            return false;
+        }
+        let Some(ct) = headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()) else {
+            return false;
+        };
+        let ct_lower = ct.to_ascii_lowercase();
+        if ct_lower.starts_with("text/event-stream") {
+            return false;
+        }
+        ct_lower.starts_with("application/json")
+            || ct_lower.starts_with("text/")
+            || ct_lower.starts_with("application/javascript")
+            || ct_lower.starts_with("application/xml")
+            || ct_lower.starts_with("image/svg+xml")
+            || ct_lower.starts_with("application/manifest+json")
+    }
+}
+
+async fn cache_headers_middleware(req: Request, next: Next) -> Response {
+    let method = req.method().clone();
+    let path = req.uri().path().to_string();
+    let mut res = next.run(req).await;
+
+    if (method != Method::GET && method != Method::HEAD) || res.status() != StatusCode::OK {
+        return res;
+    }
+
+    if res.headers().contains_key(header::CACHE_CONTROL) {
+        return res;
+    }
+
+    let policy: Option<&'static str> = if path.starts_with("/_next/static/") {
+        Some("public, max-age=31536000, immutable")
+    } else if path == "/sw.js" || path == "/manifest.json" {
+        Some("no-cache")
+    } else if (path.starts_with("/icon-") && path.ends_with(".png"))
+        || path == "/apple-touch-icon.png"
+        || path.starts_with("/favicon.")
+        || path == "/rest/getCoverArt.view"
+        || path == "/api/library/cover"
+        || path == "/api/fs/cover"
+    {
+        Some("public, max-age=86400, stale-while-revalidate=604800")
+    } else if path == "/api/home"
+        || path == "/api/home/"
+        || path == "/api/trending"
+        || path == "/api/trending/"
+        || path == "/api/search/trending"
+        || path == "/api/search/trending/"
+        || path == "/api/library"
+        || path == "/api/library/"
+    {
+        Some("public, max-age=120, stale-while-revalidate=900")
+    } else if path == "/api/library/tracks" || path == "/api/library/tracks/" {
+        Some("public, max-age=60, stale-while-revalidate=300")
+    } else if path == "/"
+        || path.ends_with(".html")
+        || matches!(
+            path.as_str(),
+            "/library" | "/library/" | "/search" | "/search/" | "/files" | "/files/" | "/settings" | "/settings/"
+        )
+    {
+        Some("no-cache")
+    } else {
+        None
+    };
+
+    if let Some(val) = policy {
+        res.headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static(val));
+    }
+
+    res
+}
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -87,7 +176,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                             for ar in artists {
                                 store.artists.insert(ar.id.clone(), ar);
                             }
-                            store.cached_tracks_json = None;
+                            store.invalidate_caches();
                         });
                     }
                 }
@@ -162,11 +251,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .allow_headers(Any)
         .expose_headers(Any);
 
-    // 7. Assemble Axum Router
+    // 7. Assemble Axum Router (Compression wraps Cache-Control & CORS cleanly)
+    let compression = CompressionLayer::new().compress_when(SafeCompressionPredicate);
     let app = Router::new()
         .nest("/api", api::router(app_state.clone()))
         .nest("/rest", subsonic::router())
         .fallback_service(ServeDir::new(&web_dir).append_index_html_on_directories(true))
+        .layer(middleware::from_fn(cache_headers_middleware))
+        .layer(compression)
         .layer(cors)
         .with_state(app_state);
 

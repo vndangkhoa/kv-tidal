@@ -1,14 +1,27 @@
 "use client";
 
 import React, { useEffect, useState, Suspense, useMemo, useCallback, useRef, useDeferredValue } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { LibraryAlbum, LibraryArtist, LibraryTrack, MappedFolder, PlayableTrack } from "@/types";
 import { usePlayer } from "@/context/PlayerContext";
 import { TrackRow } from "@/components/TrackRow";
-import { AlbumModal } from "@/components/AlbumModal";
-import { ArtistModal } from "@/components/ArtistModal";
 import { AlphabetScroller } from "@/components/AlphabetScroller";
 import { getSortLetter, buildLetterIndexMap } from "@/utils/alphabet";
+import {
+  readLibrarySummaryCache,
+  writeLibrarySummaryCache,
+  consumeBootLibraryPromise,
+} from "@/lib/homeCache";
+
+const AlbumModal = dynamic(
+  () => import("@/components/AlbumModal").then((m) => m.AlbumModal),
+  { ssr: false }
+);
+const ArtistModal = dynamic(
+  () => import("@/components/ArtistModal").then((m) => m.ArtistModal),
+  { ssr: false }
+);
 import {
   Library,
   RefreshCw,
@@ -100,6 +113,10 @@ function LibraryContent() {
   }, []);
 
   const [loading, setLoading] = useState<boolean>(() => globalLibraryCache === null);
+  const [tracksLoading, setTracksLoading] = useState<boolean>(
+    () => !(globalLibraryCache && globalLibraryCache.tracks.length > 0)
+  );
+  const tracksInFlightRef = useRef<Promise<void> | null>(null);
   const [rescanning, setRescanning] = useState(false);
   const [selectedAlbum, setSelectedAlbum] = useState<{
     id: string;
@@ -145,70 +162,167 @@ function LibraryContent() {
     return () => observer.disconnect();
   }, [activeView, deferredQueryNorm, sortBy, loading]);
 
-  const fetchLibrary = async (isBackground = false) => {
-    if (!isBackground && !globalLibraryCache) {
+  const fetchLibraryTracks = useCallback(async (force = false) => {
+    if (!force && globalLibraryCache && globalLibraryCache.tracks.length > 0) {
+      setTracksLoading(false);
+      return;
+    }
+    if (tracksInFlightRef.current && !force) {
+      return tracksInFlightRef.current;
+    }
+
+    const promise = (async () => {
+      if (!globalLibraryCache || globalLibraryCache.tracks.length === 0) {
+        setTracksLoading(true);
+      }
+      try {
+        const tracksResp = await fetch("/api/library/tracks", {
+          cache: force ? "no-cache" : "default",
+        });
+        if (tracksResp.ok) {
+          const tData = await tracksResp.json();
+          const newTracks: LibraryTrack[] = tData.tracks || [];
+          setTracks(newTracks);
+          if (globalLibraryCache) {
+            globalLibraryCache = { ...globalLibraryCache, tracks: newTracks };
+          } else {
+            globalLibraryCache = {
+              albums: [],
+              artists: [],
+              tracks: newTracks,
+              mappedFolders: [],
+              totalTracks: newTracks.length,
+              totalHires: 0,
+            };
+          }
+        }
+      } catch (e) {
+        console.error("Library tracks fetch failed:", e);
+      } finally {
+        setTracksLoading(false);
+        tracksInFlightRef.current = null;
+      }
+    })();
+
+    tracksInFlightRef.current = promise;
+    return promise;
+  }, []);
+
+  const fetchLibrary = async (isBackground = false, forceFresh = false) => {
+    const lsCache = !globalLibraryCache ? readLibrarySummaryCache() : null;
+    const hasWarmSummary =
+      Boolean(globalLibraryCache && globalLibraryCache.albums.length > 0) ||
+      Boolean(lsCache && lsCache.albums.length > 0);
+
+    if (!isBackground && !hasWarmSummary) {
       setLoading(true);
     }
+
     try {
-      // Parallelize fetches to cut network wait time in half
-      const [resp, tracksResp] = await Promise.all([
-        fetch("/api/library"),
-        fetch("/api/library/tracks"),
-      ]);
+      // 1. Consume early boot /api/library prefetch if present, otherwise fetch /api/library
+      let data: Record<string, any> | null = !forceFresh
+        ? await consumeBootLibraryPromise()
+        : null;
 
-      let newAlbums = globalLibraryCache?.albums || [];
-      let newArtists = globalLibraryCache?.artists || [];
-      let newFolders = globalLibraryCache?.mappedFolders || [];
-      let newTotalTracks = globalLibraryCache?.totalTracks || 0;
-      let newTotalHires = globalLibraryCache?.totalHires || 0;
-      let newTracks = globalLibraryCache?.tracks || [];
+      if (!data) {
+        const resp = await fetch("/api/library", {
+          cache: forceFresh ? "no-cache" : "default",
+        });
+        if (resp.ok) {
+          data = await resp.json();
+        }
+      }
 
-      if (resp.ok) {
-        const data = await resp.json();
-        newAlbums = data.albums || [];
-        newArtists = data.artists || [];
-        newFolders = data.mapped_folders || [];
-        newTotalTracks = data.total_tracks || 0;
-        newTotalHires = data.total_hires || 0;
+      if (data) {
+        const newAlbums: LibraryAlbum[] = data.albums || [];
+        const newArtists: LibraryArtist[] = data.artists || [];
+        const newFolders: MappedFolder[] = data.mapped_folders || [];
+        const newTotalTracks: number = data.total_tracks || 0;
+        const newTotalHires: number = data.total_hires || 0;
+
         setAlbums(newAlbums);
         setArtists(newArtists);
         setMappedFolders(newFolders);
         setTotalTracks(newTotalTracks);
         setTotalHires(newTotalHires);
-      }
+        setLoading(false);
 
-      if (tracksResp.ok) {
-        const tData = await tracksResp.json();
-        newTracks = tData.tracks || [];
-        setTracks(newTracks);
-      }
+        writeLibrarySummaryCache({
+          albums: newAlbums,
+          artists: newArtists,
+          mappedFolders: newFolders,
+          totalTracks: newTotalTracks,
+          totalHires: newTotalHires,
+        });
 
-      globalLibraryCache = {
-        albums: newAlbums,
-        artists: newArtists,
-        tracks: newTracks,
-        mappedFolders: newFolders,
-        totalTracks: newTotalTracks,
-        totalHires: newTotalHires,
-      };
+        globalLibraryCache = {
+          albums: newAlbums,
+          artists: newArtists,
+          tracks: globalLibraryCache?.tracks || [],
+          mappedFolders: newFolders,
+          totalTracks: newTotalTracks,
+          totalHires: newTotalHires,
+        };
+      }
     } catch (e) {
-      console.error("Library fetch failed:", e);
+      console.error("Library summary fetch failed:", e);
     } finally {
       setLoading(false);
+    }
+
+    // 2. Load full tracklist independently without blocking Albums/Artists paint
+    if (activeView === "tracks" || activeView === "hires" || activeView === "dsd" || forceFresh) {
+      fetchLibraryTracks(forceFresh);
+    } else if (typeof window !== "undefined") {
+      const scheduleTracks = () => fetchLibraryTracks(false);
+      if ("requestIdleCallback" in window) {
+        (window as any).requestIdleCallback(scheduleTracks, { timeout: 1200 });
+      } else {
+        setTimeout(scheduleTracks, 250);
+      }
     }
   };
 
   useEffect(() => {
-    // If we have cache, render instantly and revalidate in background; otherwise fetch with loader
+    // Hydrate summary synchronously on client mount from persistent cache for 0ms repeat load
+    if (!globalLibraryCache) {
+      const lsCache = readLibrarySummaryCache();
+      if (lsCache) {
+        globalLibraryCache = {
+          albums: lsCache.albums,
+          artists: lsCache.artists,
+          tracks: [],
+          mappedFolders: lsCache.mappedFolders,
+          totalTracks: lsCache.totalTracks,
+          totalHires: lsCache.totalHires,
+        };
+        setAlbums(lsCache.albums);
+        setArtists(lsCache.artists);
+        setMappedFolders(lsCache.mappedFolders);
+        setTotalTracks(lsCache.totalTracks);
+        setTotalHires(lsCache.totalHires);
+        setLoading(false);
+      }
+    }
     fetchLibrary(globalLibraryCache !== null);
   }, []);
+
+  // Ensure tracks fetch immediately if user switches into a track-list tab
+  useEffect(() => {
+    if (
+      (activeView === "tracks" || activeView === "hires" || activeView === "dsd") &&
+      tracks.length === 0
+    ) {
+      fetchLibraryTracks(false);
+    }
+  }, [activeView, tracks.length, fetchLibraryTracks]);
 
   const handleRescan = async (deep: boolean = false) => {
     setRescanning(true);
     try {
       await fetch(`/api/library/scan${deep ? "?deep=true" : ""}`, { method: "POST" });
       setTimeout(async () => {
-        await fetchLibrary();
+        await fetchLibrary(false, true);
         setRescanning(false);
       }, 2000);
     } catch (e) {
@@ -821,7 +935,12 @@ function LibraryContent() {
       ) : activeView === "hires" ? (
         /* Studio Masters 24/96+ View */
         <div className="apple-grouped-card p-2 space-y-1">
-          {hiresTracks.length === 0 ? (
+          {tracksLoading && tracks.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-xs text-textSecondary font-mono gap-2.5">
+              <RefreshCw className="w-5 h-5 animate-spin text-primary" />
+              <span>Loading Hi-Res track catalog...</span>
+            </div>
+          ) : hiresTracks.length === 0 ? (
             <div className="text-center py-16 text-sm text-textSecondary">
               No ≥ 24-bit / 96kHz tracks found in NAS library yet.
             </div>
@@ -871,7 +990,12 @@ function LibraryContent() {
       ) : activeView === "dsd" ? (
         /* DSD / SACD Vault View */
         <div className="apple-grouped-card p-2 space-y-1">
-          {dsdTracks.length === 0 ? (
+          {tracksLoading && tracks.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-xs text-textSecondary font-mono gap-2.5">
+              <RefreshCw className="w-5 h-5 animate-spin text-primary" />
+              <span>Loading DSD vault tracks...</span>
+            </div>
+          ) : dsdTracks.length === 0 ? (
             <div className="text-center py-16 text-sm text-textSecondary">
               No DSD (.dsf / .dff) files mapped in NAS library. Add DSD shares in Settings.
             </div>
@@ -922,7 +1046,12 @@ function LibraryContent() {
       ) : (
         /* All Tracks View */
         <div className="apple-grouped-card p-2 space-y-1">
-          {allFilteredTracks.length === 0 ? (
+          {tracksLoading && tracks.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-xs text-textSecondary font-mono gap-2.5">
+              <RefreshCw className="w-5 h-5 animate-spin text-primary" />
+              <span>Loading NAS track index...</span>
+            </div>
+          ) : allFilteredTracks.length === 0 ? (
             <div className="text-center py-16 text-sm text-textSecondary">
               {searchQuery ? `No tracks matching "${searchQuery}"` : "No tracks found in NAS library."}
             </div>
@@ -988,20 +1117,24 @@ function LibraryContent() {
       )}
 
       {/* Album Modal */}
-      <AlbumModal
-        isOpen={selectedAlbum !== null}
-        onClose={() => setSelectedAlbum(null)}
-        album={selectedAlbum}
-      />
+      {selectedAlbum && (
+        <AlbumModal
+          isOpen={selectedAlbum !== null}
+          onClose={() => setSelectedAlbum(null)}
+          album={selectedAlbum}
+        />
+      )}
 
       {/* Artist Profile Modal */}
-      <ArtistModal
-        isOpen={selectedArtist !== null}
-        onClose={() => setSelectedArtist(null)}
-        artistName={selectedArtist?.name || null}
-        artistAvatar={selectedArtist?.avatar}
-        onAlbumClick={(alb) => setSelectedAlbum(alb)}
-      />
+      {selectedArtist && (
+        <ArtistModal
+          isOpen={selectedArtist !== null}
+          onClose={() => setSelectedArtist(null)}
+          artistName={selectedArtist.name}
+          artistAvatar={selectedArtist.avatar}
+          onAlbumClick={(alb) => setSelectedAlbum(alb)}
+        />
+      )}
 
       {/* Right-Hand Side Alphabet Fast Scroller Rail */}
       {currentTotal >= 15 && alphabetData.availableLetters.size > 0 && (

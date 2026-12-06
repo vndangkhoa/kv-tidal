@@ -40,7 +40,7 @@ async fn run_refresh(cfg_store: SharedConfig, lib_store: SharedLibrary) {
         for ar in all_artists {
             store.artists.insert(ar.id.clone(), ar);
         }
-        store.cached_tracks_json = None;
+        store.invalidate_caches();
     }
     info!("Library refresh completed.");
 }

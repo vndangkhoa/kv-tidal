@@ -46,6 +46,43 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://is1-ssl.mzstatic.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://resources.tidal.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com" />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+              html, body { background-color: #F2F2F7; }
+              @media (prefers-color-scheme: dark) {
+                html, body { background-color: #000000; }
+              }
+            `,
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var p = window.location.pathname || '/';
+                  if (p === '/' || p === '') {
+                    window.__KV_TIDAL_HOME_PROMISE__ = fetch('/api/home', {
+                      headers: { 'Accept': 'application/json' }
+                    }).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
+                  } else if (p.indexOf('/library') === 0) {
+                    window.__KV_TIDAL_LIBRARY_PROMISE__ = fetch('/api/library', {
+                      headers: { 'Accept': 'application/json' }
+                    }).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
+      </head>
       <body className="h-[100dvh] w-full overflow-hidden bg-background text-textPrimary antialiased">
         <a
           href="#main-content"
