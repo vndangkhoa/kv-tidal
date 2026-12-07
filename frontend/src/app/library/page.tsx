@@ -58,6 +58,37 @@ function normalizeVi(s: string): string {
     .toLowerCase();
 }
 
+function getArtistInitial(name: string): string {
+  const cleaned = (name || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
+  const ch = cleaned.charAt(0) || (name || "").trim().charAt(0);
+  return ch ? ch.toUpperCase() : "♪";
+}
+
+function LibraryArtistAvatar({ artistId, name }: { artistId: string; name: string }) {
+  const [loaded, setLoaded] = useState(false);
+  const [errored, setErrored] = useState(false);
+  const src = `/rest/getCoverArt.view?id=artist-${encodeURIComponent(artistId)}`;
+
+  return (
+    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden border border-border/80 bg-primary/12 flex-shrink-0 relative flex items-center justify-center shadow-sm text-primary font-bold text-sm select-none">
+      <span aria-hidden="true">{getArtistInitial(name)}</span>
+      {!errored && (
+        <img
+          src={src}
+          alt={name}
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setLoaded(true)}
+          onError={() => setErrored(true)}
+          className={`w-full h-full object-cover absolute inset-0 transition-opacity duration-200 ${
+            loaded ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      )}
+    </div>
+  );
+}
+
 function LibraryContent() {
   const searchParams = useSearchParams();
   const tab = searchParams.get("tab");
@@ -954,12 +985,15 @@ function LibraryContent() {
                 <div
                   key={artist.id}
                   id={isFirstOfLetter ? `letter-anchor-${letter}` : undefined}
-                  onClick={() => setSelectedArtist({ name: artist.name })}
+                  onClick={() =>
+                    setSelectedArtist({
+                      name: artist.name,
+                      avatar: `/rest/getCoverArt.view?id=artist-${encodeURIComponent(artist.id)}`,
+                    })
+                  }
                   className="apple-grouped-card hover:border-primary/40 p-3.5 flex items-center space-x-3 transition-colors cursor-pointer group scroll-mt-4"
                 >
-                  <div className="w-10 h-10 rounded-full bg-primary/12 border border-primary/25 flex items-center justify-center text-primary font-bold group-hover:bg-primary group-hover:text-onPrimary transition-colors flex-shrink-0">
-                    {artist.name.charAt(0).toUpperCase()}
-                  </div>
+                  <LibraryArtistAvatar artistId={artist.id} name={artist.name} />
                   <div className="min-w-0 flex-1">
                     <h4 className="text-sm font-semibold text-textPrimary truncate group-hover:text-primary transition-colors">{artist.name}</h4>
                     <p className="text-xs text-textSecondary truncate">

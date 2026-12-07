@@ -4,6 +4,14 @@ All notable changes to KV-Tidal will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0-37] - 2026-12-07
+
+### Added & Fixed
+- **Real Artist Avatar Thumbnails Across Library, Modals & OpenSubsonic**:
+  - **Subsonic `artist-<id>` Cover Art Endpoint**: Implemented multi-tier artist avatar resolution on `GET /rest/getCoverArt.view?id=artist-<id>` with persistent `/data/covers/artist_<id>.jpg` disk caching (instantaneous & offline-resilient) and bounded `cover_fetch_semaphore` concurrency.
+  - **Multi-Source Artist Portrait & Compilation Fallback**: Added `MetadataResolver::clean_artist_name_for_lookup`, `artist_lookup_candidates`, `is_compilation_or_folder_artist`, and `resolve_artist_portrait` combining curated artist portraits, Deezer Public Artist API, YouTube Music `WEB_REMIX` artist thumbnails, local NAS/cached album & track artwork, Apple Music artwork lookup, and deterministic gradient monograms (never blank or dash circles).
+  - **Library Artists Grid, ArtistModal & SW v4**: Replaced single-letter artist circles on `/library/?tab=artists` with crisp circular `LibraryArtistAvatar` thumbnails that fade in smoothly, passed artist avatars to `ArtistModal` (also linking NAS artists in `/api/artists/popular`), and bumped `sw.js` to `v4` while excluding fallback SVGs from `MEDIA_CACHE`.
+
 ## [1.0.0-36] - 2026-12-07
 
 ### Added & Fixed

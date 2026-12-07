@@ -1,16 +1,16 @@
 /**
- * KV-Tidal PWA Service Worker (v3)
+ * KV-Tidal PWA Service Worker (v4)
  * - Cache-First for hashed /_next/static/* chunks, icons & manifest
  * - Stale-While-Revalidate for safe JSON catalog APIs (/api/home, /api/trending, /api/search/trending, /api/library)
- * - Bounded Cache-First for cover art thumbnails
+ * - Bounded Cache-First for raster cover art thumbnails
  * - Network-First HTML Navigations so updated UI deployments appear immediately
  * - Strict passthrough for audio streams, downloads, filesystem & settings endpoints
  * - Renders Rich Media Push Notification Cards & Deep-Linking
  */
 
-const SHELL_CACHE = "kv-tidal-shell-v3";
-const API_CACHE = "kv-tidal-api-v3";
-const MEDIA_CACHE = "kv-tidal-media-v3";
+const SHELL_CACHE = "kv-tidal-shell-v4";
+const API_CACHE = "kv-tidal-api-v4";
+const MEDIA_CACHE = "kv-tidal-media-v4";
 const ACTIVE_CACHES = [SHELL_CACHE, API_CACHE, MEDIA_CACHE];
 
 const STATIC_ASSETS = [
@@ -143,9 +143,14 @@ self.addEventListener("fetch", (event) => {
         if (cached) return cached;
         try {
           const networkRes = await fetch(event.request);
-          if (networkRes && (networkRes.status === 200 || networkRes.type === "opaque")) {
+          const ct = (networkRes && networkRes.headers.get("content-type")) || "";
+          if (
+            networkRes &&
+            (networkRes.status === 200 || networkRes.type === "opaque") &&
+            !ct.includes("image/svg+xml")
+          ) {
             cache.put(event.request, networkRes.clone());
-            event.waitUntil(trimCache(MEDIA_CACHE, 150));
+            event.waitUntil(trimCache(MEDIA_CACHE, 300));
           }
           return networkRes;
         } catch (err) {

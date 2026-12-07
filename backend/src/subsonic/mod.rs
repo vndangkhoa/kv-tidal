@@ -1,5 +1,6 @@
+use crate::engines::MetadataResolver;
 use crate::state::AppState;
-use crate::storage::scanner::find_sidecar_cover;
+use crate::storage::scanner::{find_sidecar_cover, LibraryAlbum, LibraryArtist, LibraryTrack};
 use axum::extract::{Query, State};
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -706,6 +707,13 @@ async fn get_cover_art(Query(params): Query<SubsonicParams>, State(state): State
         }
     }
 
+    // 1b. Artist avatar thumbnails ("artist-<artist_id>")
+    if let Some(clean_artist_id) = id.strip_prefix("artist-") {
+        if let Some(resp) = resolve_artist_cover_art(clean_artist_id.trim(), &state, nas_online).await {
+            return resp;
+        }
+    }
+
     fn get_image_mime(path: &Path) -> &'static str {
         let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("").to_lowercase();
         match ext.as_str() {
@@ -965,6 +973,356 @@ async fn get_cover_art(Query(params): Query<SubsonicParams>, State(state): State
     // Fallback: stylish dark audiophile vinyl placeholder so the UI image never appears broken
     let fallback_svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="#12151d"/><circle cx="150" cy="150" r="110" fill="#181c26" stroke="#252b3a" stroke-width="4"/><circle cx="150" cy="150" r="70" fill="#12151d" stroke="#334155" stroke-width="2"/><circle cx="150" cy="150" r="30" fill="#22c55e" opacity="0.85"/><circle cx="150" cy="150" r="8" fill="#ffffff"/></svg>"##;
     ([(header::CONTENT_TYPE, "image/svg+xml")], fallback_svg).into_response()
+}
+
+fn detect_image_mime(bytes: &[u8]) -> &'static str {
+    if bytes.starts_with(&[0x89, 0x50, 0x4E, 0x47]) {
+        "image/png"
+    } else if bytes.len() >= 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP" {
+        "image/webp"
+    } else if bytes.starts_with(b"GIF8") {
+        "image/gif"
+    } else {
+        "image/jpeg"
+    }
+}
+
+fn is_valid_image_bytes(bytes: &[u8]) -> bool {
+    if bytes.len() < 400 {
+        return false;
+    }
+    bytes.starts_with(&[0xFF, 0xD8])
+        || bytes.starts_with(&[0x89, 0x50, 0x4E, 0x47])
+        || (bytes.len() >= 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP")
+        || bytes.starts_with(b"GIF8")
+}
+
+fn cover_response_cached(bytes: Vec<u8>) -> Response {
+    let mime = detect_image_mime(&bytes);
+    (
+        [
+            (header::CONTENT_TYPE, mime),
+            (header::CACHE_CONTROL, "public, max-age=86400, stale-while-revalidate=604800"),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+
+async fn save_and_respond_artist_cover(cache_path: &Path, bytes: Vec<u8>) -> Response {
+    if let Some(parent) = cache_path.parent() {
+        let _ = tokio::fs::create_dir_all(parent).await;
+    }
+    let _ = tokio::fs::write(cache_path, &bytes).await;
+    cover_response_cached(bytes)
+}
+
+async fn download_valid_image(metadata: &MetadataResolver, url: &str) -> Option<Vec<u8>> {
+    let bytes = metadata.download_image_bytes(url).await.ok()?;
+    if is_valid_image_bytes(&bytes) {
+        Some(bytes)
+    } else {
+        None
+    }
+}
+
+async fn try_local_artist_cover(
+    data_dir: &Path,
+    albums: &[LibraryAlbum],
+    tracks: &[LibraryTrack],
+    nas_online: bool,
+) -> Option<Vec<u8>> {
+    let covers_dir = data_dir.join("covers");
+    // 1. Offline-safe check of persistent album & track cover caches
+    for alb in albums {
+        let p = covers_dir.join(format!("album_{}.jpg", alb.id));
+        if p.exists() {
+            if let Ok(bytes) = tokio::fs::read(&p).await {
+                if is_valid_image_bytes(&bytes) {
+                    return Some(bytes);
+                }
+            }
+        }
+    }
+    for trk in tracks {
+        let p = covers_dir.join(format!("track_{}.jpg", trk.id));
+        if p.exists() {
+            if let Ok(bytes) = tokio::fs::read(&p).await {
+                if is_valid_image_bytes(&bytes) {
+                    return Some(bytes);
+                }
+            }
+        }
+    }
+
+    if !nas_online {
+        return None;
+    }
+
+    // 2. Album cover_path on NAS (timeout-guarded)
+    for alb in albums {
+        if let Some(cp) = alb.cover_path.clone() {
+            if let Ok(Ok(Some(bytes))) = tokio::time::timeout(
+                std::time::Duration::from_millis(800),
+                tokio::task::spawn_blocking(move || std::fs::read(&cp).ok()),
+            )
+            .await
+            {
+                if is_valid_image_bytes(&bytes) {
+                    return Some(bytes);
+                }
+            }
+        }
+    }
+
+    // 3. Track directory sidecar cover on NAS
+    for trk in tracks.iter().take(3) {
+        if let Some(parent) = trk.file_path.parent().map(|p| p.to_path_buf()) {
+            if let Ok(Ok(Some(sc))) = tokio::time::timeout(
+                std::time::Duration::from_millis(800),
+                tokio::task::spawn_blocking(move || find_sidecar_cover(&parent)),
+            )
+            .await
+            {
+                if let Ok(bytes) = tokio::fs::read(&sc).await {
+                    if is_valid_image_bytes(&bytes) {
+                        return Some(bytes);
+                    }
+                }
+            }
+        }
+    }
+
+    // 4. Embedded audio tag picture via lofty
+    for trk in tracks.iter().take(2) {
+        let tp = trk.file_path.clone();
+        if let Ok(Ok(Some(data))) = tokio::time::timeout(
+            std::time::Duration::from_millis(1000),
+            tokio::task::spawn_blocking(move || {
+                if !tp.exists() {
+                    return None;
+                }
+                if let Ok(probe) = lofty::probe::Probe::open(&tp) {
+                    if let Ok(tagged_file) = probe.read() {
+                        if let Some(tag) = tagged_file.primary_tag().or_else(|| tagged_file.first_tag()) {
+                            if let Some(pic) = tag.pictures().first() {
+                                return Some(pic.data().to_vec());
+                            }
+                        }
+                    }
+                }
+                None
+            }),
+        )
+        .await
+        {
+            if is_valid_image_bytes(&data) {
+                return Some(data);
+            }
+        }
+    }
+
+    None
+}
+
+async fn try_apple_music_artist_cover(metadata: &MetadataResolver, queries: &[String]) -> Option<Vec<u8>> {
+    for q in queries {
+        let q_trim = q.trim();
+        if q_trim.is_empty() {
+            continue;
+        }
+        if let Some(meta) = metadata.resolve_apple_music(q_trim).await {
+            if let Some(ref curl) = meta.cover_url {
+                if let Some(bytes) = download_valid_image(metadata, curl).await {
+                    return Some(bytes);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn build_artist_monogram_svg(artist_name: &str) -> Response {
+    let cleaned = MetadataResolver::clean_artist_name_for_lookup(artist_name);
+    let initial: String = cleaned
+        .chars()
+        .find(|c| c.is_alphanumeric())
+        .or_else(|| artist_name.chars().find(|c| c.is_alphanumeric()))
+        .map(|c| c.to_uppercase().collect::<String>())
+        .unwrap_or_else(|| "♪".to_string());
+
+    let palette = [
+        ("#4F46E5", "#7C3AED"), // Indigo -> Violet
+        ("#0D9488", "#059669"), // Teal -> Emerald
+        ("#E11D48", "#F97316"), // Rose -> Orange
+        ("#D97706", "#EA580C"), // Amber -> Dark Orange
+        ("#0284C7", "#2563EB"), // Sky -> Blue
+        ("#C026D3", "#DB2777"), // Fuchsia -> Pink
+        ("#334155", "#4338CA"), // Slate -> Indigo
+        ("#0891B2", "#1D4ED8"), // Cyan -> Royal Blue
+    ];
+    let mut hash: u64 = 2166136261;
+    for b in artist_name.as_bytes() {
+        hash ^= *b as u64;
+        hash = hash.wrapping_mul(16777619);
+    }
+    let (c1, c2) = palette[(hash as usize) % palette.len()];
+
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="{}"/><stop offset="100%" stop-color="{}"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif" font-size="136" font-weight="700">{}</text></svg>"##,
+        c1, c2, initial
+    );
+
+    (
+        [
+            (header::CONTENT_TYPE, "image/svg+xml"),
+            (header::CACHE_CONTROL, "public, max-age=300"),
+        ],
+        svg,
+    )
+        .into_response()
+}
+
+async fn resolve_artist_cover_art(clean_artist_id: &str, state: &AppState, nas_online: bool) -> Option<Response> {
+    let target_artist: Option<LibraryArtist> = {
+        let lib = state.library.read().await;
+        lib.artists.get(clean_artist_id).cloned().or_else(|| {
+            lib.artists
+                .values()
+                .find(|a| a.id.eq_ignore_ascii_case(clean_artist_id))
+                .cloned()
+        })
+    };
+
+    let artist = match target_artist {
+        Some(a) => a,
+        None => return None,
+    };
+
+    let data_dir = state.config.read().await.data_dir.clone();
+    let safe_id: String = artist
+        .id
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
+        .collect();
+    let cache_path = data_dir.join("covers").join(format!("artist_{}.jpg", safe_id));
+
+    // Tier 0: Persistent local disk cache (instantaneous & offline-resilient)
+    if cache_path.exists() {
+        if let Ok(bytes) = tokio::fs::read(&cache_path).await {
+            if is_valid_image_bytes(&bytes) {
+                return Some(cover_response_cached(bytes));
+            }
+        }
+    }
+
+    // Bound upstream & NAS lookups to avoid stampeding external APIs during fast grid loads
+    let _permit = state.cover_fetch_semaphore.acquire().await.ok()?;
+
+    // Re-check disk cache in case a peer request finished while waiting on semaphore
+    if cache_path.exists() {
+        if let Ok(bytes) = tokio::fs::read(&cache_path).await {
+            if is_valid_image_bytes(&bytes) {
+                return Some(cover_response_cached(bytes));
+            }
+        }
+    }
+
+    // Collect this artist's albums & tracks from library
+    let (albums, tracks): (Vec<LibraryAlbum>, Vec<LibraryTrack>) = {
+        let lib = state.library.read().await;
+        let albs = lib
+            .albums
+            .values()
+            .filter(|a| a.artist.eq_ignore_ascii_case(&artist.name))
+            .take(6)
+            .cloned()
+            .collect();
+        let trks = lib
+            .tracks
+            .values()
+            .filter(|t| t.artist.eq_ignore_ascii_case(&artist.name))
+            .take(6)
+            .cloned()
+            .collect();
+        (albs, trks)
+    };
+
+    let clean_name = MetadataResolver::clean_artist_name_for_lookup(&artist.name);
+    let first_track_title = tracks.first().map(|t| t.title.clone()).unwrap_or_default();
+    let first_album_name = albums.first().map(|a| a.name.clone()).unwrap_or_default();
+    let is_comp = MetadataResolver::is_compilation_or_folder_artist(&artist.name);
+
+    if is_comp {
+        // Folder/compilation artist: prioritize local NAS/cached album & track artwork first
+        if let Some(bytes) = try_local_artist_cover(&data_dir, &albums, &tracks, nas_online).await {
+            return Some(save_and_respond_artist_cover(&cache_path, bytes).await);
+        }
+
+        let mut queries = Vec::new();
+        if !first_track_title.is_empty() {
+            if !first_album_name.is_empty()
+                && !first_album_name.eq_ignore_ascii_case(&artist.name)
+                && !first_album_name.eq_ignore_ascii_case("Unknown Album")
+            {
+                queries.push(format!("{} {}", first_album_name, first_track_title));
+            }
+            queries.push(first_track_title.clone());
+        }
+        if !clean_name.is_empty() {
+            queries.push(clean_name.clone());
+        }
+
+        if let Some(bytes) = try_apple_music_artist_cover(&state.metadata, &queries).await {
+            return Some(save_and_respond_artist_cover(&cache_path, bytes).await);
+        }
+
+        if first_track_title.chars().count() >= 3 {
+            if let Some(url) = state.metadata.resolve_artist_portrait(&first_track_title).await {
+                if let Some(bytes) = download_valid_image(&state.metadata, &url).await {
+                    return Some(save_and_respond_artist_cover(&cache_path, bytes).await);
+                }
+            }
+        }
+        if !clean_name.is_empty() {
+            if let Some(url) = state.metadata.resolve_artist_portrait(&clean_name).await {
+                if let Some(bytes) = download_valid_image(&state.metadata, &url).await {
+                    return Some(save_and_respond_artist_cover(&cache_path, bytes).await);
+                }
+            }
+        }
+    } else {
+        // Real artist: curated -> Deezer/YouTube Music portrait -> local album/track art -> Apple Music
+        if let Some(curated_url) = crate::api::artists::find_curated_artist_cover(&artist.name) {
+            if let Some(bytes) = download_valid_image(&state.metadata, &curated_url).await {
+                return Some(save_and_respond_artist_cover(&cache_path, bytes).await);
+            }
+        }
+
+        if let Some(portrait_url) = state.metadata.resolve_artist_portrait(&artist.name).await {
+            if let Some(bytes) = download_valid_image(&state.metadata, &portrait_url).await {
+                return Some(save_and_respond_artist_cover(&cache_path, bytes).await);
+            }
+        }
+
+        if let Some(bytes) = try_local_artist_cover(&data_dir, &albums, &tracks, nas_online).await {
+            return Some(save_and_respond_artist_cover(&cache_path, bytes).await);
+        }
+
+        let mut queries = Vec::new();
+        if !clean_name.is_empty() && !first_track_title.is_empty() {
+            queries.push(format!("{} {}", clean_name, first_track_title));
+        }
+        if !clean_name.is_empty() {
+            queries.push(clean_name);
+        }
+        if let Some(bytes) = try_apple_music_artist_cover(&state.metadata, &queries).await {
+            return Some(save_and_respond_artist_cover(&cache_path, bytes).await);
+        }
+    }
+
+    // Tier Last: Crisp deterministic gradient monogram (never blank/dash, never persisted to disk)
+    Some(build_artist_monogram_svg(&artist.name))
 }
 
 // GET /rest/stream.view

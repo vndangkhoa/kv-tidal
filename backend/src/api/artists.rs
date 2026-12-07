@@ -179,6 +179,23 @@ fn get_curated_artists() -> Vec<PopularArtistItem> {
     ]
 }
 
+/// Match a library or requested artist name against the curated artist roster.
+pub fn find_curated_artist_cover(name: &str) -> Option<String> {
+    let target_raw = normalize_diacritics(name.trim());
+    let target_clean = normalize_diacritics(&MetadataResolver::clean_artist_name_for_lookup(name));
+    get_curated_artists().into_iter().find_map(|artist| {
+        if artist.cover_url.is_empty() {
+            return None;
+        }
+        let norm = normalize_diacritics(&artist.name);
+        if norm == target_raw || (!target_clean.is_empty() && norm == target_clean) {
+            Some(artist.cover_url)
+        } else {
+            None
+        }
+    })
+}
+
 /// GET /api/artists/popular
 /// Returns curated popular artists augmented with real trending chart artists and local NAS artists
 async fn handle_get_popular_artists(
@@ -233,13 +250,7 @@ async fn handle_get_popular_artists(
             }
             let norm = normalize_diacritics(&local_artist.name);
             if seen_names.insert(norm) {
-                let cover = lib.albums.values().find_map(|alb| {
-                    if alb.artist == local_artist.name && alb.cover_path.is_some() {
-                        Some(format!("/rest/getCoverArt.view?id=album-{}", alb.id))
-                    } else {
-                        None
-                    }
-                }).unwrap_or_default();
+                let cover = format!("/rest/getCoverArt.view?id=artist-{}", local_artist.id);
 
                 artists.push(PopularArtistItem {
                     id: format!("nas-{}", local_artist.id),

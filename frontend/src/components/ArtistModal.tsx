@@ -45,6 +45,11 @@ export function ArtistModal({
   const [downloadingAll, setDownloadingAll] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [activeTab, setActiveTab] = useState<"tracks" | "discography">("tracks");
+  const [avatarError, setAvatarError] = useState(false);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [artistName, artistAvatar]);
 
   useEffect(() => {
     if (!isOpen || !artistName) {
@@ -137,7 +142,7 @@ export function ArtistModal({
   });
   const discography = Array.from(albumsMap.values());
 
-  const heroAvatar = artistAvatar || tracks[0]?.cover_url;
+  const heroAvatar = (!avatarError && artistAvatar) ? artistAvatar : tracks[0]?.cover_url;
 
   const handlePlayAll = () => {
     if (queueItems.length === 0) return;
@@ -215,7 +220,14 @@ export function ArtistModal({
           <div className="relative z-10 flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-6 text-center sm:text-left">
             <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-full overflow-hidden border border-border shadow-md flex-shrink-0 bg-card flex items-center justify-center">
               {heroAvatar ? (
-                <img src={heroAvatar} alt={artistName} className="w-full h-full object-cover" />
+                <img
+                  src={heroAvatar}
+                  alt={artistName}
+                  onError={() => {
+                    if (heroAvatar === artistAvatar) setAvatarError(true);
+                  }}
+                  className="w-full h-full object-cover"
+                />
               ) : (
                 <User className="w-12 h-12 text-textSecondary" />
               )}
