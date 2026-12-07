@@ -686,6 +686,7 @@ async fn get_open_subsonic_extensions(Query(_params): Query<SubsonicParams>, Sta
 // GET /rest/getCoverArt.view
 async fn get_cover_art(Query(params): Query<SubsonicParams>, State(state): State<AppState>) -> Response {
     let id = params.id.unwrap_or_default();
+    let nas_online = state.is_nas_online();
 
     // 1. Check if it's a trending cover
     if id.starts_with("cover-trending-") {
@@ -705,54 +706,69 @@ async fn get_cover_art(Query(params): Query<SubsonicParams>, State(state): State
         }
     }
 
-fn get_image_mime(path: &Path) -> &'static str {
-    let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("").to_lowercase();
-    match ext.as_str() {
-        "png" => "image/png",
-        "webp" => "image/webp",
-        _ => "image/jpeg",
+    fn get_image_mime(path: &Path) -> &'static str {
+        let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("").to_lowercase();
+        match ext.as_str() {
+            "png" => "image/png",
+            "webp" => "image/webp",
+            _ => "image/jpeg",
+        }
     }
-}
 
     // 2. Check if it's a track ID ("cover-<track_id>" or direct "<track_id>")
     let clean_track_id = id.trim_start_matches("cover-");
-    {
+    let cached_track = {
         let lib = state.library.read().await;
-        if let Some(track) = lib.tracks.get(clean_track_id) {
-            // Check the album/track folder on disk for sidecar cover images
-            if let Some(parent) = track.file_path.parent() {
-                if let Some(p) = find_sidecar_cover(parent) {
-                    if let Ok(bytes) = tokio::fs::read(&p).await {
+        lib.tracks.get(clean_track_id).cloned()
+    };
+
+    if let Some(track) = cached_track {
+        let data_dir = state.config.read().await.data_dir.clone();
+        let cache_path = data_dir.join("covers").join(format!("track_{}.jpg", clean_track_id));
+
+        // 2a. Always check persistent local disk cache FIRST (works instant even when NAS is offline)
+        if cache_path.exists() {
+            if let Ok(bytes) = tokio::fs::read(&cache_path).await {
+                return (
+                    [
+                        (header::CONTENT_TYPE, "image/jpeg"),
+                        (header::CACHE_CONTROL, "public, max-age=86400"),
+                    ],
+                    bytes,
+                )
+                    .into_response();
+            }
+        }
+
+        // 2b. Only inspect NAS filesystem if NAS is online (timeout-guarded)
+        if nas_online {
+            if let Some(parent) = track.file_path.parent().map(|p| p.to_path_buf()) {
+                if let Ok(Ok(Some(sc))) = tokio::time::timeout(
+                    std::time::Duration::from_millis(1000),
+                    tokio::task::spawn_blocking(move || find_sidecar_cover(&parent)),
+                )
+                .await
+                {
+                    if let Ok(bytes) = tokio::fs::read(&sc).await {
                         return (
                             [
-                                (header::CONTENT_TYPE, get_image_mime(&p)),
+                                (header::CONTENT_TYPE, get_image_mime(&sc)),
                                 (header::CACHE_CONTROL, "public, max-age=86400"),
                             ],
                             bytes,
-                        ).into_response();
+                        )
+                            .into_response();
                     }
                 }
             }
 
-            // Check persistent disk cache in data/covers/track_{clean_track_id}.jpg
-            let data_dir = state.config.read().await.data_dir.clone();
-            let cache_path = data_dir.join("covers").join(format!("track_{}.jpg", clean_track_id));
-            if cache_path.exists() {
-                if let Ok(bytes) = tokio::fs::read(&cache_path).await {
-                    return (
-                        [
-                            (header::CONTENT_TYPE, "image/jpeg"),
-                            (header::CACHE_CONTROL, "public, max-age=86400"),
-                        ],
-                        bytes,
-                    ).into_response();
-                }
-            }
-
-            // Inspect embedded artwork in the audio file using lofty on a blocking thread
             let probe_path = track.file_path.clone();
-            if probe_path.exists() {
-                if let Ok(Some((mime, pic_data))) = tokio::task::spawn_blocking(move || {
+            if let Ok(Ok(Some((mime, pic_data)))) = tokio::time::timeout(
+                std::time::Duration::from_millis(1200),
+                tokio::task::spawn_blocking(move || {
+                    if !probe_path.exists() {
+                        return None;
+                    }
                     if let Ok(probe) = lofty::probe::Probe::open(&probe_path) {
                         if let Ok(tagged_file) = probe.read() {
                             if let Some(tag) = tagged_file.primary_tag().or_else(|| tagged_file.first_tag()) {
@@ -767,19 +783,40 @@ fn get_image_mime(path: &Path) -> &'static str {
                         }
                     }
                     None
-                })
-                .await
-                {
+                }),
+            )
+            .await
+            {
+                let covers_dir = data_dir.join("covers");
+                let _ = tokio::fs::create_dir_all(&covers_dir).await;
+                let _ = tokio::fs::write(&cache_path, &pic_data).await;
+                return (
+                    [
+                        (header::CONTENT_TYPE, mime),
+                        (header::CACHE_CONTROL, "public, max-age=86400"),
+                    ],
+                    pic_data,
+                )
+                    .into_response();
+            }
+        }
+
+        // 2c. Online Apple Music / iTunes cover fallback when NAS offline or uncached
+        let query = format!("{} {}", track.artist, track.album);
+        if let Some(meta) = state.metadata.resolve_apple_music(&query).await {
+            if let Some(ref curl) = meta.cover_url {
+                if let Ok(bytes) = state.metadata.download_image_bytes(curl).await {
                     let covers_dir = data_dir.join("covers");
                     let _ = tokio::fs::create_dir_all(&covers_dir).await;
-                    let _ = tokio::fs::write(&cache_path, &pic_data).await;
+                    let _ = tokio::fs::write(&cache_path, &bytes).await;
                     return (
                         [
-                            (header::CONTENT_TYPE, mime),
+                            (header::CONTENT_TYPE, "image/jpeg"),
                             (header::CACHE_CONTROL, "public, max-age=86400"),
                         ],
-                        pic_data,
-                    ).into_response();
+                        bytes,
+                    )
+                        .into_response();
                 }
             }
         }
@@ -793,24 +830,10 @@ fn get_image_mime(path: &Path) -> &'static str {
     };
 
     if let Some(album) = target_album {
-        // 3a. Check if album already has a valid cover_path on disk
-        if let Some(cp) = &album.cover_path {
-            if cp.exists() {
-                if let Ok(bytes) = tokio::fs::read(cp).await {
-                    return (
-                        [
-                            (header::CONTENT_TYPE, get_image_mime(cp)),
-                            (header::CACHE_CONTROL, "public, max-age=86400"),
-                        ],
-                        bytes,
-                    ).into_response();
-                }
-            }
-        }
-
-        // 3b. Check persistent cache in data/covers/album_{album_id}.jpg
         let data_dir = state.config.read().await.data_dir.clone();
         let cache_path = data_dir.join("covers").join(format!("album_{}.jpg", album.id));
+
+        // 3a. Check persistent cache FIRST so offline NAS never stalls cover lookup
         if cache_path.exists() {
             if let Ok(bytes) = tokio::fs::read(&cache_path).await {
                 return (
@@ -819,61 +842,101 @@ fn get_image_mime(path: &Path) -> &'static str {
                         (header::CACHE_CONTROL, "public, max-age=86400"),
                     ],
                     bytes,
-                ).into_response();
+                )
+                    .into_response();
             }
         }
 
-        // 3c. Search all tracks belonging to this album for sidecars or embedded pictures
-        let album_tracks: Vec<_> = {
-            let lib = state.library.read().await;
-            lib.tracks.values()
-                .filter(|t| t.album.eq_ignore_ascii_case(&album.name) && (album.artist.is_empty() || t.artist.eq_ignore_ascii_case(&album.artist)))
-                .cloned()
-                .collect()
-        };
-
-        for track in &album_tracks {
-            // Check track folder for any sidecar image
-            if let Some(parent) = track.file_path.parent() {
-                if let Some(sc) = find_sidecar_cover(parent) {
-                    if let Ok(bytes) = tokio::fs::read(&sc).await {
-                        return (
-                            [
-                                (header::CONTENT_TYPE, get_image_mime(&sc)),
-                                (header::CACHE_CONTROL, "public, max-age=86400"),
-                            ],
-                            bytes,
-                        ).into_response();
-                    }
+        if nas_online {
+            // 3b. Check if album already has a valid cover_path on NAS
+            if let Some(cp) = album.cover_path.clone() {
+                if let Ok(Ok(Some(bytes))) = tokio::time::timeout(
+                    std::time::Duration::from_millis(1200),
+                    tokio::task::spawn_blocking(move || std::fs::read(&cp).ok()),
+                )
+                .await
+                {
+                    return (
+                        [
+                            (header::CONTENT_TYPE, get_image_mime(album.cover_path.as_ref().unwrap())),
+                            (header::CACHE_CONTROL, "public, max-age=86400"),
+                        ],
+                        bytes,
+                    )
+                        .into_response();
                 }
             }
 
-            // Check embedded picture in audio file
-            if track.file_path.exists() {
-                if let Ok(probe) = lofty::probe::Probe::open(&track.file_path) {
-                    if let Ok(tagged_file) = probe.read() {
-                        if let Some(tag) = tagged_file.primary_tag().or_else(|| tagged_file.first_tag()) {
-                            if let Some(pic) = tag.pictures().first() {
-                                let mime = match pic.mime_type() {
-                                    Some(lofty::picture::MimeType::Png) => "image/png",
-                                    _ => "image/jpeg",
-                                };
-                                let data = pic.data().to_vec();
-                                // Cache extracted image to disk for fast subsequent loads
-                                let covers_dir = data_dir.join("covers");
-                                let _ = tokio::fs::create_dir_all(&covers_dir).await;
-                                let _ = tokio::fs::write(covers_dir.join(format!("album_{}.jpg", album.id)), &data).await;
+            // 3c. Search tracks belonging to this album for sidecars or embedded pictures
+            let album_tracks: Vec<_> = {
+                let lib = state.library.read().await;
+                lib.tracks
+                    .values()
+                    .filter(|t| {
+                        t.album.eq_ignore_ascii_case(&album.name)
+                            && (album.artist.is_empty() || t.artist.eq_ignore_ascii_case(&album.artist))
+                    })
+                    .cloned()
+                    .collect()
+            };
 
-                                return (
-                                    [
-                                        (header::CONTENT_TYPE, mime),
-                                        (header::CACHE_CONTROL, "public, max-age=86400"),
-                                    ],
-                                    data,
-                                ).into_response();
-                            }
+            for track in album_tracks.into_iter().take(3) {
+                if let Some(parent) = track.file_path.parent().map(|p| p.to_path_buf()) {
+                    if let Ok(Ok(Some(sc))) = tokio::time::timeout(
+                        std::time::Duration::from_millis(800),
+                        tokio::task::spawn_blocking(move || find_sidecar_cover(&parent)),
+                    )
+                    .await
+                    {
+                        if let Ok(bytes) = tokio::fs::read(&sc).await {
+                            return (
+                                [
+                                    (header::CONTENT_TYPE, get_image_mime(&sc)),
+                                    (header::CACHE_CONTROL, "public, max-age=86400"),
+                                ],
+                                bytes,
+                            )
+                                .into_response();
                         }
                     }
+                }
+
+                let tp = track.file_path.clone();
+                if let Ok(Ok(Some((mime, data)))) = tokio::time::timeout(
+                    std::time::Duration::from_millis(1000),
+                    tokio::task::spawn_blocking(move || {
+                        if !tp.exists() {
+                            return None;
+                        }
+                        if let Ok(probe) = lofty::probe::Probe::open(&tp) {
+                            if let Ok(tagged_file) = probe.read() {
+                                if let Some(tag) = tagged_file.primary_tag().or_else(|| tagged_file.first_tag()) {
+                                    if let Some(pic) = tag.pictures().first() {
+                                        let mime = match pic.mime_type() {
+                                            Some(lofty::picture::MimeType::Png) => "image/png",
+                                            _ => "image/jpeg",
+                                        };
+                                        return Some((mime, pic.data().to_vec()));
+                                    }
+                                }
+                            }
+                        }
+                        None
+                    }),
+                )
+                .await
+                {
+                    let covers_dir = data_dir.join("covers");
+                    let _ = tokio::fs::create_dir_all(&covers_dir).await;
+                    let _ = tokio::fs::write(&cache_path, &data).await;
+                    return (
+                        [
+                            (header::CONTENT_TYPE, mime),
+                            (header::CACHE_CONTROL, "public, max-age=86400"),
+                        ],
+                        data,
+                    )
+                        .into_response();
                 }
             }
         }
@@ -885,14 +948,15 @@ fn get_image_mime(path: &Path) -> &'static str {
                 if let Ok(bytes) = state.metadata.download_image_bytes(curl).await {
                     let covers_dir = data_dir.join("covers");
                     let _ = tokio::fs::create_dir_all(&covers_dir).await;
-                    let _ = tokio::fs::write(covers_dir.join(format!("album_{}.jpg", album.id)), &bytes).await;
+                    let _ = tokio::fs::write(&cache_path, &bytes).await;
                     return (
                         [
                             (header::CONTENT_TYPE, "image/jpeg"),
                             (header::CACHE_CONTROL, "public, max-age=86400"),
                         ],
                         bytes,
-                    ).into_response();
+                    )
+                        .into_response();
                 }
             }
         }
@@ -910,19 +974,99 @@ async fn stream_track(
     req: axum::extract::Request,
 ) -> Response {
     let id = params.id.unwrap_or_default();
+    let is_head = req.method() == axum::http::Method::HEAD;
+    let client_range = req
+        .headers()
+        .get(axum::http::header::RANGE)
+        .and_then(|r| r.to_str().ok())
+        .map(|s| s.to_string());
 
-    // 1. Check local NAS library
-    let file_path = {
+    // 1. Check cached NAS library entry (available even if NAS is offline)
+    let local_track = {
         let lib = state.library.read().await;
-        lib.tracks.get(&id).map(|t| t.file_path.clone())
+        lib.tracks.get(&id).cloned()
     };
 
-    if let Some(path) = file_path {
-        if path.exists() {
-            let mut service = tower_http::services::fs::ServeFile::new(&path);
-            let res = service.call(req).await.unwrap();
-            return res.into_response();
+    if let Some(track) = local_track {
+        if state.is_nas_online() {
+            if let Ok(Ok(meta)) = tokio::time::timeout(
+                std::time::Duration::from_millis(1500),
+                tokio::fs::metadata(&track.file_path),
+            )
+            .await
+            {
+                if meta.len() > 1024 {
+                    let mut service = tower_http::services::fs::ServeFile::new(&track.file_path);
+                    let res = service.call(req).await.unwrap();
+                    return res.into_response();
+                }
+            }
         }
+
+        // NAS offline or file unreadable -> seamlessly fall back to Tidal + YouTube Music
+        tracing::info!(
+            "Subsonic stream fallback (NAS offline) for '{} - {}' via Tidal / YouTube Music",
+            track.artist,
+            track.title
+        );
+
+        if let Some(tidal_stream) =
+            crate::api::stream::resolve_tidal_for_request(&state, None, &track.artist, &track.title)
+                .await
+        {
+            let is_lossless = tidal_stream.format_label.to_uppercase().contains("FLAC");
+            let bitrate = if is_lossless {
+                if tidal_stream.bit_depth > 16 { Some(2500) } else { Some(1411) }
+            } else {
+                Some(320)
+            };
+            if let Ok(mut res) = crate::api::stream::try_proxy_stream_with_meta(
+                &tidal_stream.url,
+                is_head,
+                client_range.as_deref(),
+                "tidal-direct-hifi",
+                &tidal_stream.format_label,
+                Some(tidal_stream.bit_depth),
+                Some(tidal_stream.sample_rate),
+                bitrate,
+                is_lossless,
+            )
+            .await
+            {
+                if let Ok(val) = "nas-offline".parse() {
+                    res.headers_mut().insert("x-audio-fallback", val);
+                }
+                return res;
+            }
+        }
+
+        if let Some(resolved) = state
+            .resolver
+            .resolve_full_stream_meta(&track.artist, &track.title)
+            .await
+        {
+            let is_lossless = resolved.format_label.to_uppercase().contains("FLAC");
+            if let Ok(mut res) = crate::api::stream::try_proxy_stream_with_meta(
+                &resolved.url,
+                is_head,
+                client_range.as_deref(),
+                &resolved.source,
+                &resolved.format_label,
+                Some(resolved.bit_depth),
+                Some(resolved.sample_rate),
+                Some(resolved.bitrate),
+                is_lossless,
+            )
+            .await
+            {
+                if let Ok(val) = "nas-offline".parse() {
+                    res.headers_mut().insert("x-audio-fallback", val);
+                }
+                return res;
+            }
+        }
+
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
     }
 
     // 2. Check trending stream (resolve 100% full-length song)
@@ -938,8 +1082,23 @@ async fn stream_track(
                 .map(|t| (t.artist.clone(), t.title.clone()))
         };
         if let Some((artist, title)) = track_info {
-            if let Some(full_url) = state.resolver.resolve_full_stream(&artist, &title).await {
-                return crate::api::stream::proxy_stream(&full_url, req).await;
+            if let Some(resolved) = state.resolver.resolve_full_stream_meta(&artist, &title).await {
+                let is_lossless = resolved.format_label.to_uppercase().contains("FLAC");
+                if let Ok(res) = crate::api::stream::try_proxy_stream_with_meta(
+                    &resolved.url,
+                    is_head,
+                    client_range.as_deref(),
+                    &resolved.source,
+                    &resolved.format_label,
+                    Some(resolved.bit_depth),
+                    Some(resolved.sample_rate),
+                    Some(resolved.bitrate),
+                    is_lossless,
+                )
+                .await
+                {
+                    return res;
+                }
             }
         }
     }

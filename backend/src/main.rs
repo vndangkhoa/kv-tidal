@@ -66,7 +66,7 @@ async fn cache_headers_middleware(req: Request, next: Next) -> Response {
 
     let policy: Option<&'static str> = if path.starts_with("/_next/static/") {
         Some("public, max-age=31536000, immutable")
-    } else if path == "/sw.js" || path == "/manifest.json" {
+    } else if path == "/sw.js" || path == "/manifest.json" || path == "/api/library/status" {
         Some("no-cache")
     } else if (path.starts_with("/icon-") && path.ends_with(".png"))
         || path == "/apple-touch-icon.png"
@@ -147,45 +147,98 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
 
-    // 4. Start Background Tasks
-    trending::start_trending_updater(trending.clone()).await;
+    // 4. Build Shared Application State early so background monitors share nas_online status
+    let app_state = AppState::new(config.clone(), trending.clone(), library.clone());
+
+    // 5. Start Non-Blocking Background Tasks & 15s Single-Flight NAS Health Monitor
+    trending::start_trending_updater(trending).await;
     storage::watcher::start_library_watcher(config.clone(), library.clone()).await;
 
-    // Initial background scan of mapped libraries
     {
-        let lib_store = library.clone();
-        let cfg_store = config.clone();
+        let state_bg = app_state.clone();
         tokio::spawn(async move {
-            let libraries = {
-                let cfg = cfg_store.read().await;
-                cfg.libraries.clone()
-            };
-            tokio::task::spawn_blocking(move || {
-                for lib in &libraries {
-                    if lib.path.exists() {
+            let mut previously_scanned = false;
+
+            let run_library_scan = |state_scan: AppState| async move {
+                {
+                    let mut store = state_scan.library.write().await;
+                    store.is_scanning = true;
+                    store.invalidate_caches();
+                }
+
+                let libraries = {
+                    let cfg = state_scan.config.read().await;
+                    cfg.libraries.clone()
+                };
+
+                let scan_res = tokio::task::spawn_blocking(move || {
+                    let mut all_tracks = Vec::new();
+                    let mut all_albums = Vec::new();
+                    let mut all_artists = Vec::new();
+                    for lib in &libraries {
                         let (tracks, albums, artists) = storage::scanner::scan_directory(&lib.path);
-                        let rt = tokio::runtime::Handle::current();
-                        rt.block_on(async {
-                            let mut store = lib_store.write().await;
-                            for t in tracks {
-                                store.tracks.insert(t.id.clone(), t);
-                            }
-                            for a in albums {
-                                store.albums.insert(a.id.clone(), a);
-                            }
-                            for ar in artists {
-                                store.artists.insert(ar.id.clone(), ar);
-                            }
-                            store.invalidate_caches();
-                        });
+                        all_tracks.extend(tracks);
+                        all_albums.extend(albums);
+                        all_artists.extend(artists);
+                    }
+                    (all_tracks, all_albums, all_artists)
+                })
+                .await;
+
+                let mut store = state_scan.library.write().await;
+                if let Ok((all_tracks, all_albums, all_artists)) = scan_res {
+                    if !all_tracks.is_empty() {
+                        store.tracks.clear();
+                        store.albums.clear();
+                        store.artists.clear();
+                        for t in all_tracks {
+                            store.tracks.insert(t.id.clone(), t);
+                        }
+                        for a in all_albums {
+                            store.albums.insert(a.id.clone(), a);
+                        }
+                        for ar in all_artists {
+                            store.artists.insert(ar.id.clone(), ar);
+                        }
                     }
                 }
-            });
+                store.is_scanning = false;
+                store.invalidate_caches();
+            };
+
+            let mut was_online = state::probe_nas_health(
+                &state_bg.config,
+                &state_bg.library,
+                &state_bg.nas_online,
+                &state_bg.nas_probe_in_flight,
+            )
+            .await;
+
+            if was_online {
+                previously_scanned = true;
+                run_library_scan(state_bg.clone()).await;
+            }
+
+            let mut interval = tokio::time::interval(std::time::Duration::from_secs(15));
+            interval.tick().await;
+            loop {
+                interval.tick().await;
+                let now_online = state::probe_nas_health(
+                    &state_bg.config,
+                    &state_bg.library,
+                    &state_bg.nas_online,
+                    &state_bg.nas_probe_in_flight,
+                )
+                .await;
+
+                if now_online && (!was_online || !previously_scanned) {
+                    previously_scanned = true;
+                    run_library_scan(state_bg.clone()).await;
+                }
+                was_online = now_online;
+            }
         });
     }
-
-    // 5. Build Shared Application State
-    let app_state = AppState::new(config.clone(), trending, library);
 
     // Initialize Tidal OAuth refresh token & country code from AppConfig on startup
     {

@@ -547,38 +547,59 @@ async fn probe_companion_stream_url(
     default_sr: u32,
     default_br: u32,
 ) -> Option<ResolvedStream> {
-    let probe_resp = client
-        .get(proxy_url)
-        .header(reqwest::header::RANGE, "bytes=0-0")
-        .timeout(std::time::Duration::from_secs(timeout_secs))
-        .send()
-        .await
-        .ok()?;
+    let probe_fut = async {
+        let probe_resp = client
+            .get(proxy_url)
+            .header(reqwest::header::RANGE, "bytes=0-255")
+            .send()
+            .await
+            .ok()?;
 
-    let st = probe_resp.status();
-    if st != reqwest::StatusCode::OK && st != reqwest::StatusCode::PARTIAL_CONTENT {
-        return None;
-    }
-
-    let resolved_url = probe_resp.url().to_string();
-    // Never accept an unproxied googlevideo.com redirect from a remote instance (IP-bound -> 403)
-    if resolved_url.contains(".googlevideo.com/") {
-        return None;
-    }
-
-    // Reject short preview clips (< 45 seconds) if duration is encoded in the resolved URL
-    if let Some(dur) = parse_query_param_f64(&resolved_url, "dur") {
-        if dur > 0.0 && dur < 45.0 {
+        let st = probe_resp.status();
+        if st != reqwest::StatusCode::OK && st != reqwest::StatusCode::PARTIAL_CONTENT {
             return None;
         }
-    }
+
+        let resolved_url = probe_resp.url().to_string();
+        // Never accept an unproxied googlevideo.com redirect from a remote instance (IP-bound -> 403)
+        if resolved_url.contains(".googlevideo.com/") {
+            return None;
+        }
+
+        // Reject short preview clips (< 45 seconds) if duration is encoded in the resolved URL
+        if let Some(dur) = parse_query_param_f64(&resolved_url, "dur") {
+            if dur > 0.0 && dur < 45.0 {
+                return None;
+            }
+        }
+
+        // Verify actual audio bytes stream cleanly (never accept stalled 0-byte responses)
+        let bytes = probe_resp.bytes().await.ok()?;
+        if bytes.is_empty() {
+            return None;
+        }
+
+        Some(resolved_url)
+    };
+
+    let resolved_url = tokio::time::timeout(
+        std::time::Duration::from_secs(timeout_secs),
+        probe_fut,
+    )
+    .await
+    .ok()??;
 
     let is_m4a = resolved_url.contains("mime=audio%2Fmp4")
         || resolved_url.contains("mime=audio/mp4")
+        || resolved_url.contains("itag=140")
         || default_label.contains("AAC");
 
     let (format_label, sample_rate, bitrate) = if is_m4a {
-        ("AAC 128kbps".to_string(), 44100, 128)
+        if source.starts_with("youtube-music") {
+            ("YouTube Music AAC 128kbps".to_string(), 44100, 128)
+        } else {
+            ("AAC 128kbps".to_string(), 44100, 128)
+        }
     } else {
         (default_label.to_string(), default_sr, default_br)
     };
@@ -751,6 +772,247 @@ async fn resolve_via_invidious(
     .await
 }
 
+async fn extract_url_with_yt_dlp(
+    target: &str,
+    source_name: &str,
+    query_label: &str,
+) -> Option<ResolvedStream> {
+    let yt_binary = match find_yt_dlp() {
+        Some(p) => Some(p),
+        None => bootstrap_yt_dlp().await,
+    }?;
+
+    let mut cmd = tokio::process::Command::new(&yt_binary);
+    cmd.args([
+        target,
+        "--get-url",
+        "-f",
+        "ba[acodec=opus]/ba[ext=m4a]/ba/b",
+        "--no-warnings",
+        "--no-playlist",
+        "--no-check-certificates",
+        "--socket-timeout",
+        "10",
+    ]);
+
+    if let Some(node_path) = find_node_binary() {
+        cmd.args(["--js-runtimes", &format!("node:{}", node_path.display())]);
+    }
+
+    if let Some(cookies_path) = find_cookies_file() {
+        cmd.arg("--cookies").arg(&cookies_path);
+    }
+
+    let base_tmp = find_writable_tmp();
+    cmd.env("TMPDIR", &base_tmp);
+
+    match tokio::time::timeout(std::time::Duration::from_secs(12), cmd.output()).await {
+        Ok(Ok(output)) if output.status.success() => {
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            if let Some(url) = stdout.lines().find(|l| l.starts_with("http")) {
+                let full_url = url.trim().to_string();
+                let is_m4a = full_url.contains("mime=audio%2Fmp4")
+                    || full_url.contains("mime=audio/mp4")
+                    || full_url.ends_with(".m4a");
+                let resolved = if is_m4a {
+                    ResolvedStream {
+                        url: full_url,
+                        source: if source_name == "youtube-music" {
+                            "youtube-music-aac".to_string()
+                        } else {
+                            "web-stream-aac".to_string()
+                        },
+                        format_label: "YouTube Music AAC 128kbps".to_string(),
+                        bit_depth: 16,
+                        sample_rate: 44100,
+                        bitrate: 128,
+                    }
+                } else {
+                    ResolvedStream {
+                        url: full_url,
+                        source: source_name.to_string(),
+                        format_label: "YouTube Music Opus 160kbps".to_string(),
+                        bit_depth: 16,
+                        sample_rate: 48000,
+                        bitrate: 160,
+                    }
+                };
+                info!(
+                    "Audio stream resolved with {:?} ({}) for {}",
+                    yt_binary, source_name, query_label
+                );
+                return Some(resolved);
+            }
+        }
+        Ok(Ok(output)) => {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            warn!("yt-dlp ({:?}) failed for {}: {}", yt_binary, query_label, stderr);
+        }
+        Ok(Err(e)) => {
+            warn!("yt-dlp ({:?}) execution error for {}: {}", yt_binary, query_label, e);
+        }
+        Err(_) => {
+            warn!("yt-dlp ({:?}) timed out (>12s) for {}", yt_binary, query_label);
+        }
+    }
+    None
+}
+
+async fn probe_video_ids_via_companion(
+    client: &reqwest::Client,
+    video_ids: &[String],
+    source_name: &str,
+    label: &str,
+) -> Option<ResolvedStream> {
+    let mut base_prefixes: Vec<String> = Vec::new();
+    let mut has_custom = false;
+    for env_key in &["COMPANION_URL", "INVIDIOUS_URL"] {
+        if let Ok(val) = std::env::var(env_key) {
+            let trimmed = val.trim().trim_end_matches('/').to_string();
+            if !trimmed.is_empty() && !base_prefixes.iter().any(|b| b == &trimmed) {
+                base_prefixes.push(trimmed);
+                has_custom = true;
+            }
+        }
+    }
+    for public_base in &[
+        "https://yt.chocolatemoo53.com",
+        "https://yt-comp1.chocolatemoo53.com/companion",
+    ] {
+        if !base_prefixes.iter().any(|b| b == public_base) {
+            base_prefixes.push((*public_base).to_string());
+        }
+    }
+
+    for vid in video_ids.iter().take(2) {
+        let encoded_vid = urlencoding::encode(vid);
+        for base in &base_prefixes {
+            let is_cluster_internal = base.contains(".svc.")
+                || base.contains("127.0.0.1")
+                || base.contains("localhost");
+            let probe_timeout = if is_cluster_internal { 2 } else { 3 };
+            let itags: &[(&str, &str, u32, u32)] = if has_custom && is_cluster_internal {
+                &[
+                    ("251", label, 48000, 160),
+                    ("140", "YouTube Music AAC 128kbps", 44100, 128),
+                ]
+            } else {
+                &[("251", label, 48000, 160)]
+            };
+
+            for (itag, default_lbl, sr, br) in itags {
+                let proxy_url = format!(
+                    "{}/latest_version?id={}&itag={}&local=true",
+                    base, encoded_vid, itag
+                );
+                if let Some(resolved) = probe_companion_stream_url(
+                    client,
+                    &proxy_url,
+                    probe_timeout,
+                    source_name,
+                    default_lbl,
+                    *sr,
+                    *br,
+                )
+                .await
+                {
+                    return Some(resolved);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Public YouTube Music search helper (music.youtube.com Innertube WEB_REMIX)
+pub async fn search_youtube_music_video_ids(
+    client: &reqwest::Client,
+    artist: &str,
+    title: &str,
+) -> Vec<String> {
+    let clean_title = crate::engines::soulseek::clean_query_title(title);
+    let primary_artist = extract_primary_artist(artist);
+    let query = if !primary_artist.is_empty() {
+        format!("{} {}", primary_artist, clean_title)
+    } else {
+        clean_title
+    };
+    if query.trim().is_empty() {
+        return Vec::new();
+    }
+
+    let body = serde_json::json!({
+        "context": {
+            "client": {
+                "clientName": "WEB_REMIX",
+                "clientVersion": "1.20260808.01.00",
+                "hl": "en",
+                "gl": "VN"
+            }
+        },
+        "query": query.trim(),
+        // YouTube Music "Songs" filter
+        "params": "EgWKAQIIAWoMEA4QChADEAQQCRAF"
+    });
+
+    let Ok(resp) = client
+        .post("https://music.youtube.com/youtubei/v1/search?prettyPrint=false")
+        .header("Origin", "https://music.youtube.com")
+        .header("Referer", "https://music.youtube.com/")
+        .timeout(std::time::Duration::from_millis(3500))
+        .json(&body)
+        .send()
+        .await
+    else {
+        return Vec::new();
+    };
+
+    if !resp.status().is_success() {
+        return Vec::new();
+    }
+
+    let Ok(text) = resp.text().await else {
+        return Vec::new();
+    };
+    extract_innertube_video_ids(&text)
+}
+
+async fn resolve_via_youtube_music(
+    client: &reqwest::Client,
+    artist: &str,
+    title: &str,
+) -> Option<ResolvedStream> {
+    let video_ids = search_youtube_music_video_ids(client, artist, title).await;
+    if video_ids.is_empty() {
+        return None;
+    }
+
+    // 1. Fast zero-subprocess audio stream via Companion proxies
+    if let Some(resolved) = probe_video_ids_via_companion(
+        client,
+        &video_ids,
+        "youtube-music",
+        "YouTube Music Opus 160kbps",
+    )
+    .await
+    {
+        return Some(resolved);
+    }
+
+    // 2. Direct yt-dlp extraction on matched YouTube Music song videoId
+    if let Some(vid) = video_ids.first() {
+        let watch_url = format!("https://music.youtube.com/watch?v={}", vid);
+        let key_label = format!("{} - {}", artist, title);
+        if let Some(resolved) =
+            extract_url_with_yt_dlp(&watch_url, "youtube-music", &key_label).await
+        {
+            return Some(resolved);
+        }
+    }
+
+    None
+}
+
 async fn resolve_via_youtube_innertube_and_companion(
     client: &reqwest::Client,
     artist: &str,
@@ -788,45 +1050,8 @@ async fn resolve_via_youtube_innertube_and_companion(
 
     let text = resp.text().await.ok()?;
     let video_ids = extract_innertube_video_ids(&text);
-
-    for vid in video_ids.into_iter().take(2) {
-        let companion_urls = [
-            format!(
-                "https://yt.chocolatemoo53.com/latest_version?id={}&itag=251&local=true",
-                urlencoding::encode(&vid)
-            ),
-            format!(
-                "https://eu.yt.chocolatemoo53.com/latest_version?id={}&itag=251&local=true",
-                urlencoding::encode(&vid)
-            ),
-            format!(
-                "https://yt-comp1.chocolatemoo53.com/companion/latest_version?id={}&itag=251&local=true",
-                urlencoding::encode(&vid)
-            ),
-            format!(
-                "https://eu.yt-comp5.chocolatemoo53.com/companion/latest_version?id={}&itag=251&local=true",
-                urlencoding::encode(&vid)
-            ),
-        ];
-
-        for proxy_url in &companion_urls {
-            if let Some(resolved) = probe_companion_stream_url(
-                client,
-                proxy_url,
-                6,
-                "invidious-companion",
-                "WebM Opus 160kbps",
-                48000,
-                160,
-            )
-            .await
-            {
-                return Some(resolved);
-            }
-        }
-    }
-
-    None
+    probe_video_ids_via_companion(client, &video_ids, "invidious-companion", "WebM Opus 160kbps")
+        .await
 }
 
 async fn resolve_via_monochrome_tracks(
@@ -920,56 +1145,76 @@ async fn resolve_via_monochrome_tracks(
     let (_, best_id) = best_candidate?;
     let track_url = format!("https://tracks.monochrome.st/track/{}", best_id);
 
-    // Quick 42-byte magic-header probe to distinguish genuine FLAC (and read STREAMINFO) vs AAC/MP4
-    if let Ok(probe_resp) = client
-        .get(&track_url)
-        .header(reqwest::header::RANGE, "bytes=0-41")
-        .timeout(std::time::Duration::from_secs(3))
-        .send()
-        .await
-    {
+    // Quick 42-byte magic-header probe with strict 2.5s total timeout — never return stalled/dead Monochrome URLs
+    let probe_fut = async {
+        let probe_resp = client
+            .get(&track_url)
+            .header(reqwest::header::RANGE, "bytes=0-41")
+            .send()
+            .await
+            .ok()?;
+
         if !probe_resp.status().is_success()
             && probe_resp.status() != reqwest::StatusCode::PARTIAL_CONTENT
         {
             return None;
         }
-        if let Ok(head_bytes) = probe_resp.bytes().await {
-            if head_bytes.len() >= 4 && &head_bytes[0..4] == b"fLaC" {
-                let mut sample_rate = 44100u32;
-                let mut bit_depth = 16u8;
-                // FLAC block 0 (STREAMINFO): 4-byte 'fLaC' + 4-byte block header + 34-byte STREAMINFO
-                // Bytes 18..22 contain: 20-bit sample_rate, 3-bit (channels-1), 5-bit (bits_per_sample-1)
-                if head_bytes.len() >= 22 && (head_bytes[4] & 0x7F) == 0 {
-                    let sr = ((head_bytes[18] as u32) << 12)
-                        | ((head_bytes[19] as u32) << 4)
-                        | ((head_bytes[20] as u32) >> 4);
-                    let bps = (((head_bytes[20] & 0x01) << 4) | (head_bytes[21] >> 4)) + 1;
-                    if (8000..=384000).contains(&sr) {
-                        sample_rate = sr;
-                    }
-                    if matches!(bps, 16 | 24 | 32) {
-                        bit_depth = bps;
-                    }
-                }
-                let bitrate = if bit_depth > 16 || sample_rate > 48000 {
-                    2400
-                } else {
-                    1411
-                };
-                return Some(ResolvedStream {
-                    url: track_url,
-                    source: "monochrome-lossless-flac".to_string(),
-                    format_label: format!(
-                        "FLAC ({}-bit/{:.1}kHz)",
-                        bit_depth,
-                        sample_rate as f32 / 1000.0
-                    ),
-                    bit_depth,
-                    sample_rate,
-                    bitrate,
-                });
+        let head_bytes = probe_resp.bytes().await.ok()?;
+        if head_bytes.len() < 4 {
+            return None;
+        }
+        Some(head_bytes)
+    };
+
+    let head_bytes = match tokio::time::timeout(
+        std::time::Duration::from_millis(2500),
+        probe_fut,
+    )
+    .await
+    {
+        Ok(Some(b)) => b,
+        _ => {
+            warn!(
+                "Monochrome track probe timed out or returned empty for '{}'; falling back cleanly",
+                best_id
+            );
+            return None;
+        }
+    };
+
+    if &head_bytes[0..4] == b"fLaC" {
+        let mut sample_rate = 44100u32;
+        let mut bit_depth = 16u8;
+        // FLAC block 0 (STREAMINFO): 4-byte 'fLaC' + 4-byte block header + 34-byte STREAMINFO
+        if head_bytes.len() >= 22 && (head_bytes[4] & 0x7F) == 0 {
+            let sr = ((head_bytes[18] as u32) << 12)
+                | ((head_bytes[19] as u32) << 4)
+                | ((head_bytes[20] as u32) >> 4);
+            let bps = (((head_bytes[20] & 0x01) << 4) | (head_bytes[21] >> 4)) + 1;
+            if (8000..=384000).contains(&sr) {
+                sample_rate = sr;
+            }
+            if matches!(bps, 16 | 24 | 32) {
+                bit_depth = bps;
             }
         }
+        let bitrate = if bit_depth > 16 || sample_rate > 48000 {
+            2400
+        } else {
+            1411
+        };
+        return Some(ResolvedStream {
+            url: track_url,
+            source: "monochrome-lossless-flac".to_string(),
+            format_label: format!(
+                "FLAC ({}-bit/{:.1}kHz)",
+                bit_depth,
+                sample_rate as f32 / 1000.0
+            ),
+            bit_depth,
+            sample_rate,
+            bitrate,
+        });
     }
 
     Some(ResolvedStream {
@@ -1144,6 +1389,31 @@ impl StreamResolver {
         result
     }
 
+    /// Directly resolve an explicit 11-char YouTube Music videoId via Companion -> yt-dlp
+    pub async fn resolve_by_video_id(&self, video_id: &str) -> Option<ResolvedStream> {
+        let vid = video_id.trim();
+        if vid.len() != 11
+            || !vid
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        {
+            return None;
+        }
+        let ids = vec![vid.to_string()];
+        if let Some(resolved) = probe_video_ids_via_companion(
+            &self.http_client,
+            &ids,
+            "youtube-music",
+            "YouTube Music Opus 160kbps",
+        )
+        .await
+        {
+            return Some(resolved);
+        }
+        let watch_url = format!("https://music.youtube.com/watch?v={}", vid);
+        extract_url_with_yt_dlp(&watch_url, "youtube-music", vid).await
+    }
+
     async fn resolve_as_leader(
         &self,
         key: String,
@@ -1152,7 +1422,25 @@ impl StreamResolver {
     ) -> Option<ResolvedStream> {
         info!("Resolving full-length audio stream (singleflight leader): {}", key);
 
-        // Tier 1: Local, configured, or verified companion-backed Invidious instances
+        // Tier 1: Zero-Auth Tidal Lossless FLAC / 320kbps AAC via tracks.monochrome.st (~300-600ms)
+        if let Some(resolved) = resolve_via_monochrome_tracks(&self.http_client, artist, title).await {
+            info!(
+                "Full-length {} stream resolved via Monochrome/Tidal for {}",
+                resolved.format_label, key
+            );
+            return self.finish_leader(&key, Some(resolved)).await;
+        }
+
+        // Tier 2: YouTube Music (music.youtube.com WEB_REMIX Songs -> Companion proxy -> yt-dlp)
+        if let Some(resolved) = resolve_via_youtube_music(&self.http_client, artist, title).await {
+            info!(
+                "Full-length {} stream resolved via YouTube Music for {}",
+                resolved.format_label, key
+            );
+            return self.finish_leader(&key, Some(resolved)).await;
+        }
+
+        // Tier 3: Configured INVIDIOUS_URL or Chocolatemoo companion Invidious search
         let mut invidious_bases: Vec<String> = Vec::new();
         if let Ok(env_url) = std::env::var("INVIDIOUS_URL") {
             let trimmed = env_url.trim().trim_end_matches('/').to_string();
@@ -1161,9 +1449,6 @@ impl StreamResolver {
             }
         }
         for default_base in &[
-            "http://127.0.0.1:7601",
-            "http://localhost:7601",
-            "http://host.docker.internal:7601",
             "https://yt.chocolatemoo53.com",
             "https://eu.yt.chocolatemoo53.com",
         ] {
@@ -1182,7 +1467,7 @@ impl StreamResolver {
             }
         }
 
-        // Tier 1b: Direct YouTube Innertube search + Invidious Companion stream pool
+        // Tier 3b: Direct YouTube Innertube search + Invidious Companion stream pool
         if let Some(resolved) =
             resolve_via_youtube_innertube_and_companion(&self.http_client, artist, title).await
         {
@@ -1193,95 +1478,12 @@ impl StreamResolver {
             return self.finish_leader(&key, Some(resolved)).await;
         }
 
-        // Tier 2: Zero-Auth 320kbps AAC Faststart via tracks.monochrome.st
-        if let Some(resolved) = resolve_via_monochrome_tracks(&self.http_client, artist, title).await {
-            info!(
-                "Full-length 320kbps AAC stream resolved via tracks.monochrome.st for {}",
-                key
-            );
+        // Tier 4: Standalone yt-dlp ytsearch1 fallback
+        let clean_title = crate::engines::soulseek::clean_query_title(title);
+        let primary_artist = extract_primary_artist(artist);
+        let query = format!("ytsearch1:{} {}", primary_artist, clean_title);
+        if let Some(resolved) = extract_url_with_yt_dlp(&query, "web-stream-opus", &key).await {
             return self.finish_leader(&key, Some(resolved)).await;
-        }
-
-        // Tier 3: Standalone yt-dlp binary (with Node.js runtime & optional cookies.txt)
-        let yt_binary = match find_yt_dlp() {
-            Some(p) => Some(p),
-            None => bootstrap_yt_dlp().await,
-        };
-
-        if let Some(yt_binary) = yt_binary {
-            let clean_title = crate::engines::soulseek::clean_query_title(title);
-            let primary_artist = extract_primary_artist(artist);
-            let query = format!("ytsearch1:{} {}", primary_artist, clean_title);
-
-            let mut cmd = tokio::process::Command::new(&yt_binary);
-            cmd.args([
-                &query,
-                "--get-url",
-                "-f",
-                "ba[acodec=opus]/ba[ext=m4a]/ba/b",
-                "--no-warnings",
-                "--no-playlist",
-                "--no-check-certificates",
-                "--socket-timeout",
-                "10",
-            ]);
-
-            if let Some(node_path) = find_node_binary() {
-                cmd.args(["--js-runtimes", &format!("node:{}", node_path.display())]);
-            }
-
-            if let Some(cookies_path) = find_cookies_file() {
-                cmd.arg("--cookies").arg(&cookies_path);
-            }
-
-            let base_tmp = find_writable_tmp();
-            cmd.env("TMPDIR", &base_tmp);
-
-            match cmd.output().await {
-                Ok(output) if output.status.success() => {
-                    let stdout = String::from_utf8_lossy(&output.stdout);
-                    if let Some(url) = stdout.lines().find(|l| l.starts_with("http")) {
-                        let full_url = url.trim().to_string();
-                        let is_m4a = full_url.contains("mime=audio%2Fmp4")
-                            || full_url.contains("mime=audio/mp4")
-                            || full_url.ends_with(".m4a");
-                        let resolved = if is_m4a {
-                            ResolvedStream {
-                                url: full_url,
-                                source: "web-stream-aac".to_string(),
-                                format_label: "AAC 128kbps".to_string(),
-                                bit_depth: 16,
-                                sample_rate: 44100,
-                                bitrate: 128,
-                            }
-                        } else {
-                            ResolvedStream {
-                                url: full_url,
-                                source: "web-stream-opus".to_string(),
-                                format_label: "WebM Opus 160kbps".to_string(),
-                                bit_depth: 16,
-                                sample_rate: 48000,
-                                bitrate: 160,
-                            }
-                        };
-                        info!(
-                            "Full-length audio stream resolved successfully with {:?}: {}",
-                            yt_binary, key
-                        );
-                        return self.finish_leader(&key, Some(resolved)).await;
-                    }
-                }
-                Ok(output) => {
-                    let stderr = String::from_utf8_lossy(&output.stderr);
-                    warn!("yt-dlp ({:?}) failed for {}: {}", yt_binary, key, stderr);
-                }
-                Err(e) => {
-                    warn!(
-                        "Stream extractor ({:?}) execution error for {}: {}",
-                        yt_binary, key, e
-                    );
-                }
-            }
         }
 
         warn!("All full-length stream resolvers failed for {}", key);

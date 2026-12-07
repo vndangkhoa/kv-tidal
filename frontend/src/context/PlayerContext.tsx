@@ -1416,6 +1416,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
           }
 
           const liveSource = res.headers.get("x-audio-source");
+          const liveFallback = res.headers.get("x-audio-fallback");
+          if (liveFallback === "nas-offline" && typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("kv-nas-status", { detail: { nasOnline: false } }));
+          }
           const liveFormat = res.headers.get("x-audio-format");
           const liveBitDepth = res.headers.get("x-audio-bit-depth");
           const liveSampleRate = res.headers.get("x-audio-sample-rate");

@@ -639,26 +639,54 @@ async fn handle_search(
         }
     }
 
-    // 3. Apple Music / iTunes fallback search (if still empty)
+    // 3. YouTube Music & Apple Music fallback search (if still empty or YouTube requested)
     if final_results.is_empty() {
-        if let Some(meta) = state.metadata.resolve_apple_music(q).await {
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(4))
+            .user_agent("Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0")
+            .build()
+            .unwrap_or_default();
+        let yt_ids = crate::engines::stream_resolver::search_youtube_music_video_ids(&client, "", q).await;
+        for vid in yt_ids.into_iter().take(3) {
             final_results.push(SearchResultItem {
-                id: format!("apple-{}", uuid::Uuid::new_v4()),
-                title: meta.title,
-                artist: meta.artist,
-                album: meta.album,
-                cover_url: meta.cover_url,
-                preview_url: meta.preview_url,
+                id: format!("ytm-{}", vid),
+                title: q.to_string(),
+                artist: "YouTube Music".to_string(),
+                album: "YouTube Music Match".to_string(),
+                cover_url: Some(format!("https://i.ytimg.com/vi/{}/hqdefault.jpg", vid)),
+                preview_url: None,
                 duration: 210,
-                source: "itunes".to_string(),
+                source: "youtube-music".to_string(),
                 hires: false,
-                stream_id: None,
+                stream_id: Some(vid),
                 bit_depth: Some(16),
-                sample_rate: Some(44100.0),
-                bitrate: Some(256),
-                format: Some("AAC".to_string()),
-                dr_score: Some(8),
+                sample_rate: Some(48000.0),
+                bitrate: Some(160),
+                format: Some("OPUS".to_string()),
+                dr_score: Some(9),
             });
+        }
+
+        if final_results.is_empty() {
+            if let Some(meta) = state.metadata.resolve_apple_music(q).await {
+                final_results.push(SearchResultItem {
+                    id: format!("apple-{}", uuid::Uuid::new_v4()),
+                    title: meta.title,
+                    artist: meta.artist,
+                    album: meta.album,
+                    cover_url: meta.cover_url,
+                    preview_url: meta.preview_url,
+                    duration: 210,
+                    source: "itunes".to_string(),
+                    hires: false,
+                    stream_id: None,
+                    bit_depth: Some(16),
+                    sample_rate: Some(44100.0),
+                    bitrate: Some(256),
+                    format: Some("AAC".to_string()),
+                    dr_score: Some(8),
+                });
+            }
         }
     }
 

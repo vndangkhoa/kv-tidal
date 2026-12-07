@@ -122,25 +122,61 @@ async fn browse_directory(
     Query(query): Query<BrowseQuery>,
     State(state): State<AppState>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
-    let target_dir = if let Some(p) = query.path {
-        PathBuf::from(p)
-    } else {
+    let (target_dir, nas_offline_for_target) = {
         let cfg = state.config.read().await;
-        cfg.download_dir.clone()
+        let dir = if let Some(p) = query.path {
+            PathBuf::from(p)
+        } else {
+            cfg.download_dir.clone()
+        };
+        let is_nas_path = dir == cfg.download_dir
+            || dir.starts_with(&cfg.download_dir)
+            || cfg
+                .libraries
+                .iter()
+                .any(|l| dir == l.path || dir.starts_with(&l.path));
+        (dir, is_nas_path && !state.is_nas_online())
     };
 
-    if !target_dir.exists() {
-        let _ = fs::create_dir_all(&target_dir).await;
+    if nas_offline_for_target {
+        return Err((
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({
+                "error": "Synology NAS storage is currently offline. Library & cloud playback remain available via Tidal and YouTube Music.",
+                "nas_online": false
+            })),
+        ));
     }
 
-    let mut entries = Vec::new();
-    let mut dir = fs::read_dir(&target_dir).await.map_err(|e| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(serde_json::json!({ "error": format!("Cannot read directory: {}", e) })),
-        )
-    })?;
+    let read_result = tokio::time::timeout(std::time::Duration::from_secs(3), async {
+        if !target_dir.exists() {
+            let _ = fs::create_dir_all(&target_dir).await;
+        }
+        fs::read_dir(&target_dir).await
+    })
+    .await;
 
+    let mut dir = match read_result {
+        Ok(Ok(d)) => d,
+        Ok(Err(e)) => {
+            return Err((
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({ "error": format!("Cannot read directory: {}", e), "nas_online": state.is_nas_online() })),
+            ));
+        }
+        Err(_) => {
+            state.mark_nas_offline().await;
+            return Err((
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(serde_json::json!({
+                    "error": "Timed out reading NAS directory (storage offline). Library & cloud playback remain active.",
+                    "nas_online": false
+                })),
+            ));
+        }
+    };
+
+    let mut entries = Vec::new();
     let lib_guard = state.library.try_read().ok();
 
     while let Ok(Some(entry)) = dir.next_entry().await {

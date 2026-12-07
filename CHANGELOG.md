@@ -4,6 +4,16 @@ All notable changes to KV-Tidal will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0-36] - 2026-12-07
+
+### Added & Fixed
+- **Seamless NAS-Offline Cloud Fallback (Tidal & YouTube Music)**:
+  - **Persistent Offline Library Catalog**: Hydrates tracks, albums, and artists from `scanner_cache.json` immediately on startup without probing the NAS mount, and protects cached catalog entries from being wiped or pruned when a NAS share is offline or empty.
+  - **Single-Flight Non-Blocking NAS Health Monitor**: Probes NAS reachability on a 15-second background interval with a 1.5s timeout guard so hung NFS mounts never stall server boot, UI browsing, or streaming, and automatically rescans when the NAS comes back online. Exposed `/api/library/status` and `nas_online` in `/api/library`.
+  - **Automatic Tidal & YouTube Music Playback Fallback**: When NAS storage is offline or a file is unreachable (including ID-only `/api/stream?id=...` and OpenSubsonic `/rest/stream.view` requests), KV-Tidal resolves artist and title from cached track metadata and streams seamlessly via Tidal (OAuth Hi-Res FLAC + Monochrome zero-auth Lossless/320k) and YouTube Music (`music.youtube.com` `WEB_REMIX` + Companion / `yt-dlp`), attaching `x-audio-fallback: nas-offline`.
+  - **Strict Cloud Upstream Probe & Proxy Guards**: Fixed Monochrome track probing so stalled or 0-byte endpoints immediately fail over to YouTube Music, added `COMPANION_URL` priority and non-empty byte checks for Companion streams, and added connect/send timeouts to `try_proxy_stream_with_meta`.
+  - **Online Cover Art Fallback & Cloud Mode UI**: Checks local `/data/covers/` disk cache first before NAS sidecars and falls back to online artwork when NAS is offline. Sidebar and Library display live `Cloud Mode` indicators and accurate live Tidal / YouTube Music source telemetry.
+
 ## [1.0.0-35] - 2026-12-06
 
 ### Performance & Instant-On Loading

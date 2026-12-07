@@ -70,23 +70,37 @@ pub async fn start_library_watcher(config: SharedConfig, library: SharedLibrary)
         }
     };
 
-    // Watch all library folders
-    {
+    // Event debounce loop (guard against empty offline scans)
+    let libraries_snapshot = {
         let cfg = config.read().await;
-        for lib in &cfg.libraries {
-            if lib.watch_changes && lib.path.exists() {
-                if let Err(e) = watcher.watch(&lib.path, RecursiveMode::Recursive) {
-                    warn!("Failed to watch path {}: {}", lib.path.display(), e);
-                } else {
-                    info!("Watching library folder for real-time changes: {}", lib.path.display());
+        cfg.libraries.clone()
+    };
+    let lib_for_watch = library.clone();
+
+    tokio::spawn(async move {
+        // Watch all library folders asynchronously so an offline NAS mount never stalls server startup
+        for lib in &libraries_snapshot {
+            if lib.watch_changes {
+                let p = lib.path.clone();
+                let exists = tokio::time::timeout(
+                    Duration::from_millis(1500),
+                    tokio::task::spawn_blocking(move || p.exists()),
+                )
+                .await
+                .ok()
+                .and_then(|r| r.ok())
+                .unwrap_or(false);
+
+                if exists {
+                    if let Err(e) = watcher.watch(&lib.path, RecursiveMode::Recursive) {
+                        warn!("Failed to watch path {}: {}", lib.path.display(), e);
+                    } else {
+                        info!("Watching library folder for real-time changes: {}", lib.path.display());
+                    }
                 }
             }
         }
-    }
 
-    // Event debounce loop
-    tokio::spawn(async move {
-        // Keep watcher in scope so it doesn't get dropped
         let _watcher = watcher;
         let mut debounce_timer: Option<tokio::task::JoinHandle<()>> = None;
 
@@ -95,7 +109,7 @@ pub async fn start_library_watcher(config: SharedConfig, library: SharedLibrary)
                 timer.abort();
             }
             // Debounce by 4 seconds so multi-file copies don't trigger 100 rescans
-            debounce_timer = Some(tokio::spawn(run_refresh(config.clone(), library.clone())));
+            debounce_timer = Some(tokio::spawn(run_refresh(config.clone(), lib_for_watch.clone())));
         }
     });
 }

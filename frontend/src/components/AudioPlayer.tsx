@@ -285,22 +285,31 @@ export function AudioPlayer() {
     });
   };
 
+  const src = currentTrack.source || "";
+  const isTidalMaster =
+    src === "tidal-direct-hifi" || src === "monochrome-lossless-flac";
+  const isTidalCloudAac = src === "monochrome-aac-320";
+  const isSoulseek = src === "soulseek-lossless";
+  const isYoutubeMusic =
+    src.startsWith("youtube-music") ||
+    src === "invidious-companion" ||
+    src === "invidious-local" ||
+    src.startsWith("web-stream");
   const isLocal =
-    currentTrack.source?.includes("local") ||
-    currentTrack.source === "nas" ||
-    currentTrack.id.startsWith("/");
-  const isTidalMaster = currentTrack.source === "tidal-direct-hifi";
-  const isSoulseek = currentTrack.source === "soulseek-lossless";
+    !isTidalMaster &&
+    !isTidalCloudAac &&
+    !isSoulseek &&
+    !isYoutubeMusic &&
+    (src.includes("local") || src === "nas" || currentTrack.id.startsWith("/"));
   const isWebOpus =
-    currentTrack.source === "web-stream-opus" ||
-    (!isLocal && !isTidalMaster && !isSoulseek && !currentTrack.isDsd);
+    isYoutubeMusic || isTidalCloudAac || (!isLocal && !isTidalMaster && !isSoulseek && !currentTrack.isDsd);
   const isPlayingFlac =
-    !isWebOpus &&
-    (isLocal ||
-      isTidalMaster ||
-      isSoulseek ||
-      !!currentTrack.format?.toUpperCase().includes("FLAC") ||
-      !!currentTrack.isDsd);
+    isTidalMaster ||
+    isSoulseek ||
+    (isLocal && !isWebOpus) ||
+    (!isWebOpus &&
+      (!!currentTrack.format?.toUpperCase().includes("FLAC") ||
+        !!currentTrack.isDsd));
   const isPlayingOpus = isWebOpus;
   const playingFileName =
     currentTrack.fileName ||
@@ -345,10 +354,16 @@ export function AudioPlayer() {
 
   const sourceLabel = isLocal
     ? "NAS Vault (Bit-Perfect)"
+    : src === "monochrome-lossless-flac"
+    ? "Tidal Lossless (Cloud)"
+    : isTidalCloudAac
+    ? "Tidal AAC 320k (Cloud)"
     : isTidalMaster
     ? "Tidal HiFi Master"
     : isSoulseek
     ? "Soulseek Lossless P2P"
+    : isYoutubeMusic
+    ? "YouTube Music (Cloud)"
     : "Web Stream (Opus 160k)";
 
   return (

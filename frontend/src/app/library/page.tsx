@@ -68,6 +68,7 @@ function LibraryContent() {
   const [mappedFolders, setMappedFolders] = useState<MappedFolder[]>(() => globalLibraryCache?.mappedFolders || []);
   const [totalTracks, setTotalTracks] = useState<number>(() => globalLibraryCache?.totalTracks || 0);
   const [totalHires, setTotalHires] = useState<number>(() => globalLibraryCache?.totalHires || 0);
+  const [nasOnline, setNasOnline] = useState<boolean>(true);
   const [activeView, setActiveView] = useState<"albums" | "artists" | "tracks" | "hires" | "dsd">(
     () => (tab && ["albums", "artists", "tracks", "hires", "dsd"].includes(tab) ? (tab as any) : "albums")
   );
@@ -239,13 +240,18 @@ function LibraryContent() {
         const newFolders: MappedFolder[] = data.mapped_folders || [];
         const newTotalTracks: number = data.total_tracks || 0;
         const newTotalHires: number = data.total_hires || 0;
+        const isOnline: boolean = typeof data.nas_online === "boolean" ? data.nas_online : true;
 
         setAlbums(newAlbums);
         setArtists(newArtists);
         setMappedFolders(newFolders);
         setTotalTracks(newTotalTracks);
         setTotalHires(newTotalHires);
+        setNasOnline(isOnline);
         setLoading(false);
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("kv-nas-status", { detail: { nasOnline: isOnline } }));
+        }
 
         writeLibrarySummaryCache({
           albums: newAlbums,
@@ -253,7 +259,21 @@ function LibraryContent() {
           mappedFolders: newFolders,
           totalTracks: newTotalTracks,
           totalHires: newTotalHires,
+          nasOnline: isOnline,
         });
+
+        // Verify live NAS reachability cleanly in case /api/library came from browser/SW cache
+        fetch("/api/library/status", { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((st) => {
+            if (st && typeof st.nas_online === "boolean") {
+              setNasOnline(st.nas_online);
+              window.dispatchEvent(
+                new CustomEvent("kv-nas-status", { detail: { nasOnline: st.nas_online } })
+              );
+            }
+          })
+          .catch(() => {});
 
         globalLibraryCache = {
           albums: newAlbums,
@@ -710,6 +730,25 @@ function LibraryContent() {
           <span className="text-[11px] font-mono text-textSecondary">Inotify Watched</span>
         </div>
       </div>
+
+      {/* Cloud Fallback Notice when NAS is Offline */}
+      {!nasOnline && (
+        <div
+          role="status"
+          className="apple-grouped-card px-4 py-3 border border-amber-500/35 bg-amber-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+        >
+          <div className="flex items-center space-x-2.5 text-amber-600 dark:text-amber-300 font-medium">
+            <span className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" />
+            <span>
+              <strong>NAS Storage Offline</strong> — Showing cached catalog ({albums.length} albums). Playback automatically streams from{" "}
+              <strong>Tidal</strong> &amp; <strong>YouTube Music</strong>.
+            </span>
+          </div>
+          <span className="text-[11px] font-mono text-textSecondary flex-shrink-0">
+            Cloud Fallback Active
+          </span>
+        </div>
+      )}
 
       {/* Apple Segmented Tab Switcher */}
       <div className="flex items-center space-x-2 border-b border-border pb-3 overflow-x-auto no-scrollbar whitespace-nowrap">

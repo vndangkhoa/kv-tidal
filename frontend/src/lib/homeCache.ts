@@ -24,6 +24,7 @@ export interface LibrarySummaryCacheData {
   mappedFolders: MappedFolder[];
   totalTracks: number;
   totalHires: number;
+  nasOnline?: boolean;
   cachedAt?: number;
 }
 

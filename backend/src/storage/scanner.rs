@@ -91,8 +91,105 @@ impl LibraryStore {
 
 pub type SharedLibrary = Arc<RwLock<LibraryStore>>;
 
+pub fn build_catalog_from_tracks(
+    mut tracks: Vec<LibraryTrack>,
+    probe_covers: bool,
+) -> (Vec<LibraryTrack>, Vec<LibraryAlbum>, Vec<LibraryArtist>) {
+    let mut album_map: HashMap<String, (String, String, Option<u32>, Option<PathBuf>, usize)> =
+        HashMap::new();
+    let mut artist_tracks: HashMap<String, usize> = HashMap::new();
+
+    for track in &mut tracks {
+        track.populate_norm();
+        let album_key = format!("{} - {}", track.artist, track.album);
+        let cover_path = if probe_covers {
+            track.file_path.parent().and_then(find_sidecar_cover)
+        } else {
+            None
+        };
+
+        let album_entry = album_map.entry(album_key).or_insert((
+            track.album.clone(),
+            track.artist.clone(),
+            track.year,
+            cover_path.clone(),
+            0,
+        ));
+        album_entry.4 += 1;
+        if album_entry.3.is_none() && cover_path.is_some() {
+            album_entry.3 = cover_path;
+        }
+
+        *artist_tracks.entry(track.artist.clone()).or_insert(0) += 1;
+    }
+
+    let mut albums = Vec::new();
+    let mut artist_albums: HashMap<String, usize> = HashMap::new();
+
+    for (key, (name, artist, year, cover_path, track_count)) in album_map {
+        let album_id = format!("{:x}", md5::compute(key.as_bytes()));
+        *artist_albums.entry(artist.clone()).or_insert(0) += 1;
+        let name_norm = normalize_diacritics(&name);
+        let artist_norm = normalize_diacritics(&artist);
+        albums.push(LibraryAlbum {
+            id: album_id,
+            name,
+            artist,
+            year,
+            track_count,
+            cover_path,
+            name_norm,
+            artist_norm,
+        });
+    }
+
+    let mut artists = Vec::new();
+    for (name, track_count) in artist_tracks {
+        let artist_id = format!("{:x}", md5::compute(name.as_bytes()));
+        let album_count = artist_albums.get(&name).copied().unwrap_or(0);
+        let name_norm = normalize_diacritics(&name);
+        artists.push(LibraryArtist {
+            id: artist_id,
+            name,
+            album_count,
+            track_count,
+            name_norm,
+        });
+    }
+
+    (tracks, albums, artists)
+}
+
+pub fn load_library_from_metadata_cache() -> (Vec<LibraryTrack>, Vec<LibraryAlbum>, Vec<LibraryArtist>) {
+    let cache = load_metadata_cache();
+    if cache.is_empty() {
+        return (Vec::new(), Vec::new(), Vec::new());
+    }
+    let cached_tracks: Vec<LibraryTrack> = cache.into_values().map(|rec| rec.track).collect();
+    build_catalog_from_tracks(cached_tracks, false)
+}
+
 pub fn new_library_store() -> SharedLibrary {
-    Arc::new(RwLock::new(LibraryStore::default()))
+    let (tracks, albums, artists) = load_library_from_metadata_cache();
+    let mut store = LibraryStore::default();
+    if !tracks.is_empty() {
+        info!(
+            "Hydrated offline-resilient library store from scanner cache: {} tracks, {} albums, {} artists",
+            tracks.len(),
+            albums.len(),
+            artists.len()
+        );
+        for t in tracks {
+            store.tracks.insert(t.id.clone(), t);
+        }
+        for a in albums {
+            store.albums.insert(a.id.clone(), a);
+        }
+        for ar in artists {
+            store.artists.insert(ar.id.clone(), ar);
+        }
+    }
+    Arc::new(RwLock::new(store))
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -352,18 +449,26 @@ pub fn scan_directory<P: AsRef<Path>>(root: P) -> (Vec<LibraryTrack>, Vec<Librar
         });
     }
 
-    // Save cache if there were new or updated files
-    if cache_misses > 0 || cache.len() != initial_cache_len {
-        info!(
-            "Saving updated scanner cache: {} hits, {} misses/new (total {})",
-            cache_hits,
-            cache_misses,
-            cache.len()
+    // Save cache ONLY if scan produced tracks — never prune/overwrite cache when NAS mount is offline or empty
+    if !tracks.is_empty() {
+        if cache_misses > 0 || cache.len() != initial_cache_len {
+            info!(
+                "Saving updated scanner cache: {} hits, {} misses/new (total {})",
+                cache_hits,
+                cache_misses,
+                cache.len()
+            );
+            cache.retain(|p, _| Path::new(p).exists());
+            save_metadata_cache(&cache);
+        } else {
+            info!("Scan completed with 100% cache hits ({})", cache_hits);
+        }
+    } else if initial_cache_len > 0 {
+        tracing::warn!(
+            "Directory scan for {} returned 0 tracks; preserving existing scanner cache ({} entries)",
+            root_path.display(),
+            initial_cache_len
         );
-        cache.retain(|p, _| Path::new(p).exists());
-        save_metadata_cache(&cache);
-    } else {
-        info!("Scan completed with 100% cache hits ({})", cache_hits);
     }
 
     info!(

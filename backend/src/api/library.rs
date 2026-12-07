@@ -39,7 +39,21 @@ pub struct RemoveLibraryRequest {
     pub path: String,
 }
 
+async fn get_library_status(State(state): State<AppState>) -> Json<serde_json::Value> {
+    let nas_online = state.is_nas_online();
+    let lib = state.library.read().await;
+    Json(serde_json::json!({
+        "nas_online": nas_online,
+        "cloud_fallback": true,
+        "total_tracks": lib.tracks.len(),
+        "total_albums": lib.albums.len(),
+        "total_artists": lib.artists.len(),
+        "is_scanning": lib.is_scanning,
+    }))
+}
+
 async fn get_library_summary(State(state): State<AppState>) -> Response {
+    let nas_online = state.is_nas_online();
     {
         let lib = state.library.read().await;
         if !lib.is_scanning {
@@ -81,6 +95,7 @@ async fn get_library_summary(State(state): State<AppState>) -> Response {
             "artists": artists,
             "albums": albums,
             "is_scanning": is_scanning,
+            "nas_online": nas_online,
             "port": cfg.port,
             "subsonic_user": cfg.subsonic_user,
             "download_dir": cfg.download_dir,
@@ -251,6 +266,22 @@ async fn add_library_path(
 }
 
 async fn trigger_rescan(State(state): State<AppState>) -> Json<serde_json::Value> {
+    let online = crate::state::probe_nas_health(
+        &state.config,
+        &state.library,
+        &state.nas_online,
+        &state.nas_probe_in_flight,
+    )
+    .await;
+
+    if !online {
+        return Json(serde_json::json!({
+            "status": "offline",
+            "nas_online": false,
+            "message": "NAS storage is currently offline; preserving cached library catalog and using Tidal/YouTube Music cloud fallback."
+        }));
+    }
+
     let cfg = state.config.read().await;
     let libraries = cfg.libraries.clone();
     drop(cfg);
@@ -281,29 +312,33 @@ async fn trigger_rescan(State(state): State<AppState>) -> Json<serde_json::Value
 
         let mut store = lib_store.write().await;
         if let Ok((all_tracks, all_albums, all_artists)) = res {
-            store.tracks.clear();
-            store.albums.clear();
-            store.artists.clear();
-            for t in all_tracks {
-                store.tracks.insert(t.id.clone(), t);
-            }
-            for a in all_albums {
-                store.albums.insert(a.id.clone(), a);
-            }
-            for ar in all_artists {
-                store.artists.insert(ar.id.clone(), ar);
+            // Never wipe cached library if scan returned 0 tracks while previous tracks exist
+            if !all_tracks.is_empty() || store.tracks.is_empty() {
+                store.tracks.clear();
+                store.albums.clear();
+                store.artists.clear();
+                for t in all_tracks {
+                    store.tracks.insert(t.id.clone(), t);
+                }
+                for a in all_albums {
+                    store.albums.insert(a.id.clone(), a);
+                }
+                for ar in all_artists {
+                    store.artists.insert(ar.id.clone(), ar);
+                }
             }
         }
         store.is_scanning = false;
         store.invalidate_caches();
     });
 
-    Json(serde_json::json!({ "status": "ok", "message": "Rescan initiated across all libraries" }))
+    Json(serde_json::json!({ "status": "ok", "nas_online": true, "message": "Rescan initiated across all libraries" }))
 }
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(get_library_summary))
+        .route("/status", get(get_library_status))
         .route("/tracks", get(get_library_tracks))
         .route("/album", get(get_album_details))
         .route("/add", post(add_library_path))

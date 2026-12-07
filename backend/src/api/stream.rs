@@ -87,21 +87,23 @@ async fn handle_stream(
     State(state): State<AppState>,
     req: axum::extract::Request,
 ) -> Response {
-    let artist = query.artist.as_deref().unwrap_or("").trim();
-    let title = query.title.as_deref().unwrap_or("").trim();
+    let mut artist = query.artist.as_deref().unwrap_or("").trim().to_string();
+    let mut title = query.title.as_deref().unwrap_or("").trim().to_string();
     let force_opus = query
         .format
         .as_deref()
         .map(|f| f.eq_ignore_ascii_case("opus"))
         .unwrap_or(false);
+    let nas_online = state.is_nas_online();
+    let mut nas_fallback_used = false;
 
-    // 1. Check if track already exists in local NAS library (by path, exact ID, or artist & title)
+    // 1. Check if track already exists in local NAS library cache (by path, exact ID, or artist & title)
     let mut local_track = {
         let lib = state.library.read().await;
         if let Some(path_str) = &query.path {
             let p = PathBuf::from(path_str);
             lib.tracks.values().find(|t| t.file_path == p).cloned().or_else(|| {
-                if p.exists() && p.is_file() {
+                if nas_online && p.exists() && p.is_file() {
                     let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("").to_lowercase();
                     let is_dsd = ext == "dsf" || ext == "dff";
                     let id = format!("{:x}", md5::compute(p.to_string_lossy().as_bytes()));
@@ -131,151 +133,189 @@ async fn handle_stream(
                 }
             })
         } else if let Some(id) = &query.id {
+            let clean_lookup = id.trim_start_matches("local-");
             if id.starts_with('/') {
                 let p = PathBuf::from(id);
                 lib.tracks.values().find(|t| t.file_path == p).cloned()
-            } else if let Some(t) = lib.tracks.get(id) {
-                // Exact local track match by MD5 ID: ALWAYS serve!
+            } else if let Some(t) = lib.tracks.get(id).or_else(|| lib.tracks.get(clean_lookup)) {
                 Some(t.clone())
             } else if !force_opus && !artist.is_empty() && !title.is_empty() {
                 lib.tracks.values().find(|t| {
-                    t.artist.eq_ignore_ascii_case(artist) && t.title.eq_ignore_ascii_case(title)
+                    t.artist.eq_ignore_ascii_case(&artist) && t.title.eq_ignore_ascii_case(&title)
                 }).cloned()
             } else {
                 None
             }
         } else if !force_opus && !artist.is_empty() && !title.is_empty() {
             lib.tracks.values().find(|t| {
-                t.artist.eq_ignore_ascii_case(artist) && t.title.eq_ignore_ascii_case(title)
+                t.artist.eq_ignore_ascii_case(&artist) && t.title.eq_ignore_ascii_case(&title)
             }).cloned()
         } else {
             None
         }
     };
 
-    // Quick fallback check on disk in download/library directories if not yet indexed in memory
-    if local_track.is_none() && !force_opus && !title.is_empty() {
+    // Hydrate artist/title from cached NAS track metadata so cloud fallback works even with only ?id=<md5>
+    if let Some(ref lt) = local_track {
+        if artist.is_empty() || artist.eq_ignore_ascii_case("Synology NAS Vault") {
+            if !lt.artist.is_empty() && !lt.artist.eq_ignore_ascii_case("Unknown Artist") {
+                artist = lt.artist.clone();
+            }
+        }
+        if title.is_empty() && !lt.title.is_empty() {
+            title = lt.title.clone();
+        }
+    }
+
+    // Quick fallback check on disk ONLY when NAS is online (timeout-guarded so NFS stalls never hang streaming)
+    if local_track.is_none() && nas_online && !force_opus && !title.is_empty() {
         let target_dir = {
             let cfg = state.config.read().await;
             cfg.download_dir.clone()
         };
         let search_dir = PathBuf::from(&target_dir);
-        if search_dir.exists() {
-            let title_lower = title.to_lowercase();
-            let sanitized_title_lower = crate::storage::atomic::sanitize_name(title).to_lowercase();
-            let artist_lower = artist.to_lowercase();
-            let primary_artist_lower =
-                crate::engines::stream_resolver::extract_primary_artist(artist).to_lowercase();
-            let sanitized_artist_lower =
-                crate::storage::atomic::sanitize_name(&primary_artist_lower).to_lowercase();
-
-            // Walk up to 2 directory levels (Artist/Album/Track.flac as well as Artist/Track.flac and Track.flac)
-            for entry in walkdir::WalkDir::new(&search_dir)
-                .max_depth(3)
-                .into_iter()
-                .filter_entry(|e| {
-                    e.depth() == 0
-                        || !e
-                            .file_name()
-                            .to_str()
-                            .map(|s| s.starts_with('.'))
-                            .unwrap_or(false)
-                })
-                .flatten()
-            {
-                let path = entry.path();
-                if !path.is_file() {
-                    continue;
+        let artist_cloned = artist.clone();
+        let title_cloned = title.clone();
+        if let Ok(Ok(found_track)) = tokio::time::timeout(
+            std::time::Duration::from_millis(1200),
+            tokio::task::spawn_blocking(move || {
+                if !search_dir.exists() {
+                    return None;
                 }
-                let ext = path
-                    .extension()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or("")
-                    .to_lowercase();
-                if ext != "flac" {
-                    continue;
-                }
-
-                let file_name = path
-                    .file_name()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or("")
-                    .to_lowercase();
-                let title_matched = file_name.contains(&title_lower)
-                    || (!sanitized_title_lower.is_empty()
-                        && file_name.contains(&sanitized_title_lower));
-                if !title_matched {
-                    continue;
-                }
-
-                if !artist_lower.is_empty() {
-                    let parent_opt = path.parent().filter(|p| *p != search_dir);
-                    let grandparent_opt = parent_opt
-                        .and_then(|p| p.parent())
-                        .filter(|gp| *gp != search_dir);
-
-                    let parent_name = parent_opt
-                        .and_then(|p| p.file_name())
-                        .and_then(|s| s.to_str())
-                        .unwrap_or("")
+                let title_lower = title_cloned.to_lowercase();
+                let sanitized_title_lower =
+                    crate::storage::atomic::sanitize_name(&title_cloned).to_lowercase();
+                let artist_lower = artist_cloned.to_lowercase();
+                let primary_artist_lower =
+                    crate::engines::stream_resolver::extract_primary_artist(&artist_cloned)
                         .to_lowercase();
-                    let grandparent_name = grandparent_opt
-                        .and_then(|p| p.file_name())
-                        .and_then(|s| s.to_str())
-                        .unwrap_or("")
-                        .to_lowercase();
+                let sanitized_artist_lower =
+                    crate::storage::atomic::sanitize_name(&primary_artist_lower).to_lowercase();
 
-                    let matches_artist = |haystack: &str| -> bool {
-                        if haystack.is_empty() {
-                            return false;
-                        }
-                        haystack.contains(&artist_lower)
-                            || (!primary_artist_lower.is_empty()
-                                && haystack.contains(&primary_artist_lower))
-                            || (!sanitized_artist_lower.is_empty()
-                                && sanitized_artist_lower != "unknown"
-                                && haystack.contains(&sanitized_artist_lower))
-                    };
-
-                    if !matches_artist(&parent_name)
-                        && !matches_artist(&grandparent_name)
-                        && !matches_artist(&file_name)
-                    {
+                for entry in walkdir::WalkDir::new(&search_dir)
+                    .max_depth(3)
+                    .into_iter()
+                    .filter_entry(|e| {
+                        e.depth() == 0
+                            || !e
+                                .file_name()
+                                .to_str()
+                                .map(|s| s.starts_with('.'))
+                                .unwrap_or(false)
+                    })
+                    .flatten()
+                {
+                    let path = entry.path();
+                    if !path.is_file() {
                         continue;
                     }
-                }
+                    let ext = path
+                        .extension()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("")
+                        .to_lowercase();
+                    if ext != "flac" {
+                        continue;
+                    }
 
-                local_track = Some(crate::storage::scanner::LibraryTrack {
-                    id: format!("{:x}", md5::compute(path.to_string_lossy().as_bytes())),
-                    title: title.to_string(),
-                    artist: artist.to_string(),
-                    album: "Lossless Storage".to_string(),
-                    duration: 0,
-                    track_number: 1,
-                    file_path: path.to_path_buf(),
-                    format: "flac".to_string(),
-                    bit_depth: Some(24),
-                    sample_rate: Some(44100),
-                    bitrate: Some(1411),
-                    channels: Some(2),
-                    year: None,
-                    dr_score: Some(12),
-                    hires: true,
-                    is_dsd: false,
-                    title_norm: String::new(),
-                    artist_norm: String::new(),
-                    album_norm: String::new(),
-                });
-                break;
-            }
+                    let file_name = path
+                        .file_name()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("")
+                        .to_lowercase();
+                    let title_matched = file_name.contains(&title_lower)
+                        || (!sanitized_title_lower.is_empty()
+                            && file_name.contains(&sanitized_title_lower));
+                    if !title_matched {
+                        continue;
+                    }
+
+                    if !artist_lower.is_empty() {
+                        let parent_opt = path.parent().filter(|p| *p != search_dir);
+                        let grandparent_opt = parent_opt
+                            .and_then(|p| p.parent())
+                            .filter(|gp| *gp != search_dir);
+
+                        let parent_name = parent_opt
+                            .and_then(|p| p.file_name())
+                            .and_then(|s| s.to_str())
+                            .unwrap_or("")
+                            .to_lowercase();
+                        let grandparent_name = grandparent_opt
+                            .and_then(|p| p.file_name())
+                            .and_then(|s| s.to_str())
+                            .unwrap_or("")
+                            .to_lowercase();
+
+                        let matches_artist = |haystack: &str| -> bool {
+                            if haystack.is_empty() {
+                                return false;
+                            }
+                            haystack.contains(&artist_lower)
+                                || (!primary_artist_lower.is_empty()
+                                    && haystack.contains(&primary_artist_lower))
+                                || (!sanitized_artist_lower.is_empty()
+                                    && sanitized_artist_lower != "unknown"
+                                    && haystack.contains(&sanitized_artist_lower))
+                        };
+
+                        if !matches_artist(&parent_name)
+                            && !matches_artist(&grandparent_name)
+                            && !matches_artist(&file_name)
+                        {
+                            continue;
+                        }
+                    }
+
+                    return Some(crate::storage::scanner::LibraryTrack {
+                        id: format!("{:x}", md5::compute(path.to_string_lossy().as_bytes())),
+                        title: title_cloned.clone(),
+                        artist: artist_cloned.clone(),
+                        album: "Lossless Storage".to_string(),
+                        duration: 0,
+                        track_number: 1,
+                        file_path: path.to_path_buf(),
+                        format: "flac".to_string(),
+                        bit_depth: Some(24),
+                        sample_rate: Some(44100),
+                        bitrate: Some(1411),
+                        channels: Some(2),
+                        year: None,
+                        dr_score: Some(12),
+                        hires: true,
+                        is_dsd: false,
+                        title_norm: String::new(),
+                        artist_norm: String::new(),
+                        album_norm: String::new(),
+                    });
+                }
+                None
+            }),
+        )
+        .await
+        {
+            local_track = found_track;
         }
     }
 
     if let Some(track) = local_track {
-        // Ensure file exists and is not 0 bytes (corrupted download)
-        if track.file_path.exists() {
-            if let Ok(meta) = std::fs::metadata(&track.file_path) {
-                if meta.len() > 1024 {
+        if !nas_online {
+            nas_fallback_used = true;
+            tracing::info!(
+                "NAS offline for track '{} - {}'; falling back seamlessly to Tidal / YouTube Music",
+                artist,
+                title
+            );
+        } else {
+            // Check file availability with a tight 1.5s timeout so hung NFS immediately triggers cloud fallback
+            let meta_check = tokio::time::timeout(
+                std::time::Duration::from_millis(1500),
+                tokio::fs::metadata(&track.file_path),
+            )
+            .await;
+
+            match meta_check {
+                Ok(Ok(meta)) if meta.len() > 1024 => {
                     let ext = track
                         .file_path
                         .extension()
@@ -434,6 +474,17 @@ async fn handle_stream(
 
                     return res;
                 }
+                _ => {
+                    nas_fallback_used = true;
+                    if matches!(meta_check, Err(_)) {
+                        state.mark_nas_offline().await;
+                    }
+                    tracing::info!(
+                        "NAS file unavailable for '{} - {}'; falling back seamlessly to Tidal / YouTube Music",
+                        artist,
+                        title
+                    );
+                }
             }
         }
     }
@@ -445,10 +496,42 @@ async fn handle_stream(
         .and_then(|r| r.to_str().ok())
         .map(|s| s.to_string());
 
+    let attach_fallback_header = |mut res: Response, used_fallback: bool| -> Response {
+        if used_fallback {
+            if let Ok(val) = "nas-offline".parse() {
+                res.headers_mut().insert("x-audio-fallback", val);
+            }
+        }
+        res
+    };
+
+    // 1b. Direct YouTube Music videoId resolution (from YouTube Music fallback search results)
+    if let Some(ref qid) = query.id {
+        if let Some(vid) = qid.strip_prefix("ytm-") {
+            if let Some(resolved) = state.resolver.resolve_by_video_id(vid).await {
+                if let Ok(res) = try_proxy_stream_with_meta(
+                    &resolved.url,
+                    is_head,
+                    client_range.as_deref(),
+                    &resolved.source,
+                    &resolved.format_label,
+                    Some(resolved.bit_depth),
+                    Some(resolved.sample_rate),
+                    Some(resolved.bitrate),
+                    false,
+                )
+                .await
+                {
+                    return attach_fallback_header(res, nas_fallback_used);
+                }
+            }
+        }
+    }
+
     // Direct Tidal Stream Resolution when Tidal user token is active and !force_opus
     if !force_opus {
         if let Some(tidal_stream) =
-            resolve_tidal_for_request(&state, query.id.as_deref(), artist, title).await
+            resolve_tidal_for_request(&state, query.id.as_deref(), &artist, &title).await
         {
             let is_lossless = tidal_stream.format_label.to_uppercase().contains("FLAC");
             let bitrate = if is_lossless {
@@ -473,14 +556,14 @@ async fn handle_stream(
             )
             .await
             {
-                return res;
+                return attach_fallback_header(res, nas_fallback_used);
             }
         }
     }
 
-    // 2. Resolve 100% full-length song stream (Invidious / Monochrome 320kbps AAC / yt-dlp)
+    // 2. Resolve 100% full-length song stream (Tidal Monochrome -> YouTube Music -> Invidious / yt-dlp)
     if !title.is_empty() {
-        if let Some(resolved) = state.resolver.resolve_full_stream_meta(artist, title).await {
+        if let Some(resolved) = state.resolver.resolve_full_stream_meta(&artist, &title).await {
             let is_lossless = resolved.format_label.to_uppercase().contains("FLAC");
             match try_proxy_stream_with_meta(
                 &resolved.url,
@@ -495,7 +578,7 @@ async fn handle_stream(
             )
             .await
             {
-                Ok(res) => return res,
+                Ok(res) => return attach_fallback_header(res, nas_fallback_used),
                 Err(status) => {
                     tracing::warn!(
                         "Cached/resolved stream failed ({}) for '{} - {}' via {}; invalidating cache and retrying once",
@@ -504,9 +587,9 @@ async fn handle_stream(
                         title,
                         resolved.source
                     );
-                    state.resolver.invalidate(artist, title).await;
+                    state.resolver.invalidate(&artist, &title).await;
                     if let Some(retry_resolved) =
-                        state.resolver.resolve_full_stream_meta(artist, title).await
+                        state.resolver.resolve_full_stream_meta(&artist, &title).await
                     {
                         let retry_lossless =
                             retry_resolved.format_label.to_uppercase().contains("FLAC");
@@ -523,7 +606,7 @@ async fn handle_stream(
                         )
                         .await
                         {
-                            return res;
+                            return attach_fallback_header(res, nas_fallback_used);
                         }
                     }
                 }
@@ -534,7 +617,7 @@ async fn handle_stream(
     // Fallback to Tidal stream if force_opus was set but web stream resolution was unavailable
     if force_opus {
         if let Some(tidal_stream) =
-            resolve_tidal_for_request(&state, query.id.as_deref(), artist, title).await
+            resolve_tidal_for_request(&state, query.id.as_deref(), &artist, &title).await
         {
             let is_lossless = tidal_stream.format_label.to_uppercase().contains("FLAC");
             let bitrate = if is_lossless {
@@ -559,7 +642,7 @@ async fn handle_stream(
             )
             .await
             {
-                return res;
+                return attach_fallback_header(res, nas_fallback_used);
             }
         }
     }
@@ -672,7 +755,7 @@ async fn persist_tidal_tokens_if_refreshed(state: &AppState) {
     }
 }
 
-async fn resolve_tidal_for_request(
+pub async fn resolve_tidal_for_request(
     state: &AppState,
     query_id: Option<&str>,
     artist: &str,
@@ -815,7 +898,7 @@ pub async fn proxy_stream_with_meta(
     }
 }
 
-async fn try_proxy_stream_with_meta(
+pub async fn try_proxy_stream_with_meta(
     target_url: &str,
     is_head: bool,
     client_range: Option<&str>,
@@ -827,6 +910,7 @@ async fn try_proxy_stream_with_meta(
     is_lossless: bool,
 ) -> Result<Response, StatusCode> {
     let client = reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(4))
         .user_agent("Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0")
         .build()
         .unwrap_or_default();
@@ -839,7 +923,20 @@ async fn try_proxy_stream_with_meta(
         req_builder = req_builder.header(reqwest::header::RANGE, range_str);
     }
 
-    match req_builder.send().await {
+    let send_res = match tokio::time::timeout(
+        std::time::Duration::from_secs(8),
+        req_builder.send(),
+    )
+    .await
+    {
+        Ok(res) => res,
+        Err(_) => {
+            tracing::warn!("Stream proxy upstream timed out (>8s): {}", target_url);
+            return Err(StatusCode::GATEWAY_TIMEOUT);
+        }
+    };
+
+    match send_res {
         Ok(upstream_res) => {
             let upstream_status = upstream_res.status();
             if !upstream_status.is_success() && upstream_status != reqwest::StatusCode::PARTIAL_CONTENT {

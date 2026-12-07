@@ -268,9 +268,33 @@ export function Sidebar() {
   const [collapsed, setCollapsed] = useState<boolean>(false);
   const [hasInitialized, setHasInitialized] = useState<boolean>(false);
   const [quickQuery, setQuickQuery] = useState<string>("");
+  const [nasOnline, setNasOnline] = useState<boolean>(true);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const manualPinRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/library/status", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (active && d && typeof d.nas_online === "boolean") {
+          setNasOnline(d.nas_online);
+        }
+      })
+      .catch(() => {});
+
+    const onStatus = (e: any) => {
+      if (typeof e?.detail?.nasOnline === "boolean") {
+        setNasOnline(e.detail.nasOnline);
+      }
+    };
+    window.addEventListener("kv-nas-status", onStatus as EventListener);
+    return () => {
+      active = false;
+      window.removeEventListener("kv-nas-status", onStatus as EventListener);
+    };
+  }, []);
 
   useEffect(() => {
     const syncResponsive = () => {
@@ -443,16 +467,26 @@ export function Sidebar() {
             <div className="p-2.5 rounded-xl bg-background/80 border border-border/80">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-textSecondary flex items-center space-x-1.5">
-                  <HardDrive className="w-3.5 h-3.5 text-primary" />
+                  <HardDrive className={`w-3.5 h-3.5 ${nasOnline ? "text-primary" : "text-amber-500"}`} />
                   <span>Synology NAS</span>
                 </span>
-                <span className="inline-flex items-center space-x-1 text-[11px] font-medium text-accent">
-                  <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                  <span>Online</span>
+                <span
+                  className={`inline-flex items-center space-x-1 text-[11px] font-medium ${
+                    nasOnline ? "text-accent" : "text-amber-500"
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      nasOnline ? "bg-accent" : "bg-amber-500"
+                    }`}
+                  />
+                  <span>{nasOnline ? "Online" : "Cloud Mode"}</span>
                 </span>
               </div>
               <p className="text-[11px] text-textSecondary mt-1 truncate">
-                {deviceTelemetry?.active_device_name
+                {!nasOnline
+                  ? "NAS offline • Tidal & YT Music"
+                  : deviceTelemetry?.active_device_name
                   ? deviceTelemetry.active_device_name
                   : bitPerfectMode
                   ? "Bit-Perfect Engine Ready"

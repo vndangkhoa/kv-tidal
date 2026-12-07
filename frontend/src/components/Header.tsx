@@ -105,13 +105,28 @@ function DesktopTopLcdCapsule() {
     );
   }
 
+  const src = currentTrack.source || "";
+  const isCloudSource =
+    src === "tidal-direct-hifi" ||
+    src === "monochrome-lossless-flac" ||
+    src === "monochrome-aac-320" ||
+    src === "soulseek-lossless" ||
+    src.startsWith("youtube-music") ||
+    src === "invidious-companion" ||
+    src === "invidious-local" ||
+    src.startsWith("web-stream");
+  const isLocalTrack =
+    !isCloudSource &&
+    (src.includes("local") || src === "nas" || currentTrack.id.startsWith("/"));
   const isWebOpus =
-    currentTrack.source === "web-stream-opus" ||
-    (!currentTrack.source?.includes("local") &&
-      currentTrack.source !== "nas" &&
-      !currentTrack.id.startsWith("/") &&
-      currentTrack.source !== "tidal-direct-hifi" &&
-      currentTrack.source !== "soulseek-lossless" &&
+    src.startsWith("web-stream") ||
+    src.startsWith("youtube-music") ||
+    src === "invidious-companion" ||
+    src === "monochrome-aac-320" ||
+    (!isLocalTrack &&
+      src !== "tidal-direct-hifi" &&
+      src !== "monochrome-lossless-flac" &&
+      src !== "soulseek-lossless" &&
       !currentTrack.isDsd);
   const bitDepth = currentTrack.bitDepth || (isWebOpus ? 16 : currentTrack.hires ? 24 : 16);
   const sampleRateKhz = currentTrack.sampleRate
